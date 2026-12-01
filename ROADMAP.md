@@ -1,6 +1,6 @@
 # Yol haritası
 
-Güncel hedef CorelDRAW 2026 x64. Sıradaki kabul v27 üzerinde COM seçimi, vektör yazımı, Undo, GMS, araç çubuğu, ikinci oturum ve kapanış senaryolarıdır. Aşağıdaki aşamalarda belirtilen yerel başarılar önceki hedef sürüme aittir.
+Güncel hedef CorelDRAW 2026 x64. v27 üzerinde COM seçimi, vektör yazımı, tek Undo, GMS, araç çubuğunun yeniden kurulumu, farklı işlem penceresi ve kapanmış pencere reddi doğrulandı. Aşağıdaki aşamalarda belirtilen yerel başarılar önceki hedef sürüme aittir.
 
 Aşama 1 ve 2 tamamlandı. Aşama 3 bağımsız üretim ve yerleşim doğrulamasını içeriyor. Aşama 4, CorelDRAW 2021'de Smart Divide ön izlemesi ve belgeye uygulaması üzerinden doğrulandı. Aşama 6 motoru kabul ettiği yerleşimleri Aşama 3 doğrulayıcısına gönderiyor.
 

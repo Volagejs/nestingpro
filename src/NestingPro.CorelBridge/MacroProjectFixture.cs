@@ -5,7 +5,7 @@ internal static class MacroProjectFixture
     public static void ProbeIntegration()
     {
         dynamic app = CorelDraw2026.Connect(allowActivation: true);
-        if ((int)app.VersionMajor != 27 || app.VBE is null || app.GMSManager is null)
+        if ((int)app.VersionMajor != 27 || !(bool)app.InitializeVBA() || app.VBE is null || app.GMSManager is null)
             throw new InvalidOperationException("CorelDRAW 2026 and its VBA component are required.");
         Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new
         {
@@ -51,6 +51,8 @@ internal static class MacroProjectFixture
             throw new ArgumentException("Choose a new fixture output path without an existing acceptance report.");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         dynamic app = CorelDraw2026.Connect(allowActivation: true);
+        if (!(bool)app.InitializeVBA())
+            throw new InvalidOperationException("CorelDRAW could not initialize VBA.");
         dynamic vbe = app.VBE;
         if (vbe is null)
             throw new InvalidOperationException("CorelDRAW VBA is unavailable.");
@@ -59,6 +61,9 @@ internal static class MacroProjectFixture
         _ = (int)vbProjects.Count;
         dynamic manager = app.GMSManager;
         string name = Path.GetFileNameWithoutExtension(path);
+        // Use a stable VBA project identity independently of the installed filename.
+        if (name.Equals("NestingProCorel2026", StringComparison.OrdinalIgnoreCase))
+            name = "NestingStudio26";
         if (name.Length == 0 || !char.IsAsciiLetter(name[0]) || name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
             throw new ArgumentException("Use a VBA project name such as NestingPro.gms.");
         for (int index = 1; index <= (int)vbProjects.Count; index++)

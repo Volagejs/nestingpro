@@ -1,6 +1,6 @@
 # Nesting Pro
 
-Hedef sürüm CorelDRAW Graphics Suite 2026 (v27, Windows x64). Gerçek v27 üzerinde belge, GMS ve araç çubuğu kabulü bekliyor. [CorelDRAW 2026 SDK](https://community.coreldraw.com/sdk/api/draw/27)
+Hedef sürüm CorelDRAW Graphics Suite 2026 (v27, Windows x64). 27.0.0.121 üzerinde gerçek vektör yazımı, Undo, GMS yükleme ve sekiz komutlu araç çubuğunu yeniden oluşturma doğrulandı. [CorelDRAW 2026 SDK](https://community.coreldraw.com/sdk/api/draw/27)
 
 CorelDRAW 2026 x64 için geliştirilen çevrimdışı CAD/CAM eklentisi. Bu sürümde yerleşim ve CAD sonuçları gerçek belge vektörleri olarak yazılabilir. Smart Divide ve VBA/GMS komutları da CorelDRAW içinde kullanılabilir. [GMS ve araç çubuğu kurulumu](INSTALLATION.md)
 

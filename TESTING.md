@@ -4,7 +4,7 @@
 
 2026 hedefinde ilk olarak kilitli Release derlemesini, xUnit, WPF, tam benchmark ve standalone MSI testini çalıştırın. Windows x64 üzerinde CorelDRAW 2026 ve VBA kurulduğunda köprü ile sırasıyla `--integration-probe`, `--fixture`, `--smart-fixture`, `--write-fixture` ve `--acceptance-fixture <yeni-klasör>` çalıştırın. GMS kabulünü yeni bir `NestingProCorel2026.gms` dosyasıyla uygulayın. Tam MSI için `-RequireCorel` ile kurulum testini, ardından sekiz araç düğmesini ve iki oturum/kapanış adımlarını doğrulayın.
 
-Windows 11 x64 yapı 26300, .NET SDK 10.0.404 ile kilitli restore ve Release derlemesi 0 uyarı ve 0 hatayla geçti. 210 xUnit testi, WPF smoke, tam benchmark ve 0.15.0 standalone MSI kurulumu, çalıştırması, preset koruması ve kaldırması geçti. CorelDRAW 2026 henüz kurulu olmadığı için gerçek belge ve GMS kabulü bekliyor.
+Windows 11 x64 yapı 26300, .NET SDK 10.0.404 ile kilitli restore ve Release derlemesi 0 uyarı ve 0 hatayla geçti. 210 xUnit testi, WPF smoke, tam benchmark ve 0.15.0 standalone MSI kurulumu, çalıştırması, preset koruması ve kaldırması geçti. CorelDRAW 27.0.0.121 üzerinde seçim, Smart Divide, CAD, yerleşim, stil, kaynak koruma, rollback, tek Undo, Apply/Cancel ve 1.000 gerçek eğri kabulü geçti. CorelDRAW GMS oluşturdu, yükledi, 20 komutu listeledi ve doğrulama makrosunu çalıştırdı. Tam MSI ile WPF gerçek belgeye yazdı. Aynı adlı yabancı GMS korundu. Sekiz komutlu araç çubuğu silinip aynı komut kimlikleriyle yeniden oluşturuldu. İkinci CorelDRW işlemine ait yabancı pencere ve bu işlem kapandıktan sonraki eski pencere bağlamı reddedildi.
 
 ### Önceki sürümün test kayıtları
 

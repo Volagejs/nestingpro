@@ -143,12 +143,47 @@ internal static class CorelToolbar
             bar.Visible = true;
             for (int index = 0; index < Buttons.Length; index++)
             {
-                dynamic button = bar.Controls.AddCustomButton(MacroCategory, macros[index], 0, false);
+                // CorelDRAW 27 can return an unrelated shared command when AddCustomButton
+                // is called again for an existing macro. Reuse the original native GUID.
+                const string registration = @"HKEY_CURRENT_USER\Software\NestingPro\Toolbar\27";
+                string macro = macros[index];
+                dynamic button;
+                if (Registry.GetValue(registration, macro, null) is string id &&
+                    Guid.TryParse(id, out _))
+                {
+                    button = bar.Controls.Add(id, 0, false);
+                    if (!string.Equals((string)button.ID, id, StringComparison.OrdinalIgnoreCase) || (string)button.Caption != Buttons[index].Caption)
+                    {
+                        bar.Controls.Remove((int)bar.Controls.Count);
+                        button = Register();
+                    }
+                }
+                else
+                    button = Register();
+
+                object Register()
+                {
+                    dynamic created = bar.Controls.AddCustomButton(MacroCategory, macro.ToUpperInvariant(), 0, false);
+                    string bound = (string)created.Caption;
+                    if (!string.Equals(bound, macro, StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(bound, macro[(macro.IndexOf('.') + 1)..], StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException($"CorelDRAW returned an unrelated command for {macro}.");
+
+                    Registry.SetValue(registration, macro, (string)created.ID);
+                    return (object)created;
+                }
                 button.Caption = Buttons[index].Caption;
                 button.ToolTipText = Buttons[index].Caption;
             }
             if ((int)bar.Controls.Count != Buttons.Length)
                 throw new InvalidOperationException("The CorelDRAW toolbar did not contain all eight buttons.");
+            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 1; i <= Buttons.Length; i++)
+            {
+                dynamic control = bar.Controls[i];
+                if (!ids.Add((string)control.ID) || (string)control.Caption != Buttons[i - 1].Caption)
+                    throw new InvalidOperationException("CorelDRAW did not create eight distinct macro commands. Check the installed GMS and workspace bindings.");
+            }
             return (object)bar;
         }
         catch

@@ -34,7 +34,7 @@ public static class CorelDraw2026
             throw new InvalidOperationException("The launcher does not match this active window, page and selection.");
     }
 
-    internal static object Connect(bool allowActivation)
+    internal static object Connect(bool allowActivation, string? context = null)
     {
         EnsureSta();
         Type type = Type.GetTypeFromProgID(ProgId)
@@ -42,13 +42,30 @@ public static class CorelDraw2026
 
         Guid clsid = type.GUID;
         int result = GetActiveObject(in clsid, IntPtr.Zero, out object? application);
-        if (result == Unavailable && allowActivation)
+        if (result == Unavailable && allowActivation && (context is null || HasCorelWindow(context)))
             return Activator.CreateInstance(type) ?? throw new InvalidOperationException("CorelDRAW COM activation returned no instance.");
         if (result == Unavailable)
             throw new InvalidOperationException("No CorelDRAW 2026 instance is registered in the running object table.");
         Marshal.ThrowExceptionForHR(result);
         return application ?? throw new InvalidOperationException("CorelDRAW COM did not return an application.");
     }
+
+    private static bool HasCorelWindow(string context)
+    {
+        int separator = context.IndexOf(':');
+        if (separator < 1 || !int.TryParse(context.AsSpan(0, separator), out int handle) ||
+            GetWindowThreadProcessId(handle, out uint pid) == 0)
+            return false;
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(checked((int)pid));
+            return string.Equals(process.ProcessName, "CorelDRW", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (ArgumentException) { return false; }
+    }
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern uint GetWindowThreadProcessId(nint window, out uint processId);
 
     internal static SelectionSnapshot ReadSelection(object application)
     {

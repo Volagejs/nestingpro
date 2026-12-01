@@ -1,5 +1,9 @@
 # Değişiklik günlüğü
 
+## 0.15.2
+
+CorelDRAW 2026 için VBA başlatma, etkin seçim penceresine bağlanma ve yeniden oluşturulan araç çubuğunda sekiz ayrı komut kimliğini koruma düzeltildi.
+
 ## 0.15.0 — CorelDRAW 2026 x64
 
 Köprü, VBA komutları ve MSI, v27 COM sunucusunu ve 2026 kullanıcı profilini hedefler. 2026 GMS dosyasının sahiplik kaydı 2021 kurulumundan ayrıldı.

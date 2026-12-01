@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidatePattern('^\d{1,3}\.\d{1,3}\.\d{1,5}$')] [string]$Version = '0.15.0',
+    [ValidatePattern('^\d{1,3}\.\d{1,3}\.\d{1,5}$')] [string]$Version = '0.15.2',
     [string]$OutputDirectory = 'artifacts/installer',
     [string]$CorelGms,
     [string]$Dotnet = 'dotnet'

@@ -25,7 +25,7 @@ internal sealed class StudioBackend : IStudioBackend
     public StudioBackend(StudioTool tool, string? context)
     {
         document = true;
-        object app = CorelDraw2026.Connect(allowActivation: context is null);
+        object app = CorelDraw2026.Connect(allowActivation: true, context: context);
         if (context is not null)
             CorelDraw2026.VerifyLaunchContext(app, context);
         if (tool == StudioTool.SmartDivide)
