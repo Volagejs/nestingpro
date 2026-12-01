@@ -10,13 +10,18 @@ internal static class Program
     {
         bool fixture = args is ["--fixture"];
         bool smartFixture = args is ["--smart-fixture"];
+        bool writeFixture = args is ["--write-fixture"];
+        bool macroFixture = args is ["--build-gms", _, _];
         bool smartDivide = args.Length > 0 && args[0] == "--smart-divide";
         bool activate = args is ["--probe", "--activate"];
-        if (!fixture && !smartFixture && !smartDivide && !activate && args is not ["--probe"])
+        bool write = args.Length > 0 && args[0] == "--write";
+        if (!fixture && !smartFixture && !writeFixture && !macroFixture && !smartDivide && !write && !activate && args is not ["--probe"])
         {
             Console.WriteLine("NestingPro.CorelBridge --probe [--activate] | --fixture | --smart-fixture");
             Console.WriteLine("NestingPro.CorelBridge --smart-divide [--activate] [--quick | --apply] [--svg new-file.svg]");
             Console.WriteLine("  [--characters --group shape:group:path,path | --repair --pair outer:hole] [--tolerance mm]");
+            Console.WriteLine("NestingPro.CorelBridge --write-fixture | --write true|rectangle|multiply|validate|cad [options]");
+            Console.WriteLine("NestingPro.CorelBridge --build-gms module.bas output.gms");
             return 2;
         }
 
@@ -24,6 +29,18 @@ internal static class Program
         {
             if (smartDivide)
                 return SmartDivideCommand.Run(args[1..]);
+            if (write)
+                return CorelWriteCommand.Run(args[1..]);
+            if (writeFixture)
+            {
+                WriteFixture.Run();
+                return 0;
+            }
+            if (macroFixture)
+            {
+                MacroProjectFixture.Run(args[1], args[2]);
+                return 0;
+            }
             if (smartFixture)
             {
                 SmartDivideFixture.Run();
@@ -51,10 +68,10 @@ internal static class Program
         }
         catch (Exception error) when (error is COMException or InvalidOperationException or ArgumentException
             or RuntimeBinderException or UnauthorizedAccessException or IOException or AggregateException
-            or OverflowException or System.Reflection.TargetInvocationException)
+            or FormatException or OverflowException or System.Reflection.TargetInvocationException)
         {
             Console.Error.WriteLine($"CorelDRAW: {error.Message} (0x{error.HResult:X8})");
-            if (fixture || smartFixture)
+            if (fixture || smartFixture || writeFixture)
                 Console.Error.WriteLine(error);
             return 1;
         }

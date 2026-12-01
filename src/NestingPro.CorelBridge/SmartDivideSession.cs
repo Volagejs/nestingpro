@@ -431,7 +431,7 @@ internal sealed class SmartDivideSession
         }
     }
 
-    private static SourceRestrictions ReadRestrictions(object shape)
+    internal static SourceRestrictions ReadRestrictions(object shape)
     {
         dynamic native = shape;
         SourceRestrictions flags = SourceRestrictions.None;
@@ -446,7 +446,7 @@ internal sealed class SmartDivideSession
         return flags;
     }
 
-    private static StyleKey ReadStyle(object shape)
+    internal static StyleKey ReadStyle(object shape)
     {
         dynamic native = shape;
         dynamic fill = native.Fill;

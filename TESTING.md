@@ -87,4 +87,8 @@ Aşama 8 Release derlemesiyle CorelDRAW 23.1.0.389 okuma ve Smart Divide regresy
 
 Aşama 9 Release derlemesiyle CorelDRAW 23.1.0.389 okuma ve Smart Divide regresyon paketleri geçti. Yeni yerleşim araçları bağımsız xUnit testlerinde doğrulandı.
 
-GMS, araç çubuğu, WPF, çok oturum, Windows 10, kurulum ve kaldırma için ürün testleri ileriki aşamalarda. [GitHub Actions](https://github.com/Volagejs/nestingpro/actions)
+### Aşama 10 yerel yazma ve GMS
+
+CorelDRAW 23.1.0.389 üzerinde `--write-fixture` geçti. Geçici çizimde Bézier kontrol noktaları, delikli eğri, renk ve katman, grup çoğaltma, özel levha çizgileri, CAD pah çıktısı, santimetre birimi ve çizim orijini doğrulandı. Kaynak veya etkin belge değiştiğinde eski plan reddedildi. İlk vektörden sonra enjekte edilen hata yeni sayfayı ve kısmi çıktıyı geri aldı. Başarılı yazma tek Undo ile silindi. İlk denemede sayfa değişiminin kaynak çizim orijinini etkilediği ve CorelDRAW'un 0,0001 mm koordinat kuantizasyonu gözlendi. Belge koordinatları geri yükleniyor ve yazılan vektörler yeniden okunuyor.
+
+`--build-gms` ile CorelDRAW gerçek `NestingPro.gms` üretti, modülü yükledi ve dosya tekrar açıldığında 20 komutu listeledi. Kalıcı araç çubuğuna düğme bağlama ve tıklama kabulü henüz yapılmadı. WPF, çoklu CorelDRAW oturumu, Windows 10, paket kurulum ve kaldırma testleri ileriki aşamalarda. [GitHub Actions](https://github.com/Volagejs/nestingpro/actions)

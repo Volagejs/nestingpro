@@ -2,6 +2,10 @@
 
 ## Geliştirme sürümü
 
+- CorelDRAW 2021 x64 yazma köprüsü gerçek doğru ve kübik Bézier vektörleri, delikler, dolgu kuralı ve kaynak görünümüyle çıktı üretiyor. Nesting sonuçları yeni sayfalara, CAD sonuçları kaynak katmana yazılıyor.
+- Kaynak seçim ve belge kimliği tekrar doğrulanıyor. Yazılan vektörler CorelDRAW'dan yeniden okunuyor. Tek komut grubuyla Undo ve kısmi hata rollback'i yerel CorelDRAW'da sınandı.
+- CorelDRAW VBA komut modülü, yerel GMS oluşturma ve yeniden yükleme, araç çubuğu ikonları ve manuel bağlama adımları eklendi.
+
 - MaxRects Rectangle Nesting, gerçek levha konturuna göre kutu doğrulaması ve çoklu levha desteği eklendi.
 - Multiply için istenen ve kapasiteye göre adetler, satır/sütun, ayrı boşluklar, dönüşümlü dizilim ve kaynak grup kimliği eklendi.
 - Manuel düzenleme için doğrulanan taslaklar, taşıma, açı, hizalama, levha değişimi, konum kilidi ve Undo/Redo eklendi. Nesne ayarları yaklaşım toleransını, açıları, renk gruplarını, işleme durumunu ve sabit engelleri kapsıyor.

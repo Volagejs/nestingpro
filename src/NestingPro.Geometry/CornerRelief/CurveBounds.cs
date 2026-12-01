@@ -2,7 +2,7 @@ using NestingPro.Core;
 
 namespace NestingPro.Geometry.CornerRelief;
 
-internal static class CurveBounds
+public static class CurveBounds
 {
     public static BoundsMm Of(PartGeometry geometry, CancellationToken token)
     {

@@ -11,10 +11,10 @@ Aşama 1 ve 2 tamamlandı. Aşama 3 bağımsız üretim ve yerleşim doğrulamas
 7. Optimizasyon. Çoklu başlangıç, genetik ve yerel arama, izinli dönüş optimizasyonu, seed, paralel değerlendirme, süre/adet bütçeleri, iptal ve geometri önbellekleri tamamlandı ve test edildi.
 8. Artık malzeme. Düzensiz ve delikli levhalar, çoklu levha yerleşimi, fiziksel stok adedi ve onaylı artık kaydı geometri API'sinde tamamlandı ve test edildi.
 9. Ek araçlar. MaxRects, Multiply, doğrulamalı manuel yerleştirme, konum kilidi ve nesne ayarları yönetilen API'de tamamlandı ve test edildi.
-10. CorelDRAW yazma köprüsü. VBA/GMS, toolbar, kaynak kimliği, gerçek vektör, tek Undo ve rollback.
+10. CorelDRAW yazma köprüsü. Kaynak kimliği, gerçek vektör, tek Undo, rollback ve gerçek GMS oluşturma yerel CorelDRAW'da doğrulandı. Araç çubuğu için makrolar, ikonlar ve manuel bağlama hazır. Düğme tıklama doğrulaması bekliyor.
 11. WPF. Özgün arayüz, canlı ön izleme, preset, TR/EN, tema, DPI ve erişilebilirlik.
 12. Entegrasyon. Ortak iş akışı, doğrulama ve istatistik.
 13. Test ve performans. Büyük veri, ölçüm ve gerçek CorelDRAW kabul senaryoları.
 14. Dağıtım. Windows x64 installer, kılavuzlar, örnekler ve release.
 
-Sıradaki Aşama 10 işi CorelDRAW yazma köprüsü, kaynak kimliği, gerçek vektörleri uygulama, tek Undo ve rollback. Levha seçim arayüzü ve etkileşimli ön izleme Aşama 11 kapsamında. Referanstaki CAD ölçüsü 2,750, ölçekli SVG veya CDR ile kalibre edilecek. [Özellik durumu](FEATURES.md)
+Sıradaki Aşama 11 işi WPF, MVVM, canlı ön izleme, yerelleştirme, preset ve erişilebilirlik. CorelDRAW araç çubuğu düğmelerinin yerel tıklama testi açık. Referanstaki CAD ölçüsü 2,750, ölçekli SVG veya CDR ile kalibre edilecek. [Özellik durumu](FEATURES.md)

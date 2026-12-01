@@ -12,8 +12,8 @@ internal static class SmartDivideCommand
         var mode = SmartDivideOperation.Physical;
         var characterGroups = new Dictionary<(uint Shape, int Subpath), int>();
         var repairs = new HashSet<(uint Outer, uint Hole)>();
-        bool approve = false, quick = false, activate = false, convertText = false, acceptAppearance = false;
-        string? svg = null;
+        bool approve = false, quick = false, activate = false, convertText = false, acceptAppearance = false, interactive = false;
+        string? svg = null, context = null;
         double tolerance = 0.01;
 
         for (int i = 0; i < arguments.Length; i++)
@@ -21,6 +21,8 @@ internal static class SmartDivideCommand
             switch (arguments[i])
             {
                 case "--activate": activate = true; break;
+                case "--interactive": interactive = true; break;
+                case "--context": context = Next(); break;
                 case "--apply": approve = true; break;
                 case "--quick": quick = true; break;
                 case "--characters": mode = SmartDivideOperation.Characters; break;
@@ -62,15 +64,28 @@ internal static class SmartDivideCommand
             mode == SmartDivideOperation.Repair && approve && repairs.Count == 0)
             throw new ArgumentException("Apply repair with explicit --pair selections; Quick uses physical curve mode.");
 
-        var session = new SmartDivideSession(CorelDraw2021.Connect(activate));
-        SmartDividePlan plan = session.Preview(new(mode, characterGroups, repairs, acceptAppearance, convertText, tolerance));
-        Console.WriteLine($"Shapes: {plan.OriginalCount} → {plan.ProposedCount} | outer paths: {plan.OuterCount} | holes: {plan.HoleCount} | errors: {plan.Errors.Length} | {plan.Elapsed.TotalMilliseconds:F0} ms");
-        foreach (ShapeEdit edit in plan.Edits)
-            Console.WriteLine($"Shape {edit.Source.Id}: {edit.Source.Contours.Length} paths => {edit.Outputs.Length} native curve(s).");
-        foreach (string warning in plan.Warnings)
-            Console.WriteLine($"Warning: {warning}");
-        foreach (string error in plan.Errors)
-            Console.Error.WriteLine($"Error: {error}");
+        object app = CorelDraw2021.Connect(activate);
+        if (context is not null)
+            CorelDraw2021.VerifyLaunchContext(app, context);
+        var session = new SmartDivideSession(app);
+        SmartDivideOptions options = new(mode, characterGroups, repairs, acceptAppearance, convertText, tolerance);
+        SmartDividePlan plan = session.Preview(options);
+        Report(plan);
+        if (interactive && mode == SmartDivideOperation.Repair && !approve && plan.Errors.IsEmpty && plan.HoleCount > 0)
+        {
+            Console.WriteLine("Choose an outer:hole pair from the list. Enter cancels.");
+            string[]? pair = Console.ReadLine()?.Trim().Split(':');
+            if (pair is null or [""])
+                return 0;
+            if (pair.Length != 2)
+                throw new ArgumentException("The repair pair must use outer:hole format.");
+            repairs.Add((PositiveId(pair[0]), PositiveId(pair[1])));
+            Console.WriteLine("Type STYLE to permit a reported appearance/layer change, or press Enter to require a match.");
+            bool permit = string.Equals(Console.ReadLine()?.Trim(), "STYLE", StringComparison.Ordinal);
+            plan = session.Preview(options with { AcceptAppearanceChanges = permit });
+            Report(plan);
+            approve = true;
+        }
 
         if (svg is not null && plan.Inputs.Any(input => !input.Contours.IsEmpty))
         {
@@ -97,6 +112,17 @@ internal static class SmartDivideCommand
 
         Console.WriteLine($"Created {session.Apply(plan)} curve(s). Use Ctrl+Z to undo.");
         return 0;
+    }
+
+    private static void Report(SmartDividePlan plan)
+    {
+        Console.WriteLine($"Shapes: {plan.OriginalCount} → {plan.ProposedCount} | outer paths: {plan.OuterCount} | holes: {plan.HoleCount} | errors: {plan.Errors.Length} | {plan.Elapsed.TotalMilliseconds:F0} ms");
+        foreach (ShapeEdit edit in plan.Edits)
+            Console.WriteLine($"Shape {edit.Source.Id}: {edit.Source.Contours.Length} paths => {edit.Outputs.Length} native curve(s).");
+        foreach (string warning in plan.Warnings)
+            Console.WriteLine($"Warning: {warning}");
+        foreach (string error in plan.Errors)
+            Console.Error.WriteLine($"Error: {error}");
     }
 
     private static uint PositiveId(string value) =>

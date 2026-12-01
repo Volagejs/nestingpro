@@ -10,7 +10,7 @@
 | Geometry.Nesting | NFP/IFP, MaxRects, Multiply, manuel yerleşim, bütçeli arama ve artık levha stoğu | Core, Geometry.Topology, Geometry.Validation, Clipper2 |
 | Geometry.Validation | Topoloji, levha ve parça kısıtları ile üretim doğrulaması | Geometry içinde ad alanı |
 | SmartDivide | Fiziksel ayırma, verilmiş karakter ilişkileri ve kırık kontur onarım adayları | Geometry |
-| CorelBridge | CorelDRAW 2021 x64 için STA okuma, Smart Divide ön izlemesi ve belge işlemi | Core, SmartDivide, Windows COM |
+| CorelBridge | CorelDRAW 2021 x64 STA okuma ve gerçek vektör yazma, Smart Divide, VBA/GMS, Undo ve rollback | Core, Geometry, SmartDivide, Windows COM |
 | Geometry.CornerDetection, Geometry.CornerRelief | Yerel teğetler, malzeme tarafı ve kapalı kontur köşe işlemleri | Geometry içinde ad alanları |
 | Geometry.Kerf, Geometry.NodeExtension | Takım yarıçapı telafisi, takım merkezi, açık giriş ve çıkış yolları | Geometry içinde ad alanları |
 | Engine, CadTools | Üretim iş akışı ve belge entegrasyonu | Core, Geometry, uygun araç modülleri |
@@ -75,6 +75,13 @@
 - `MultiplyNesting.Preview` her kaynak veya birleşik grup için yeni kopya kimlikleri ve rijit dönüşümler üretir. Kaynak eğrileri paylaşılır ve değişmez. Paketleme ve satır/sütun modları True Shape, Rectangle, özel levha ve çoklu stokla çalışır. Dizilimde yatay ve dikey aralıklar bağımsızdır. Paketleme modunda iki istekten büyük olan aralık alt sınır olur. Dönüşümlü dizilim uygun açılar arasından 180° farkı tercih eder. Maksimum adet araması stok alanı, aday sınırı ve levha adediyle sınırlı sezgisel aramadır.
 - `ManualNestingSession` kesin koordinat, çoklu taşıma, döndürme, hizalama, başka levhaya geçiş ve Undo/Redo için doğrulanabilir taslak döndürür. Geçersiz ve eski taslaklar uygulanamaz. Otomatik yeniden yerleştirme kilitli parçaları aynen taşır ve kalanları etraflarına dizer. Stok planından açılan oturum doğrulama ayarlarını devralır ve düzenleme sonrası artıkları yeniden hesaplar.
 - `NestingObjects` açık nesne ayarlarını genel ayarlardan önce uygular. Geometri toleransı, ayrık açı listesi, renk üzerinden toplu ayar, kaynak levha, tamamen hariç tutma ve sabit engel seçenekleri vardır. Sabit engel doğrulamaya katılır ve kesim listesine eklenmez. Yaklaşım profilleri High için 0,0005 mm, Middle için 0,001 mm ve Low için 0,01 mm kullanır. Auto yerleştirme toleransını alır ve Custom açık bir mm değeri alır. Etkileşim olayları ve belgeye uygulama Aşama 10 ve 11'e bağlıdır.
+
+## CorelDRAW belge yazma
+
+- VBA başlatıcısı pencere, belge ve sayfa indeksleriyle birlikte seçimin `StaticID` değerlerini köprüye verir. Oturum kaynak kapalı alt konturlarını, dolgu kuralını, grup altındaki eğrileri, katmanları ve desteklenen görünümü milimetre cinsinden yakalar. Uygulamadan hemen önce belge ve kaynaklar tekrar karşılaştırılır.
+- Yerleşim sonucu onaydan sonra ayrı sayfalara, CAD vektörleri kaynak katmana yazılır. Aynı katmandaki grup bileşenleri yeniden gruplanır. CorelDRAW `CreateSubPath`, `AppendLineSegment`, `AppendCurveSegment2` ve `Layer.CreateCurve` ile gerçek eğrileri oluşturur. Yazılan vektörler CorelDRAW'un 0,0001 mm koordinat çözünürlüğüyle yeniden okunup kontrol edilir. Levha ve aralık denetimi yazılan koordinatlarla tekrar çalışır. [CorelDRAW 2021 Layer.CreateCurve](https://community.coreldraw.com/sdk/api/draw/23/m/layer.createcurve)
+- Belgede tek komut grubu kullanılır. Ara hata oluştuğunda grup kapatılır, bir Undo ile çıktı alınır ve kalan kaynaklar yeniden doğrulanır. Birim, orijin, referans noktası, seçim, sayfa ve geçici uygulama ayarları geri yüklenir.
+- CorelDRAW'un `GMSManager` ve VBA düzenleyicisi kaynak modülü gerçek bir GMS dosyasına yazar. Program kullanıcı çalışma alanı için CorelDRAW'un kendi komut özelleştirmesini kullanacak VBA komutlarını ve özgün ikonları sağlar. [CorelDRAW 2021 GMS kılavuzu](https://product.corel.com/help/CorelDRAW/540111147/CorelDRAW-en/CorelDRAW-Macros.html)
 
 ## Teknik kaynaklar
 

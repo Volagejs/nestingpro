@@ -1,6 +1,6 @@
 # Nesting Pro
 
-CorelDRAW 2021 x64 için geliştirilen çevrimdışı CAD/CAM eklentisi. Bu geliştirme sürümünde bağımsız üretim doğrulaması ve CorelDRAW belgelerine uygulanabilen Smart Divide bulunur.
+CorelDRAW 2021 x64 için geliştirilen çevrimdışı CAD/CAM eklentisi. Bu sürümde yerleşim ve CAD sonuçları gerçek belge vektörleri olarak yazılabilir. Smart Divide ve VBA/GMS komutları da CorelDRAW içinde kullanılabilir. [GMS ve araç çubuğu kurulumu](INSTALLATION.md)
 
 CAD Tools geometri API'si `CornerDetector.Detect` ve `CornerRelief.Apply` ile kullanılır. Efektif yarıçap `Radius` için mm'ye çevrilmiş ölçüye, `Diameter` ve `ToolDiameter` için ölçünün yarısına radyal boşluk eklenerek hesaplanır. API nominal parçayı, yeni kesim konturlarını, işlenen düğümleri ve atlama nedenlerini döndürür.
 

@@ -18,6 +18,22 @@ public static class CorelDraw2021
     public static SelectionSnapshot ReadActiveSelection(bool allowActivation = false) =>
         ReadSelection(Connect(allowActivation));
 
+    internal static void VerifyLaunchContext(object application, string expected)
+    {
+        EnsureSta();
+        dynamic app = application;
+        if ((int)app.VersionMajor != 23 || (int)app.Documents.Count == 0)
+            throw new InvalidOperationException("An active CorelDRAW 2021 document is required.");
+        dynamic doc = app.ActiveDocument;
+        dynamic selection = doc.SelectionRange;
+        var ids = new List<uint>();
+        for (int i = 1; i <= (int)selection.Count; i++)
+            ids.Add(unchecked((uint)(int)selection[i].StaticID));
+        string context = FormattableString.Invariant($"{doc.ActiveWindow.Handle}:{doc.Index}:{doc.ActivePage.Index}:{string.Join(",", ids)}");
+        if (!string.Equals(expected, context, StringComparison.Ordinal))
+            throw new InvalidOperationException("The launcher does not match this active window, page and selection.");
+    }
+
     internal static object Connect(bool allowActivation)
     {
         EnsureSta();
@@ -135,8 +151,9 @@ public static class CorelDraw2021
 
     internal static void EnsureSta()
     {
-        if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
-            throw new InvalidOperationException("CorelDRAW Automation requires an STA thread.");
+        if (!OperatingSystem.IsWindows() || System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture != Architecture.X64 ||
+            Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
+            throw new InvalidOperationException("CorelDRAW Automation requires a Windows x64 STA thread.");
     }
 
     [DllImport("oleaut32.dll", ExactSpelling = true)]

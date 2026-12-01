@@ -1,6 +1,6 @@
 # Yerel kurulum
 
-Geliştirme sürümünü .NET 10 SDK ile derleyin. Windows x64 CorelDRAW 2021, COM okuma prototipi için gerekir. Geometri ve Smart Divide kütüphaneleri CorelDRAW'sız çalışır.
+Geliştirme sürümünü .NET 10 SDK ile derleyin. Belge köprüsü Windows x64 CorelDRAW 2021 kullanır. Geometri ve Smart Divide kütüphaneleri CorelDRAW'sız çalışır.
 
 ```powershell
 dotnet restore NestingPro.sln --locked-mode
@@ -10,7 +10,45 @@ dotnet run --project src/NestingPro.CorelBridge -c Release --no-build -- --probe
 
 `--probe` çalışan ve COM Running Object Table'a kayıtlı CorelDRAW 2021 uygulamasının etkin seçimini okur. Kayıt bulunamazsa COM aktivasyonu için `--probe --activate` kullanılır. Belge yoksa 3, COM hatasında 1 çıkış kodu döner. `--fixture` geçici bir test çizimi oluşturur, kapatır ve önceki etkin belgeyi geri getirir. [Test prosedürü](TESTING.md)
 
-Dağıtım paketi, GMS ve araç çubuğunun kurulum adımları entegrasyon aşamasında doğrulanacaktır.
+## GMS ve Nesting Pro araç çubuğu
+
+CorelDRAW 2021'in VBA bileşeni ve x64 köprü uygulaması gerekir. Yerel çıktı varsa `artifacts/gms/NestingPro.gms` dosyasını kullanın. Kaynaktan gerçek bir GMS oluşturmak için CorelDRAW açıkken şu komutu çalıştırın. Program yeni dosyayı CorelDRAW'a oluşturtur, VBA modülünü aktarır, GMS'yi yeniden yükler ve komut adlarını denetler.
+
+```powershell
+.\.dotnet\dotnet.exe run --project src/NestingPro.CorelBridge -c Release --no-build -- --build-gms integration/coreldraw/NestingProCommands.bas artifacts/gms/NestingPro.gms
+```
+
+VBA düzenleyicisine programlı erişim sağlanamıyorsa **Tools → Scripts → Scripts** penceresinde **Visual Basic for Applications → New → New macro project** seçin. `NestingPro.gms` için yeni bir yol seçin. **Tools → Scripts → Script Editor** penceresinde Nesting Pro projesini seçip **File → Import File** ile `integration/coreldraw/NestingProCommands.bas` dosyasını aktarın. **Debug → Compile** ve **File → Save** komutlarını kullanın. CorelDRAW'un mevcut makro güvenliği ve güvenilen yayıncı politikası geçerlidir. [CorelDRAW 2021 VBA ve GMS kılavuzu](https://product.corel.com/help/CorelDRAW/540111147/CorelDRAW-en/CorelDRAW-Macros.html)
+
+1. **Tools → Scripts → Scripts** içinde **Visual Basic for Applications → Load** ile kendi `NestingPro.gms` dosyanızı yükleyin.
+2. **Tools → Options → Customization → Command Bars → New** ile `Nesting Pro` adlı bir araç çubuğu oluşturun.
+3. **Commands → Macros** altında `NestingProCommands` komutlarını yeni çubuğa sürükleyin. **General → Icon → Browse** ile `integration/coreldraw/icons` altındaki ilgili `.ico` dosyasını seçin. [CorelDRAW 2021 araç çubuğu ve simge ekleme](https://product.corel.com/help/CorelDRAW/540111147/CorelDRAW-en/CorelDRAW-Customize-toolbars-and-other-command-bars.html)
+4. `Settings` makrosunda `NestingPro.CorelBridge.exe` dosyasının tam yolunu belirtin. `artifacts/coreldraw-win-x64` yerel yayımlama çıktısı mevcutsa buradaki yürütülebilir dosyayı kullanın. Normal Release derleme çıktısı sistemde .NET 10 x64 Runtime ile başlar.
+5. Geçici bir çizimde kapalı bir eğri seçip **Geometry Validation** düğmesini çalıştırın. **True Shape Nesting** ile ön izlemeyi kontrol edin, `APPLY` ile uygulayın ve tek Ctrl+Z ile yeni sayfayı geri alın.
+
+| Makro | Özgün ikon |
+| --- | --- |
+| `TrueShapeNesting` | `true-shape.ico` |
+| `RectangleNesting` | `rectangle.ico` |
+| `Multiply` | `multiply.ico` |
+| `SmartDivide` | `smart-divide.ico` |
+| `CadTools` | `cad-tools.ico` |
+| `QuickExtendNodes` | `extend-nodes.ico` |
+| `GeometryValidation` | `validate.ico` |
+| `Settings` | `settings.ico` |
+
+`QuickSmartDivide`, `AdvancedSmartDivide`, `RepairBrokenCurves` ve `AnalyzeSelection` ayrı makrolardır. CAD komutları da ayrı sürüklenebilir. Kaldırmak için kendi araç çubuğunuzu Command Bars listesinden kaldırıp Scripts penceresinden Nesting Pro projesini unload edin.
+
+## Vektör yazma komutları
+
+```powershell
+.\.dotnet\dotnet.exe run --project src/NestingPro.CorelBridge -c Release --no-build -- --write true --activate --width 400 --height 300 --gap 2 --padding 10 --rotate --sheets 2 --svg artifacts/layout.svg
+.\.dotnet\dotnet.exe run --project src/NestingPro.CorelBridge -c Release --no-build -- --write rectangle --activate --apply
+.\.dotnet\dotnet.exe run --project src/NestingPro.CorelBridge -c Release --no-build -- --write multiply --activate --copies 3 --apply
+.\.dotnet\dotnet.exe run --project src/NestingPro.CorelBridge -c Release --no-build -- --write cad --activate --operation chamfer --size 2,5 --apply
+```
+
+Onay için `APPLY`, kısmi bir plan için `APPLY PARTIAL` yazın. Enter ile iptal edebilirsiniz. Varsayılan levha etkin sayfanın boyutunu alır. Özel levha için seçime kapalı bir levha konturu ekleyin ve `--container STATIC_ID` verin. Yeni levhalar ayrı belge sayfalarıdır. Kaynak şekiller korunur. CAD araçları kaynak katmana yeni vektör yazar. SVG kullanırken yeni bir dosya yolu verin. CLI ve VBA araçları Aşama 11'deki WPF arayüzünden önce kullanılabilir.
 
 ## Smart Divide
 

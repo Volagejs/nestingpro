@@ -19,7 +19,10 @@
 | CorelDRAW 2021 okuma prototipi | 6, 43, 48 | Tested | Gerçek CorelDRAW'da STA seçim, sayfa, dikdörtgen, elips, birleşik ve açık eğri, cm ve inch. Polygon Shape için yerel örnek testi bekliyor. |
 | CorelDRAW kaynak kimliği, stil, gruplar ve metin | 6, 43, 48 | Tested | Smart Divide için etkin belge denetimi, kaynak kontur karşılaştırma, doğal grup ve uygun sanatsal metin. Genel geometri bağdaştırıcısı ileriki aşamada. |
 | Smart Divide Undo ve rollback | 43, 46, 48 | Tested | Kontrollü ara hata, eski ön izlemenin reddi ve tek adımda geri alma. |
-| GMS, araç çubuğu ve kurulum | 5, 48–49 | Planned | Yerel uygulama doğrulaması bekliyor. |
+| CorelDRAW belge yazma, tek Undo ve rollback | 43, 48 | Tested | CorelDRAW 2021'de gerçek çizgi ve Bézier, delik, renk, katman, grup kopyası, CAD, özel levha, eski kaynak kontrolü ve kontrollü hata. |
+| VBA ve GMS | 5, 48–49 | Tested | VBA kaynak modülü CorelDRAW 2021'de yeni GMS'ye aktarıldı, dosya yeniden yüklenip makrolar listelendi. |
+| Nesting Pro araç çubuğu | 5, 48–49 | Implemented | Makro eşlemesi, özgün ikonlar ve CorelDRAW'un manuel bağlama adımları hazır. Yerel kalıcı düğme bağlama ve tıklama testi bekliyor. |
+| Windows dağıtım ve kaldırma | 49 | Planned | Installer ve dağıtım kabul testleri ileriki aşamalarda. |
 | True Shape NFP/IFP ve temel yerleştirme | 7–9, 45 | Tested | Tek levhada gerçek kontur, delikler, konkav girinti, tam sığma, minimum mesafe, kenar boşluğu ve nihai doğrulama. |
 | Açılı yerleştirme ve malzeme yönü | 9, 45 | Tested | Belirtilen açılar, gerçek dönüş merkezi, 90° ve 180° denemeleri, malzeme yönü filtresi. |
 | Nesting optimizasyonu ve gelişmiş arama | 8–9, 45 | Tested | Tek levhada çoklu başlangıç, genetik ve yerel arama, izinli dönüşler, uzunluk ve alan hedefleri, paralel ve seed ile tekrarlanabilir adet araması. |
