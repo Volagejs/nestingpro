@@ -10,6 +10,8 @@ CAD Tools geometri API'si `CornerDetector.Detect` ve `CornerRelief.Apply` ile ku
 
 `NestingOptimizer.Search` aynı girdilerle farklı sıraları ve izinli dönüşleri dener. `NestingSearchOptions` ile süre, aday adedi veya ikisi, seed, paralel işçi sayısı ve en küçük uzunluk veya alan hedefi seçilebilir. Süre ve adet verilmezse tek geçiş yapılır. Sonuç en iyi doğrulanmış yerleşimi, bitiş nedenini ve arama istatistiklerini taşır.
 
+`MultiSheetNesting.Preview`, `SheetStockLibrary.Snapshot` ve işaretlenmiş kaynak levhalarla birden fazla düzensiz veya delikli levhaya yerleştirme yapar. `SheetStockLibrary.Open(path)` JSON stok kütüphanesini açar. Kullanıcı onayından sonra `Approve` kullanılan fiziksel levhaları düşer ve doğrulanabilen artık stokları ekler. Kısmi plan için `acceptPartial: true` gerekir.
+
 ## Derleme
 
 .NET 10 SDK ve ilk paket geri yüklemesi için NuGet erişimi gerekir. CorelDRAW yalnızca COM prototipi için gerekir.

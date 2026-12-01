@@ -76,7 +76,18 @@ internal sealed class ConfigurationKernel(double tolerance, int maximumConvexPai
 
     public Footprint? SheetVoids(Footprint sheet)
     {
-        Paths64 voids = NestingPolygons.Run(ClipType.Difference, [NestingPolygons.Box(sheet.Bounds)], sheet.Paths, token);
+        GridBounds bounds = sheet.Bounds;
+        Paths64 voids = NestingPolygons.Run(ClipType.Difference, [NestingPolygons.Box(bounds)], sheet.Paths, token);
+        if (voids.Any(ring => ring.Distinct().Count() != ring.Count))
+        {
+            // A curved sheet can touch its bounding box at isolated extrema,
+            // joining a void to itself at a point. Move only the artificial
+            // exterior frame. The original translation domain remains intact.
+            long margin = Math.Max(1, Math.Max(bounds.Right - bounds.Left, bounds.Top - bounds.Bottom) / 8);
+            var frame = new GridBounds(bounds.Left - margin, bounds.Bottom - margin,
+                bounds.Right + margin, bounds.Top + margin);
+            voids = NestingPolygons.Run(ClipType.Difference, [NestingPolygons.Box(frame)], sheet.Paths, token);
+        }
         return voids.Count == 0 ? null : new Footprint(voids, 0);
     }
 

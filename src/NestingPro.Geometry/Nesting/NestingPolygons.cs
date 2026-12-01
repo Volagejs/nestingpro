@@ -31,7 +31,7 @@ internal sealed class Footprint(Paths64 paths, double errorMm)
 
 internal static class NestingPolygons
 {
-    private const int MaxVertices = 500_000;
+    internal const int MaxVertices = 500_000;
 
     public static Footprint Prepare(PartGeometry geometry, RigidTransform rotation, double tolerance,
         CancellationToken token, CutPartSpec? part = null)
@@ -83,6 +83,40 @@ internal static class NestingPolygons
         return output;
     }
 
+    public static PolyTree64 ClipTree(ClipType type, Paths64 subject, Paths64 clip, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        Guard(subject);
+        Guard(clip);
+        var engine = new Clipper64();
+        engine.AddSubject(subject);
+        engine.AddClip(clip);
+        var output = new PolyTree64();
+        if (!engine.Execute(type, FillRule.NonZero, output))
+            throw new NestingLimitException("Polygon clipping failed to produce a contour tree.");
+        token.ThrowIfCancellationRequested();
+        return output;
+    }
+
+    public static IEnumerable<Paths64> ConnectedComponents(PolyTree64 tree, CancellationToken token)
+    {
+        var pending = new Queue<PolyPath64>();
+        foreach (PolyPath64 outer in tree)
+            pending.Enqueue(outer);
+        while (pending.TryDequeue(out PolyPath64? outer))
+        {
+            token.ThrowIfCancellationRequested();
+            var rings = new Paths64 { outer.Polygon! };
+            foreach (PolyPath64 hole in outer)
+            {
+                rings.Add(hole.Polygon!);
+                foreach (PolyPath64 island in hole)
+                    pending.Enqueue(island);
+            }
+            yield return rings;
+        }
+    }
+
     public static Paths64 Offset(Paths64 paths, long radius, double arcTolerance, CancellationToken token,
         EndType endType = EndType.Polygon)
     {
@@ -93,7 +127,7 @@ internal static class NestingPolygons
         Guard(paths);
         // Round offsets generate more points when the radius grows relative to
         // the allowed arc error. Reject excessive tessellation before entering Clipper.
-        double arcSegments = Math.PI * Math.Sqrt(radius / (2 * arcTolerance));
+        double arcSegments = Math.PI * Math.Sqrt(Math.Abs((double)radius) / (2 * arcTolerance));
         if (!double.IsFinite(arcSegments) || arcSegments * paths.Sum(path => (double)path.Count) > MaxVertices * 4d)
             throw new NestingLimitException("The round offset exceeds the nesting vertex budget.");
 

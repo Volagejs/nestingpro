@@ -25,7 +25,7 @@
 | Nesting optimizasyonu ve gelişmiş arama | 8–9, 45 | Tested | Tek levhada çoklu başlangıç, genetik ve yerel arama, izinli dönüşler, uzunluk ve alan hedefleri, paralel ve seed ile tekrarlanabilir adet araması. |
 | Arama bütçesi ve önbellek | 7–9, 41, 45 | Tested | Süre, adet, ikisinin birlikte kullanımı ve iptalde tamamlanan en iyi aday. Dönmüş geometri, NFP ve IFP önbellekleri. |
 | Düzensiz ve delikli tek levha | 10–14, 45 | Tested | Gerçek eğri sınırları, delikler ve ayrık dolu bölgeler geometri API'sinde. |
-| Çoklu levha, container yönetimi ve artık stok | 10–14 | Planned | Birden fazla levha, adet ve stok onayı Aşama 8'de. |
+| Çoklu levha, container ve artık stok | 10–14, 45 | Tested | Yönetilen API'de kaynak levha işaretleme, gerçek sınır ve delikler, stok seçimi, levha limiti, JSON kalıcılığı ve onaylı artık kaydı. CorelDRAW seçimi ve WPF ekranları entegrasyon aşamalarında. |
 | Rectangle Nesting, Multiply ve manuel nesting | 12–16 | Planned | Bağımsız motorlar ve manuel doğrulama bekliyor. |
 | Köşe algılama ve seçili düğüm | 23–30, 47 | Tested | Bézier teğeti, malzeme tarafı, kontur hiyerarşisi ve açı filtresi. |
 | Dog-bone Inner/Outer ve Extend Nodes | 23–30, 47 | Tested | Bağımsız vektör motoru, boyut türleri, yerel yay, minimum köprü ve tekrar koruması. CorelDRAW yazma ve arayüz bağlantısı bekliyor. |

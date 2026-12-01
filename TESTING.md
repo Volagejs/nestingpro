@@ -12,7 +12,7 @@
 ## Bağımsız xUnit testleri
 
 - Release build 0 hata, 0 uyarı. Paket kilitleriyle yerel geri yükleme başarılı.
-- 150 geçti, 0 başarısız, 0 atlandı. Birimler, kenar boşluğu, Bézier hata sınırı, Boolean ve offset, küçük delik, açık yol çakışması, gerçek parça mesafesi, parça ve levha boşlukları, kimlik/adet, dönüş/yön, takım yarıçapı, değiştirilmiş kontrol noktası ve optimizasyon doğrulandı.
+- 169 geçti, 0 başarısız, 0 atlandı. Birimler, kenar boşluğu, Bézier hata sınırı, Boolean ve offset, küçük delik, açık yol çakışması, gerçek parça mesafesi, parça ve levha boşlukları, kimlik/adet, dönüş/yön, takım yarıçapı, optimizasyon ve fiziksel stok doğrulandı.
 - Smart Divide testleri yedi konturlu ABO, dokuz konturlu 888, iç içe dört seviye, Even-Odd ve Non-Zero, açık konturlar, konkav oyuk, uzamsal indeks, Türkçe karakter ilişkileri, kırık eğri adayları ve 2.000 konturlu bölmeyi kapsıyor.
 - İlk çalıştırmada üç test koleksiyon kimliği karşılaştırması nedeniyle başarısız oldu. Kontrol, ayırıcının koruduğu özgün kontur örneklerinin kimliğine ve beklenen adede taşındı.
 
@@ -46,6 +46,14 @@ Adet sınırı ilk geçiş dahil 1, 2, 7 ve 19 adayla sınandı. Denetimli saat,
 
 Aynı seed ile seri ve paralel arama eşit yerleşim üretti. Geometri, NFP ve IFP önbellek vuruşları ölçüldü. Önbellek açık ve kapalıyken yerleşimler eşleşti. Değişen levha, parça geometrisi, tolerans, boşluk ve takım yolları yeni işte tekrar doğrulandı. Kabul edilen yerleşimler orijinal parça kısıtlarıyla bağımsız olarak yeniden denetlendi.
 
+### Aşama 8 çoklu levha ve stok testleri
+
+19 senaryo L/U levhaları, kavisli ve delikli levhayı, minimum aralığı, kenar boşluğunu, seçili kaynakları, farklı boyut ve malzeme yönlerini ve üç stok önceliğini kapsar. Her levha bağımsız olarak tekrar doğrulandı. Kaynak kimlikleri yerleşen, yerleşmeyen, container ve hariç tutulan kimliklerle karşılaştırıldı.
+
+Fiziksel adet ve maksimum levha sınırının nedenleri ayrıştırıldı. Ön izleme JSON dosyasını değiştirmedi. Açık kısmi onay, tekrar onay, eski stok sürümü, iki eşzamanlı onay, stok kodu çakışması ve katalogdan çıkarma test edildi. Dosya yeniden açıldığında kaynak Bézier kontrol noktaları, delikler ve malzeme bilgileri korundu.
+
+6 × 6 mm artık bir sonraki işte kullanıldı. Köprü biçimli levha kesildiğinde üç artık ayrı stok kayıtlarına dönüştü. Delik ve takım süpürmesi artık alana eklenmedi. İlk turda kavisli levhanın gerçek konturu yapay dış çerçeveye tek noktada temas ettiğinde oluşan boşluk topolojisi düzeltildi.
+
 ## Gerçek CorelDRAW 2021 testi
 
 ```powershell
@@ -66,5 +74,7 @@ Aşama 5 Release derlemesiyle CorelDRAW 23.1.0.389 üzerinde okuma ve Smart Divi
 Aşama 6 doğrulamasında yerel okuma testi geçti. Smart Divide ilk çalıştırmada `ÖA` çıktısındaki bir kapalı konturun uç noktalarını eşleyemedi. Hata sonraki iki çalıştırmada tekrarlanmadı. Bu paketler mevcut COM iş akışlarını sınar. Aşama 6 yerleştirme motoru bağımsız geometri testlerinde doğrulandı.
 
 Aşama 7 Release derlemesiyle CorelDRAW 23.1.0.389 okuma ve Smart Divide regresyon paketleri geçti. Optimizasyon motoru bağımsız xUnit paketinde sınandı.
+
+Aşama 8 Release derlemesiyle CorelDRAW 23.1.0.389 okuma ve Smart Divide regresyon paketleri tekrar geçti. Çoklu levha ve stok onayı bağımsız xUnit paketlerinde doğrulandı.
 
 GMS, araç çubuğu, WPF, çok oturum, Windows 10, kurulum ve kaldırma için ürün testleri ileriki aşamalarda. [GitHub Actions](https://github.com/Volagejs/nestingpro/actions)

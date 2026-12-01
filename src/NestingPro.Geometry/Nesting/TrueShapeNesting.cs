@@ -33,15 +33,20 @@ public static class TrueShapeNesting
     internal static void ValidateOptions(NestingSheet sheet, TrueShapeOptions options)
     {
         ArgumentNullException.ThrowIfNull(sheet);
+        ValidatePlacementOptions(options);
+        if (sheet.Id == Guid.Empty)
+            throw new ArgumentException("A nesting sheet needs a nonempty identifier.", nameof(sheet));
+        if (sheet.GrainDegrees is double grain && !double.IsFinite(grain))
+            throw new ArgumentOutOfRangeException(nameof(sheet), "Sheet grain angle must be finite.");
+    }
+
+    internal static void ValidatePlacementOptions(TrueShapeOptions options)
+    {
         FitPolygons.ValidateArguments(options.MinimumGapMm, options.ToleranceMm);
         FitPolygons.ValidateArguments(options.EdgePaddingMm, options.ToleranceMm);
         if (options.MaximumConvexPairs is < 1 or > 1_000_000 ||
             options.MaximumCandidatesPerRotation is < 1 or > 250_000)
             throw new ArgumentOutOfRangeException(nameof(options), "Invalid configuration-space search budget.");
-        if (sheet.Id == Guid.Empty)
-            throw new ArgumentException("A nesting sheet needs a nonempty identifier.", nameof(sheet));
-        if (sheet.GrainDegrees is double grain && !double.IsFinite(grain))
-            throw new ArgumentOutOfRangeException(nameof(sheet), "Sheet grain angle must be finite.");
     }
 
     internal static List<NestingPart> ReadParts(IEnumerable<NestingPart> parts, CancellationToken cancellationToken)

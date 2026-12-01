@@ -7,7 +7,7 @@
 | Core | Milimetre koordinatları, orijinal eğriler, üretim parçası, levha ve yerleştirme sözleşmeleri | .NET |
 | Geometry | Bézier parçalama, grid dönüşümü, Boolean, offset | Core, Clipper2 |
 | Geometry.Topology | Sınır temas taraması, doğrudan ebeveyn ve dolgu analizi | Geometry içinde ad alanı |
-| Geometry.Nesting | NFP/IFP, tek levhada yerleştirme, bütçeli arama ve geometri önbelleği | Core, Geometry.Topology, Geometry.Validation, Clipper2 |
+| Geometry.Nesting | NFP/IFP, tek ve çoklu levha, bütçeli arama ve artık levha stoğu | Core, Geometry.Topology, Geometry.Validation, Clipper2 |
 | Geometry.Validation | Topoloji, levha ve parça kısıtları ile üretim doğrulaması | Geometry içinde ad alanı |
 | SmartDivide | Fiziksel ayırma, verilmiş karakter ilişkileri ve kırık kontur onarım adayları | Geometry |
 | CorelBridge | CorelDRAW 2021 x64 için STA okuma, Smart Divide ön izlemesi ve belge işlemi | Core, SmartDivide, Windows COM |
@@ -61,6 +61,13 @@
 - Adaylar en fazla dört işçiyle değerlendirilebilir. Sabit dört adaylık grupta sonuçlar üretilme sırasıyla işlenir. Yalnız adet sınırı kullanıldığında aynı girdi, seed ve yazılım sürümü işçi sayısından bağımsız olarak aynı yerleşimi döndürür. Zaman sınırı tamamlanabilen aday kümesini çalışma süresine bağlar.
 - Adet sınırına ilk geçiş de dahildir. Süre sınırı girdi hazırlığında başlar ve iptal sinyali geometri döngülerine taşınır. Tek bir Clipper2 çağrısı döndüğünde yeniden kontrol edilir. Süre dolduğunda veya iptal edildiğinde yalnızca bitmiş ve doğrulanmış adaylar sonuç olabilir. Bunlardan hiçbiri hazır değilse sonuç alanı boştur. [Zaman sınırlı iptal kaynağı](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtokensource.-ctor?view=net-10.0)
 - Önbellek tek arama yaşar ve dönmüş geometriyi, NFP'leri ve levhanın IFP dışlama bölgelerini tutar. Kaynak çizgi/Bézier koordinatları, kontur rolleri ve dolgu biçimi, takım yolu ve yarıçapı, dönme merkezi, açı ve etkin boşluk anahtarı belirler. Levha, tolerans ve yerleştirme seçenekleri bu arama boyunca sabittir. Her tablo giriş ve toplam poligon köşesi sınırıyla çalışır. Yeni arama güncel girdiden başlar.
+
+## Çoklu levha ve artık stok
+
+- `MultiSheetNesting.Preview` işaretlenen kaynak konturları ve stoktaki fiziksel levhaları işler. Her levha bir dış sınır ve varsa delikler taşır. Seçilen levha ve hariç tutulan kimlikler parça listesinden ayrılır. Adaylar yalnızca seçilen levhanın gerçek malzeme bölgesiyle hesaplanır ve her levha bağımsız geometri doğrulamasından geçer.
+- Seçim sırası ayarlanır. Yalnız artık, artık ardından standart veya yalnız standart stok kullanılabilir. Artık kullanımında seçili levhalar kayıtlı artıklardan önce denenir. Her dolu sonuç benzersiz bir levha kimliği ve sıra numarası alır. Uyumlu malzeme, kalınlık, renk, katman ve yön kısıtları korunur. Stok adedi ile maksimum levha sayısı ayrı denetlenir. İstenirse Aşama 7 araması her aday levha için etkinleştirilebilir.
+- Kullanılmış stok geometrisinden parça ve takım yolu zarfı çıkarılır. Eğri ve grid toleranslarında eski malzeme içeri, kesim bölgeleri dışarı ofsetlenir. Kontur ağacı delikleri korur ve ayrılmış dış bölgelerin her biri bir fiziksel stok adayı olur. Yeni artıklar doğrulanmış grid vektörleri olarak saklanır. En küçük artık alanı varsayılan olarak 1 mm² ve ayarlanabilir. Geometri doğrulamasını geçemeyen artık kaydedilmez. Kütüphaneye kayıtlı levhalardan üretilen artıklar otomatik işlenir. Seçili kaynak vektörlerin fiziksel takibi belge entegrasyonuna bağlıdır. [Clipper2 kontur ağacı](https://angusj.com/clipper2/Docs/Units/Clipper.Engine/Classes/PolyTree64/_Body.htm)
+- `SheetStockLibrary` bellek içinde veya sürümlü JSON ile çalışır. Kayıtlar kaynak doğru ve Bézier segmentlerini, delikleri, stok kodunu, ölçü ve alanı, malzeme bilgilerini ve adedi taşır. Ön izleme salt okunur bir stok anlık görüntüsüyle çalışır. Onay, anlık görüntü sürümünü doğrular ve tüketimle yeni artıkları tek işlemde yayımlar. Kısmi yerleşim açıkça onaylanmalıdır. JSON yazımı aynı dizindeki geçici dosyanın yer değiştirmesiyle yapılır. [Dosya değiştirme API'si](https://learn.microsoft.com/en-us/dotnet/api/system.io.file.move)
 
 ## Teknik kaynaklar
 

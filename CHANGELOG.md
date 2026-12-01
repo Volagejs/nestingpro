@@ -2,6 +2,10 @@
 
 ## Geliştirme sürümü
 
+- Düzensiz ve delikli vektör levhalarda çoklu yerleşim, stok türü seçimi, adet ve levha sınırı eklendi.
+- Onaylı yerleşim için sürümlü stok kaydı eklendi. Gerçek kesim bölgelerinden doğrulanmış artıklar üretiliyor, yeniden kullanılan veya eski ön izlemeler reddediliyor.
+- Kavisli levhanın dış boşluğunu üretmek için kullanılan hesaplama çerçevesi, tek noktada birleşen geçersiz boşluk konturlarını önlüyor.
+
 - Tek levhada çoklu başlangıç, turnuva seçimi ve sıralı çaprazlamalı genetik arama, yerel komşu araması ve izinli dönme optimizasyonu eklendi.
 - Tek geçiş, süre, aday adedi ve birleşik bütçe modları eklendi. Dört paralel işçiye kadar değerlendirme, seed ile tekrarlanabilir adet araması ve iptalde en iyi doğrulanmış yerleşim destekleniyor.
 - Döndürülmüş geometri, NFP ve IFP dışlama bölgeleri arama başına sınırlı önbelleklerde saklanıyor.
