@@ -1,5 +1,7 @@
 # Özellik matrisi
 
+Sağ panelden veya araç çubuğundan tekrarlanan Smart Divide tıklamaları, ilk işlem tamamlanana kadar yeni bir ayırma başlatmaz.
+
 Tek tıklamalı Smart Divide, karma seçimde ayrılabilen çizimleri işler ve ayrılması mümkün olmayan seçili nesneleri yerinde korur.
 
 Smart Divide, sorunlu konturların bulunduğu bir eğride birbirinden bağımsız bölgeleri ayırabilir. Bağlantısız ve çerçeveye sığan tek stilli paragraf metinlerini de destekler.

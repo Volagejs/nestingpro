@@ -1,5 +1,9 @@
 # Değişiklik günlüğü
 
+## 0.17.3
+
+Tek tıklamalı Smart Divide, devam eden işlem bitene kadar yinelenen başlatmaları yok sayar.
+
 ## 0.17.2
 
 Smart Divide her çıktıya gerekli yerel konturları kopyalar, seçimi toplu günceller ve ayrılabilen nesneleri aynı seçimdeki sorunlu nesnelerden bağımsız işler. Yükleyici açık uygulamaları otomatik kapatmaz.

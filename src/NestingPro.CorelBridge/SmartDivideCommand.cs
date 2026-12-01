@@ -9,6 +9,27 @@ internal static class SmartDivideCommand
 {
     public static int Run(string[] arguments)
     {
+        if (!arguments.Contains("--letters"))
+            return RunCore(arguments);
+
+        // The VBA launcher starts a bridge process for each toolbar or docker click.
+        // Serialize quick writes before any process snapshots or changes the selection.
+        using var command = new Mutex(false, @"Local\NestingPro.CorelDRAW.SmartDivide");
+        bool acquired;
+        try { acquired = command.WaitOne(0); }
+        catch (AbandonedMutexException) { acquired = true; }
+        if (!acquired)
+        {
+            Console.WriteLine("Smart Divide is already running.");
+            return 0;
+        }
+
+        try { return RunCore(arguments); }
+        finally { command.ReleaseMutex(); }
+    }
+
+    private static int RunCore(string[] arguments)
+    {
         var mode = SmartDivideOperation.Physical;
         var characterGroups = new Dictionary<(uint Shape, int Subpath), int>();
         var repairs = new HashSet<(uint Outer, uint Hole)>();

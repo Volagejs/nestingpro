@@ -1,5 +1,7 @@
 # Yol haritası
 
+0.17.3, eşzamanlı Smart Divide başlatmalarında tek yazım ve tek Undo davranışını CorelDRAW 2026 üzerinde doğruladı.
+
 0.17.2, Smart Divide COM yazımında tekrar eden kontur okumalarını azalttı.
 
 0.17.1, temas eden konturlar içeren birleştirilmiş yazıda güvenli ayırmayı ve birden çok satırlı paragraf metnini CorelDRAW 2026 üzerinde doğruladı.
