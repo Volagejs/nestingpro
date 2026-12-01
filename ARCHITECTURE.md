@@ -1,0 +1,32 @@
+# Mimari
+
+## Bağımlılık yönü
+
+| Modül | Sorumluluk | Bağımlılık |
+| --- | --- | --- |
+| Core | Milimetre koordinatları, orijinal eğriler, üretim parçası, levha ve yerleştirme sözleşmeleri | .NET |
+| Geometry | Bézier parçalama, grid dönüşümü, Boolean, offset | Core, Clipper2 |
+| Geometry.Topology | Sınır temas taraması, doğrudan ebeveyn ve dolgu analizi | Geometry içinde ad alanı |
+| SmartDivide | Fiziksel ayırma, verilmiş karakter ilişkileri ve kırık kontur onarım adayları | Geometry |
+| CorelBridge | CorelDRAW 2021 x64 için STA okuma prototipi | Core, Windows COM |
+| Geometry.CornerDetection, NodeExtension, CornerRelief, Validation | Köşe analizi ve üretim doğrulama | Geometry içinde mantıksal bileşenler olacak |
+| Engine, Optimization, RectangleNesting, Multiply, CadTools | Üretim ve yerleştirme işlemleri | Core, Geometry, uygun araç modülleri |
+| Desktop, Presets, Installer, Benchmarks | WPF/MVVM, JSON, paketleme ve ölçüm | İlgili üst düzey modüller |
+
+İlk beş çalışır bileşen derleme kapsamındadır. Yeni bileşenler işlevleri geldikçe solution'a eklenir.
+
+## Geometri ve COM sınırları
+
+- Orijinal eğri değişmez çizgi ve kübik Bézier segmentleri taşır. Kapalı kontur son segmentte başlangıç noktasına dönmelidir.
+- Hesaplama grid'i 0,00001 mm adımlıdır. Koordinat aralığı ±1 milyar mm'dir. Int128 yön/işaretli alan hesabı büyük koordinatlarda taşmayı önler. Clipper2 işlemleri poligon döndürür.
+- De Casteljau bölmesi her kontrol noktasını kirişin tolerans kapsülüne alır. Eğri tahmini için başlangıç toleransı 0,01 mm. Bütçe tükenmesi ve sayı hassasiyeti hata üretir.
+- Topoloji sıralı sınır kutusu taramasıyla aday kenar çiftlerini ön eler. Kenarların teması/kesişmesi grid üzerinde test edilir. Eğri çiftleri arasındaki yaklaşım belirsizliği ayrı bildirilir. Kutu hiyerarşisi olası ebeveynleri uzamsal olarak sınırlar. Gerçek kapsama testiyle alanı en küçük kapsayan kontur doğrudan ebeveyn seçilir. Yoğun, üst üste binen sınır kutularında aday tarama maliyeti büyür.
+- Even-Odd derinlik değişimini kullanır. Non-Zero her sınırdaki winding geçişini kullanır. Redundant sınırlar fiziksel ayırmada inceleme gerektirir. Fiziksel ayırıcı tek kaynak şekle uygulanır ve açık konturları ayrı döndürür.
+- COM prototipi yalnız STA üzerinde çalışır. CorelDRAW sürümünü, etkin belge durumunu, belge ve sayfa indeksini, pencere tutamacını ve birimi kontrol eder. Okuma çıktısı yönetilen koordinatlardır. Nihai belge yazımı için işlem kimliği, tazelik, tam doğrulama ve geri alma sözleşmesi ayrı geliştirilecektir.
+
+## Teknik kaynaklar
+
+- Desteklenen hedef .NET 10 LTS ve Windows 11 x64. Windows 10 hedefi, Microsoft'un desteklediği Enterprise/LTSC sürümleriyle sınanacak. Geliştirme hostunda başlangıçta .NET 8.0.428 ve CorelDRAW 23.1.0.389 x64 vardı. [.NET yaşam döngüsü](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core) · [Windows sürümleri](https://learn.microsoft.com/en-us/dotnet/core/install/windows)
+- Corel 2021 SDK ve yerel VGCore metaverisi kullanıldı. Örnek olarak Curve.GetCurveInfo() bir CurveElement dizisi, GetPolyline(Int32) bir Curve döndürür. BreakApartEx dönüşü ShapeRange, ShapeRange.Combine dönüşü Shape. Document.BeginCommandGroup(String) ve EndCommandGroup() yazma aşamasının adaylarıdır. SubPaths sınıfı sayfa önbelleği boş döndüğünde koleksiyon imzası yerel interop üzerinden doğrulandı. [CorelDRAW 2021 SDK](https://community.coreldraw.com/sdk/api/draw/23/) · [Curve](https://community.coreldraw.com/sdk/api/draw/23/c/curve) · [SubPaths](https://community.coreldraw.com/sdk/api/draw/23/c/subpaths) · [Segment](https://community.coreldraw.com/sdk/api/draw/23/c/segment)
+- Clipper2 2.0.0 yönetilen bağımlılıktır ve Boolean/offset için kullanılır. SVGnest, NFP ve arama tasarım referansıdır (MIT). Deepnest deposunun belirtilen dalında kök lisans doğrulanamadı. libnest2d LGPL-3.0 ve C++ bağımlılıklarına sahip alternatif. Bu üç referanstan kaynak kod alınmadı. [Clipper2](https://github.com/AngusJohnson/Clipper2) · [SVGnest](https://github.com/Jack000/SVGnest) · [Deepnest](https://github.com/Jack000/Deepnest) · [libnest2d](https://github.com/tamasmeszaros/libnest2d)
+- eCut İngilizce site ve Smart Divide sayfası HTTPS isteğinde 502 döndürdü. MacroMonster Nesting sayfası özel container, elle ilk yerleştirme ve tekrar hesaplamayı belgeliyor. UI/UX referansından erişilebilirlik, odak ve tutarlı durum ilkeleri değerlendirildi. [eCut](http://eng.e-cut.ru/) · [eCut Smart Divide](http://eng.e-cut.ru/index.php?view=function&functionid=15) · [MacroMonster Nesting](https://macromonster.com/Nesting.htm) · [UI/UX referansı](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)

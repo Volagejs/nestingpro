@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+.vs/
+TestResults/
+artifacts/
+.dotnet/
+.dotnet-*.zip
+.dotnet-releases.json
+.packages/
+.tools/
+*.user
+*.cdr
+*.CDR

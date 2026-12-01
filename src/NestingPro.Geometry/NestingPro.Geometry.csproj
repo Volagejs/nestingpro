@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../NestingPro.Core/NestingPro.Core.csproj" />
+    <PackageReference Include="Clipper2" Version="2.0.0" />
+  </ItemGroup>
+</Project>

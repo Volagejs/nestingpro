@@ -1,0 +1,132 @@
+using System.Collections.Immutable;
+using System.Runtime.InteropServices;
+using NestingPro.Core;
+
+namespace NestingPro.CorelBridge;
+
+public enum ShapeReadStatus { Read, UnsupportedShape, NoContours }
+
+public sealed record ShapeSnapshot(uint StaticId, int ShapeType, ShapeReadStatus Status, ImmutableArray<Contour> Contours);
+public sealed record SelectionSnapshot(string Version, SheetSize? PageSize, ImmutableArray<ShapeSnapshot> Shapes);
+
+public static class CorelDraw2021
+{
+    private const string ProgId = "CorelDRAW.Application.23";
+    private const int Millimetre = 3;
+    private const int Unavailable = unchecked((int)0x800401E3);
+
+    public static SelectionSnapshot ReadActiveSelection(bool allowActivation = false) =>
+        ReadSelection(Connect(allowActivation));
+
+    internal static object Connect(bool allowActivation)
+    {
+        EnsureSta();
+        Type type = Type.GetTypeFromProgID(ProgId)
+            ?? throw new InvalidOperationException("CorelDRAW 2021 COM registration was not found.");
+
+        Guid clsid = type.GUID;
+        int result = GetActiveObject(in clsid, IntPtr.Zero, out object? application);
+        if (result == Unavailable && allowActivation)
+            return Activator.CreateInstance(type) ?? throw new InvalidOperationException("CorelDRAW COM activation returned no instance.");
+        if (result == Unavailable)
+            throw new InvalidOperationException("No CorelDRAW 2021 instance is registered in the running object table.");
+        Marshal.ThrowExceptionForHR(result);
+        return application ?? throw new InvalidOperationException("CorelDRAW COM did not return an application.");
+    }
+
+    internal static SelectionSnapshot ReadSelection(object application)
+    {
+        EnsureSta();
+        dynamic app = application;
+        string version = app.Version;
+        if ((int)app.VersionMajor != 23)
+            throw new InvalidOperationException($"Unsupported CorelDRAW version: {version}.");
+        if ((int)app.Documents.Count == 0)
+            return new SelectionSnapshot(version, null, []);
+
+        dynamic document = app.ActiveDocument;
+        dynamic page = document.ActivePage;
+        int documentIndex = document.Index;
+        int pageIndex = page.Index;
+        int windowHandle = document.ActiveWindow.Handle;
+        int unit = document.Unit;
+        double scale = app.ConvertUnits(1d, unit, Millimetre);
+        if (!double.IsFinite(scale) || scale <= 0)
+            throw new InvalidOperationException("CorelDRAW returned an invalid unit conversion.");
+
+        var size = new SheetSize((double)page.SizeWidth * scale, (double)page.SizeHeight * scale);
+        dynamic selection = document.SelectionRange;
+        int count = selection.Count;
+        var shapes = ImmutableArray.CreateBuilder<ShapeSnapshot>(count);
+        for (int index = 1; index <= count; index++)
+            shapes.Add(ReadShape((object)selection[index], scale));
+
+        // CorelDRAW can return separate COM wrappers for the same page or document.
+        if (!(bool)document.Active || documentIndex != (int)app.ActiveDocument.Index ||
+            windowHandle != (int)document.ActiveWindow.Handle ||
+            pageIndex != (int)document.ActivePage.Index || unit != (int)document.Unit)
+            throw new InvalidOperationException("The active document, page or unit changed during the read.");
+
+        return new SelectionSnapshot(version, size, shapes.MoveToImmutable());
+    }
+
+    private static ShapeSnapshot ReadShape(object source, double scale)
+    {
+        dynamic shape = source;
+        uint id = unchecked((uint)(int)shape.StaticID);
+        int type = shape.Type;
+        // cdrRectangleShape, cdrEllipseShape, cdrCurveShape, cdrPolygonShape.
+        if (type is not (1 or 2 or 3 or 4))
+            return new ShapeSnapshot(id, type, ShapeReadStatus.UnsupportedShape, []);
+
+        dynamic curve = type == 3 ? shape.Curve : shape.DisplayCurve;
+        dynamic paths = curve.SubPaths;
+        int pathCount = paths.Count;
+        var contours = ImmutableArray.CreateBuilder<Contour>();
+        for (int pathIndex = 1; pathIndex <= pathCount; pathIndex++)
+        {
+            dynamic path = paths[pathIndex];
+            dynamic segments = path.Segments;
+            int count = segments.Count;
+            if (count == 0)
+                continue;
+
+            var captured = ImmutableArray.CreateBuilder<CurveSegment>(count);
+            for (int segmentIndex = 1; segmentIndex <= count; segmentIndex++)
+                captured.Add(ReadSegment((object)segments[segmentIndex], scale));
+            contours.Add(new Contour(Guid.NewGuid(), (bool)path.Closed, captured.MoveToImmutable()));
+        }
+
+        ShapeReadStatus status = contours.Count == pathCount && pathCount > 0
+            ? ShapeReadStatus.Read : ShapeReadStatus.NoContours;
+        return new ShapeSnapshot(id, type, status, contours.ToImmutable());
+    }
+
+    private static CurveSegment ReadSegment(object source, double scale)
+    {
+        dynamic segment = source;
+        dynamic startNode = segment.StartNode;
+        dynamic endNode = segment.EndNode;
+        var start = new PointMm((double)startNode.PositionX * scale, (double)startNode.PositionY * scale);
+        var end = new PointMm((double)endNode.PositionX * scale, (double)endNode.PositionY * scale);
+        return (int)segment.Type switch
+        {
+            0 => new LineSegment(start, end),
+            1 => new CubicBezier(start,
+                new PointMm((double)segment.StartingControlPointX * scale, (double)segment.StartingControlPointY * scale),
+                new PointMm((double)segment.EndingControlPointX * scale, (double)segment.EndingControlPointY * scale),
+                end),
+            int type => throw new InvalidOperationException($"Unsupported CorelDRAW segment type: {type}.")
+        };
+    }
+
+    private static void EnsureSta()
+    {
+        if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
+            throw new InvalidOperationException("CorelDRAW Automation requires an STA thread.");
+    }
+
+    [DllImport("oleaut32.dll", ExactSpelling = true)]
+    private static extern int GetActiveObject(in Guid classId, IntPtr reserved,
+        [MarshalAs(UnmanagedType.IUnknown)] out object? application);
+}
