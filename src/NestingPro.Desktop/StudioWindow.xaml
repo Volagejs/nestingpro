@@ -75,7 +75,7 @@
   </Style>
  </Window.Resources>
  <Grid Background="{DynamicResource WindowBrush}">
-  <Grid.RowDefinitions><RowDefinition Height="58"/><RowDefinition Height="44"/><RowDefinition/><RowDefinition Height="67"/></Grid.RowDefinitions>
+  <Grid.RowDefinitions><RowDefinition x:Name="BrandRow" Height="58"/><RowDefinition x:Name="ToolsRow" Height="44"/><RowDefinition/><RowDefinition Height="67"/></Grid.RowDefinitions>
   <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Background="{DynamicResource PanelBrush}">
    <DockPanel Margin="18,0" LastChildFill="False">
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -130,9 +130,9 @@
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
      <StackPanel Margin="13,11,13,7">
       <Label Content="{Binding [Preset]}" FontWeight="SemiBold" Target="{Binding ElementName=PresetBox}"/>
-      <ComboBox x:Name="PresetBox" Margin="0,5,0,6" ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"
-        DisplayMemberPath="Name" AutomationProperties.Name="{Binding [Preset]}"/>
-      <Grid>
+      <DockPanel LastChildFill="True"><ToggleButton x:Name="MoreSettings" DockPanel.Dock="Right" Content="⚙" FontSize="19" Width="32" Margin="5,4,0,5" Click="ToggleSettings" Visibility="Collapsed"/><ComboBox x:Name="PresetBox" Margin="0,5,0,6" ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"
+        DisplayMemberPath="Name" AutomationProperties.Name="{Binding [Preset]}"/></DockPanel>
+      <StackPanel x:Name="PresetActions"><Grid>
        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
        <TextBox Text="{Binding PresetName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding [PresetName]}"/>
        <Button Grid.Column="1" Margin="5,0,0,0" Content="{Binding [Save]}" Command="{Binding SaveCommand}"/>
@@ -140,13 +140,13 @@
       <UniformGrid Columns="2" Margin="0,5,0,0">
        <Button Margin="0,0,3,0" Content="{Binding [Import]}" Click="ImportPreset"/>
        <Button Margin="3,0,0,0" Content="{Binding [Export]}" Click="ExportPreset"/>
-      </UniformGrid>
+      </UniformGrid></StackPanel>
      </StackPanel>
      <TabControl Grid.Row="1" x:Name="Inspector" BorderThickness="0" Padding="0" Background="Transparent">
       <TabItem x:Name="MainTab" Header="{Binding [Main]}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="MainFields" Margin="13,12"/></ScrollViewer></TabItem>
       <TabItem x:Name="LayoutTab" Header="{Binding [Layout]}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="LayoutFields" Margin="13,12"/></ScrollViewer></TabItem>
       <TabItem x:Name="AdvancedTab" Header="{Binding [Advanced]}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="AdvancedFields" Margin="13,12"/></ScrollViewer></TabItem>
-      <TabItem Header="{Binding [Objects]}">
+      <TabItem x:Name="ObjectsTab" Header="{Binding [Objects]}">
        <Grid Margin="13,10">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <TextBlock Text="{Binding [SourceCount]}" Margin="0,0,0,6" FontWeight="SemiBold"/>
@@ -219,11 +219,11 @@
   </Grid>
   <DockPanel Grid.Row="3" Margin="17,0" LastChildFill="True">
    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-    <Button Content="{Binding [Reset]}" Command="{Binding ResetCommand}" Margin="4,0"/>
+    <Button x:Name="ResetButton" Content="{Binding [Reset]}" Command="{Binding ResetCommand}" Margin="4,0"/>
     <Button Content="{Binding [Stop]}" Command="{Binding StopCommand}" Margin="4,0"/>
     <Button Content="{Binding [Calculate]}" Command="{Binding CalculateCommand}" Margin="4,0" ToolTip="Ctrl+Enter"/>
     <Button x:Name="ApplyButton" Style="{StaticResource Primary}" Content="{Binding [Apply]}" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}" Margin="4,0"/>
-    <Button Content="{Binding [Close]}" Click="CloseWindow" Margin="4,0,0,0"/>
+    <Button x:Name="OkButton" Content="OK" IsEnabled="{Binding CanApply}" Click="AcceptAndClose" Visibility="Collapsed" Margin="4,0"/><Button x:Name="DismissButton" Content="{Binding [Close]}" Click="CloseWindow" Margin="4,0,0,0"/>
    </StackPanel>
    <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
     <CheckBox Content="{Binding [Original]}" IsChecked="{Binding ShowOriginal}" Margin="0,0,0,4"/>

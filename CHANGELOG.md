@@ -1,5 +1,9 @@
 # Değişiklik günlüğü
 
+## 0.16.0
+
+Nesting penceresi Ana ve Düzen sekmeleriyle açılır. Smart Divide harfleri doğrudan ayırır ve seçili bırakır.
+
 ## 0.15.2
 
 CorelDRAW 2026 için VBA başlatma, etkin seçim penceresine bağlanma ve yeniden oluşturulan araç çubuğunda sekiz ayrı komut kimliğini koruma düzeltildi.

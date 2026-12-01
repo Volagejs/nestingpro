@@ -1,5 +1,7 @@
 # Nesting Pro user guide
 
+The Smart Divide toolbar button splits selected artistic text into letter curves immediately. Undo restores the text. True Shape Nesting shows a live preview beside the preset and Main/Layout tabs. Enter sheet dimensions or use the active page. Open ⚙ for advanced tools. OK writes the result and closes the window.
+
 Nesting Pro previews laser and CNC layouts from CorelDRAW curves and writes production vectors. Sizes are in millimetres. See the [installation guide](INSTALLATION.md) for CorelDRAW and toolbar setup.
 
 1. Select closed cutting curves in CorelDRAW 2026, including their holes. Open **True Shape**, **Rectangle** or **Multiply** from the corresponding macro. The Start menu shortcut opens a standalone sample workspace.

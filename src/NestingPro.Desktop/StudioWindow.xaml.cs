@@ -68,6 +68,8 @@ internal partial class StudioWindow : Window
         foreach (StudioField field in model.Fields)
         {
             Panel panel = field.Tab switch { "Layout" => LayoutFields, "Advanced" => AdvancedFields, _ => MainFields };
+            if (CompactNesting && field.Key is "Inside" or "Search" or "Count" or "Seconds" or "Tolerance" or "Rotate")
+                panel = MainFields;
             string text = model.T(field.Key);
             var binding = new Binding(nameof(StudioField.Value)) { Source = field, Mode = BindingMode.TwoWay,
                 UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged };
@@ -103,8 +105,22 @@ internal partial class StudioWindow : Window
             AutomationProperties.SetLabeledBy(input, label);
             AutomationProperties.SetName(input, text);
             AutomationProperties.SetAutomationId(input, field.Key);
-            panel.Children.Add(label);
-            panel.Children.Add(input);
+            if (CompactNesting)
+            {
+                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 5) };
+                label.VerticalAlignment = VerticalAlignment.Center;
+                input.Width = field.Choices is null ? 92 : 145;
+                input.Margin = new Thickness(4, 0, 0, 0);
+                DockPanel.SetDock(input, Dock.Right);
+                row.Children.Add(input);
+                row.Children.Add(label);
+                panel.Children.Add(row);
+            }
+            else
+            {
+                panel.Children.Add(label);
+                panel.Children.Add(input);
+            }
             if (field.Help is string help)
             {
                 string message = model.T(help);
@@ -119,6 +135,18 @@ internal partial class StudioWindow : Window
         ((TextBlock)MainFields.Children[^1]).SetBinding(TextBlock.TextProperty, new Binding(nameof(model.SheetInfo)));
         LayoutTab.Visibility = LayoutFields.Children.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         ManualTab.Visibility = StockTab.Visibility = model.LayoutTool ? Visibility.Visible : Visibility.Collapsed;
+        bool simple = CompactNesting && MoreSettings.IsChecked != true;
+        BrandRow.Height = new GridLength(simple ? 0 : 58);
+        ToolsRow.Height = new GridLength(simple ? 0 : 44);
+        MoreSettings.Visibility = OkButton.Visibility = CompactNesting ? Visibility.Visible : Visibility.Collapsed;
+        MoreSettings.ToolTip = model.T("Advanced");
+        AutomationProperties.SetName(MoreSettings, model.T("Advanced"));
+        OkButton.Content = model.Language == StudioLanguage.Turkish ? "Tamam" : "OK";
+        DismissButton.Content = model.T(CompactNesting ? "Cancel" : "Close");
+        Title = CompactNesting ? "Nesting Pro — Nesting" : "Nesting Pro";
+        PresetActions.Visibility = AdvancedTab.Visibility = ObjectsTab.Visibility = ResetButton.Visibility =
+            simple ? Visibility.Collapsed : Visibility.Visible;
+        if (simple) ManualTab.Visibility = StockTab.Visibility = Visibility.Collapsed;
         if (Inspector.SelectedItem is TabItem { Visibility: Visibility.Collapsed })
             Inspector.SelectedItem = MainTab;
     }
@@ -220,8 +248,25 @@ internal partial class StudioWindow : Window
             model.Theme = Enum.Parse<StudioTheme>(key);
     }
 
+    private bool CompactNesting => model.IsDocument && model.Tool is StudioTool.TrueShape or StudioTool.Rectangle;
+
+    private void ToggleSettings(object sender, RoutedEventArgs e) => DrawForm();
+
+    private void AcceptAndClose(object sender, RoutedEventArgs e)
+    {
+        if (model.Frame?.Partial == true && MessageBox.Show(this, model.T("Partial"), Title,
+            MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK)
+            return;
+        if (model.Apply(model.Frame?.Partial == true)) Close();
+    }
+
     private void ConfirmApply()
     {
+        if (CompactNesting && model.Frame?.Partial == false)
+        {
+            model.Apply(false);
+            return;
+        }
         if (MessageBox.Show(this, model.T(model.Frame?.Partial == true ? "Partial" : "Confirm"), Title,
             MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) == MessageBoxResult.OK)
             model.Apply(model.Frame?.Partial == true);

@@ -7,7 +7,7 @@ using NestingPro.Geometry.Validation;
 
 namespace NestingPro.CorelBridge;
 
-internal enum SmartDivideOperation { Physical, Characters, Repair }
+internal enum SmartDivideOperation { Physical, Characters, Repair, Letters }
 
 internal sealed record SmartDivideOptions(SmartDivideOperation Operation,
     IReadOnlyDictionary<(uint Shape, int Subpath), int> CharacterGroups,

@@ -105,12 +105,17 @@ internal static class Program
             or RuntimeBinderException or UnauthorizedAccessException or IOException or AggregateException
             or FormatException or OverflowException or System.Reflection.TargetInvocationException)
         {
+            if (smartDivide && args.Contains("--letters"))
+                MessageBoxW(IntPtr.Zero, error.Message, "Nesting Pro — Smart Divide", 0x30);
             Console.Error.WriteLine($"CorelDRAW: {error.Message} (0x{error.HResult:X8})");
             if (fixture || smartFixture || writeFixture || acceptance || toolbar)
                 Console.Error.WriteLine(error);
             return 1;
         }
     }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int MessageBoxW(IntPtr owner, string text, string caption, uint flags);
 
     private static void RunFixture()
     {

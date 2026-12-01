@@ -24,6 +24,7 @@ internal static class SmartDivideCommand
                 case "--interactive": interactive = true; break;
                 case "--context": context = Next(); break;
                 case "--apply": approve = true; break;
+                case "--letters": quick = true; convertText = true; mode = SmartDivideOperation.Letters; break;
                 case "--quick": quick = true; break;
                 case "--characters": mode = SmartDivideOperation.Characters; break;
                 case "--repair": mode = SmartDivideOperation.Repair; break;
@@ -57,7 +58,7 @@ internal static class SmartDivideCommand
             }
         }
 
-        if (quick && (approve || mode != SmartDivideOperation.Physical || convertText) ||
+        if (quick && (approve || mode != SmartDivideOperation.Letters && (mode != SmartDivideOperation.Physical || convertText)) ||
             repairs.Count > 0 && mode != SmartDivideOperation.Repair ||
             characterGroups.Count > 0 && mode != SmartDivideOperation.Characters ||
             acceptAppearance && mode != SmartDivideOperation.Repair ||
@@ -96,7 +97,11 @@ internal static class SmartDivideCommand
         }
 
         if (!plan.Errors.IsEmpty)
+        {
+            if (mode == SmartDivideOperation.Letters)
+                throw new InvalidOperationException(string.Join(Environment.NewLine, plan.Errors));
             return 4;
+        }
         if ((!approve && !quick) || plan.Edits.IsEmpty)
             return 0;
 

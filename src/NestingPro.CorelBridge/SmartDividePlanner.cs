@@ -52,7 +52,8 @@ internal static class SmartDividePlanner
                 outerCount += physical.Parts.Length;
                 holeCount += physical.Parts.Sum(part => part.InnerContours.Length);
                 var groups = new List<ImmutableArray<Contour>>();
-                if (options.Operation == SmartDivideOperation.Characters)
+                if (options.Operation == SmartDivideOperation.Characters ||
+                    options.Operation == SmartDivideOperation.Letters && shape.Type == 6)
                 {
                     GroupCharacters(shape, physical, groups);
                 }

@@ -17,7 +17,7 @@ Public Sub Multiply()
 End Sub
 
 Public Sub SmartDivide()
-    AdvancedSmartDivide
+    Launch "--smart-divide --letters", vbHide
 End Sub
 
 Public Sub QuickSmartDivide()
