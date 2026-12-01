@@ -66,6 +66,8 @@ Manuel testler çakışmayı, yetersiz açıklığı, izinsiz açıyı, eski tas
 
 8 yeni xUnit senaryosu referans preset ölçülerini, TR/EN ondalık ayracını, kaydetmeyi, JSON içe/dışa aktarmayı, son pencere ve tema tercihlerini, eski hesabın iptalini, durdurmayı ve kısmi onayı sınar.
 
+İlk Windows CI çalışmasında durdurma testi, sahte hesaplamanın sabit bekleme süresini bitirmesiyle başarısız oldu. Test şimdi iş başladığında doğrudan iptal sinyalini gönderir ve önceki doğrulanmış çıktının korunduğunu denetler.
+
 WPF smoke testi gerçek motorla örnek yerleşim, Smart Divide, CAD ve Multiply çalıştırır. Örnek belgeye uygulama düğmesinin devre dışı olduğunu, Türkçe ve İngilizce erişilebilir adları, sayısal alan etiketini, UI Automation ön izleme öğesini, canlı durum bölgesini ve `Ctrl+Enter` bağlamasını doğrular. Açık ve koyu temada 96 ve 144 DPI görüntülerini işler. Yerel WPF testi pencere açmadan çalıştırıldı. Ekran okuyucuyla uçtan uca sesli gezinme, fiziksel monitörler arası DPI geçişi ve WPF üzerinden CorelDRAW belge uygulaması ayrıca kabul testi gerektirir.
 
 ```powershell

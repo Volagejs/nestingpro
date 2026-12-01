@@ -77,7 +77,8 @@ public sealed class StudioPresentationTests
             if (request.Preset.Count == 1)
             {
                 entered.SetResult();
-                release.Wait(TimeSpan.FromSeconds(5));
+                if (!release.Wait(TimeSpan.FromSeconds(30)))
+                    throw new TimeoutException("The newer preview was not verified in time.");
                 token.ThrowIfCancellationRequested();
             }
             return Result(request.Preset.Count);
@@ -85,7 +86,7 @@ public sealed class StudioPresentationTests
         using var coordinator = new PreviewCoordinator(backend);
 
         Task<bool> first = coordinator.RefreshAsync(new(StudioTool.TrueShape, StudioPreset.Default), TimeSpan.Zero);
-        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(20));
         var second = new StudioRequest(StudioTool.TrueShape, StudioPreset.Default with { Count = 2 });
         try
         {
@@ -105,25 +106,22 @@ public sealed class StudioPresentationTests
     [Fact]
     public async Task StopKeepsThePreviouslyVerifiedFrameAndPartialRequiresConsent()
     {
-        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Action stopActivePreview = null!;
         var backend = new Backend((request, token) =>
         {
             if (request.Optimize)
             {
-                entered.SetResult();
-                token.WaitHandle.WaitOne(TimeSpan.FromSeconds(5));
+                stopActivePreview();
                 token.ThrowIfCancellationRequested();
             }
             return Result(2, partial: true);
         });
         using var coordinator = new PreviewCoordinator(backend);
+        stopActivePreview = coordinator.Stop;
         var request = new StudioRequest(StudioTool.TrueShape, StudioPreset.Default);
         Assert.True(await coordinator.RefreshAsync(request, TimeSpan.Zero));
         Assert.Throws<InvalidOperationException>(() => coordinator.Apply(false));
-        Task<bool> pending = coordinator.RefreshAsync(request with { Optimize = true }, TimeSpan.Zero);
-        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        coordinator.Stop();
-        Assert.False(await pending);
+        Assert.False(await coordinator.RefreshAsync(request with { Optimize = true }, TimeSpan.Zero));
         Assert.Equal(2, coordinator.Frame!.Placed);
         Assert.True(coordinator.CanApply);
         Assert.Equal(2, coordinator.Apply(true));
