@@ -17,6 +17,8 @@ internal static class SmartDivideFixture
         Console.WriteLine("Native group preservation passed.");
         InDocument(application, TestText);
         InDocument(application, TestMultipleCharacters);
+        InDocument(application, TestIntersectingContours);
+        InDocument(application, TestParagraph);
         Console.WriteLine("CorelDRAW Smart Divide passed: preview, stale rejection, rollback, Bézier division, Undo, repair, group and text.");
     }
 
@@ -170,6 +172,46 @@ internal static class SmartDivideFixture
         SelectionSnapshot snapshot = CorelDraw2026.ReadSelection(application);
         Check(snapshot.Shapes.Select(shape => shape.Contours.Length).Order().SequenceEqual([2, 4]),
             "Character outputs should retain both holes and the two dots.");
+    }
+
+    private static void TestIntersectingContours(object application, object drawing)
+    {
+        dynamic app = application;
+        dynamic layer = ((dynamic)drawing).ActiveLayer;
+        dynamic range = app.CreateShapeRange();
+        range.Add(Circle(layer, 20, 20, 8));
+        range.Add(Circle(layer, 27, 20, 8));
+        range.Add(Circle(layer, 55, 20, 8));
+        range.Add(Circle(layer, 55, 20, 3));
+        dynamic combined = range.Combine();
+        combined.FillMode = 0;
+        combined.CreateSelection();
+        var session = new SmartDivideSession(application);
+        SmartDividePlan plan = session.Preview(Options(SmartDivideOperation.Letters));
+        Check(plan.Errors.IsEmpty && plan.Warnings.Length == 1 && session.Apply(plan) == 2,
+            "Quick Smart Divide should keep the overlapping paths together and separate the disjoint part.");
+        Check(CorelDraw2026.ReadSelection(application).Shapes.Select(shape => shape.Contours.Length).SequenceEqual([2, 2]),
+            "Both the overlapping component and the hole should keep their original two paths.");
+        ((dynamic)drawing).Undo(1);
+        Check((int)layer.Shapes.Count == 1 && (int)layer.Shapes[1].Curve.SubPaths.Count == 4,
+            "One Undo should restore the original four-path compound.");
+    }
+
+    private static void TestParagraph(object application, object drawing)
+    {
+        dynamic layer = ((dynamic)drawing).ActiveLayer;
+        dynamic text = layer.CreateParagraphText(20d, 100d, 150d, 20d, "ÖÇ\rİA");
+        text.Text.Story.Font = "Arial";
+        text.CreateSelection();
+        var session = new SmartDivideSession(application);
+        var plan = session.Preview(Options(SmartDivideOperation.Letters) with { ConvertText = true });
+        Check(plan.Errors.IsEmpty && session.Apply(plan) == 4,
+            "Quick Smart Divide should split text that fits in a paragraph frame. " + string.Join(" | ", plan.Errors));
+        Check(CorelDraw2026.ReadSelection(application).Shapes.Select(shape => shape.Contours.Length).Order()
+            .SequenceEqual([2, 2, 2, 4]), "Paragraph characters should retain their accents and holes.");
+        ((dynamic)drawing).Undo(1);
+        Check((int)layer.Shapes.Count == 1 && (int)layer.Shapes[1].Type == 6,
+            "One Undo should restore the editable paragraph.");
     }
 
     private static void InDocument(object application, Action<object, object> test)

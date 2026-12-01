@@ -1,5 +1,7 @@
 # Test ve doğrulama
 
+0.17.1 CorelDRAW 2026 kabulü: kesişen konturlar içeren eğride 24 özgün kontur korunarak 18 nesne oluşturuldu. Canlı regresyon testinde ÖÇ ve İA içeren iki satırlı paragraf dört karaktere ayrıldı. Ctrl+Z açık metni geri getirdi.
+
 CorelDRAW 2026 panel testi: deneme belgesinde ADA yazısını seçip panelde Smart Divide düğmesine basınca üç eğri seçili kaldı. Kurulu panelde Kontura göre diz üç parçayı tek levhaya yerleştirdi. Tamam yeni CorelDRAW sayfasına üç eğri yazdı ve her birinin iç konturunu korudu.
 
 0.16.1 canlı kontrolü: Arial Bold KUTU HARF seçimi, 5 mm aralık ve 10 mm kenar payı. CorelDRAW 2026 üzerinde gerçek kontur sonucu 6/8’den 8/8’e, dikdörtgen sonucu 0/8’den 8/8’e çıktı. Her iki önizleme ayrı test sayfalarına uygulandı.

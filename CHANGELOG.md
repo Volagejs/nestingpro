@@ -1,5 +1,9 @@
 # Değişiklik günlüğü
 
+## 0.17.1
+
+Smart Divide bağımsız eğrileri ayırırken kesişen konturları birlikte korur. Taşma yapmayan, bağlantısız ve tek stile dönüşen paragraf metninde CorelDRAW'ın kontur sırası değişse de karakterler güvenle ayrılır.
+
 ## 0.17.0
 
 CorelDRAW 2026 içinde sabitlenebilir Nesting Pro paneli ve paneli yeniden açan Başlat kısayolu eklendi.

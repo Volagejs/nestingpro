@@ -1,5 +1,7 @@
 # Yol haritası
 
+0.17.1, temas eden konturlar içeren birleştirilmiş yazıda güvenli ayırmayı ve birden çok satırlı paragraf metnini CorelDRAW 2026 üzerinde doğruladı.
+
 CorelDRAW 2026 çalışma alanı paneli Smart Divide ve yerleşim araçlarını seçili çizim üzerinde çalıştırır.
 
 0.16.1 ile sekiz harflik CorelDRAW 2026 seçiminde hızlı ve gerçek kontur yerleşimlerinin her biri sekiz yerel vektör yazdı.

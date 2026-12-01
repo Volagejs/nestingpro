@@ -27,7 +27,7 @@ internal sealed record ShapeEdit(ShapeInput Source, ImmutableArray<ImmutableArra
 
 internal sealed record ShapeInput(uint Id, uint ParentId, string Layer, int LayerIndex, int Type,
     int ZOrder, ContourFillRule FillRule, StyleKey Style, SourceRestrictions Restrictions,
-    string? Text, ImmutableArray<Contour> Contours, ImmutableArray<int> CharactersByPath);
+    string? Text, ImmutableArray<Contour> Contours, ImmutableArray<int> CharactersByPath, string? TextError = null);
 
 internal sealed record StyleKey(int FillType, string? FillColor, int OutlineType, string? OutlineColor,
     double OutlineWidth, bool FillOverprint, bool OutlineOverprint, string OutlinePen = "");
@@ -113,8 +113,8 @@ internal sealed class SmartDivideSession
                             template = converted[1];
                     }
                     if ((int)template.Type != 3 || ParentId((object)template) != edit.Source.ParentId ||
-                        !SameContours(edit.Source.Contours, ReadNativeCurve((object)template, edit.Source.Id)))
-                        throw new InvalidOperationException("Converted text could not be matched to the confirmed native contours.");
+                        MatchPathOrder(edit.Source.Contours, ReadNativeCurve((object)template, edit.Source.Id), true) is null)
+                        throw new InvalidOperationException("CorelDRAW dönüştürülen metni önizlemeyle eşleştiremedi.");
                 }
 
                 var output = new List<object>();
@@ -127,11 +127,12 @@ internal sealed class SmartDivideSession
                     if (outputType != 3 || outputParent != edit.Source.ParentId)
                         throw new InvalidOperationException($"CorelDRAW returned shape type {outputType} in group {outputParent}, expected curve in group {edit.Source.ParentId}.");
 
-                    if (!SameContours(edit.Source.Contours, ReadNativeCurve((object)result, edit.Source.Id)))
+                    int[]? order = MatchPathOrder(edit.Source.Contours, ReadNativeCurve((object)result, edit.Source.Id), convertedText);
+                    if (order is null)
                         throw new InvalidOperationException("Native conversion does not match the preview contours.");
 
                     if (edit.ConsumedHoles.IsEmpty)
-                        KeepPaths((object)result, edit.Source, contours);
+                        KeepPaths((object)result, edit.Source, contours, order);
                     else
                     {
                         foreach (ShapeInput hole in edit.ConsumedHoles)
@@ -145,7 +146,7 @@ internal sealed class SmartDivideSession
 
                     result.OrderFrontOf(source);
                     ContourFillRule expectedRule = edit.ConsumedHoles.IsEmpty ? edit.Source.FillRule : ContourFillRule.EvenOdd;
-                    if (!SameContours(contours, ReadNativeCurve((object)result, edit.Source.Id)) ||
+                    if (MatchPathOrder(contours, ReadNativeCurve((object)result, edit.Source.Id), convertedText) is null ||
                         DecodeFillRule((int)result.FillMode, edit.Source.Id) != expectedRule ||
                         ReadStyle((object)result) != edit.Source.Style ||
                         (int)result.Layer.Index != edit.Source.LayerIndex)
@@ -235,16 +236,29 @@ internal sealed class SmartDivideSession
         ImmutableArray<Contour> contours = [];
         ImmutableArray<int> characters = [];
         string? value = null;
+        string? textError = null;
         if (restrictions == SourceRestrictions.None && type == 3)
             contours = ReadNativeCurve(shape, id);
-        if (restrictions == SourceRestrictions.None && type == 6 && (int)native.Text.Type == 0)
+        if (restrictions == SourceRestrictions.None && type == 6)
         {
             value = native.Text.Story.Text;
-            (contours, fillRule, characters) = ReadArtisticText(app, document, shape, id, value, key.Unit, key.OriginX, key.OriginY, scale);
+            if ((int)native.Text.Type != 0 && ((bool)native.Text.Overflow || (int)native.Text.FramesInLink > 1))
+                textError = "Metin çerçeveye sığmıyor veya başka bir çerçeveye bağlı.";
+            else
+            {
+                try
+                {
+                    (contours, fillRule, characters) = ReadArtisticText(app, document, shape, id, value, key.Unit, key.OriginX, key.OriginY, scale);
+                }
+                catch (Exception error) when (error is COMException or RuntimeBinderException or InvalidOperationException)
+                {
+                    textError = error is InvalidOperationException ? error.Message : "CorelDRAW bu metnin eğrilerini okuyamadı.";
+                }
+            }
         }
 
         return new ShapeInput(id, parent, layer, layerIndex, type, order, fillRule, style, restrictions,
-            value, contours, characters);
+            value, contours, characters, textError);
     }
 
     internal static (ImmutableArray<Contour> Contours, ContourFillRule FillRule, ImmutableArray<int> Characters)
@@ -262,13 +276,14 @@ internal sealed class SmartDivideSession
             scratch.DrawingOriginY = originY;
             dynamic shapes = scratch.ActivePage.Shapes;
             if ((int)shapes.Count != 1 || (int)shapes[1].Type != 6)
-                throw new InvalidOperationException($"CorelDRAW could not isolate artistic text shape {id}.");
+                throw new InvalidOperationException("CorelDRAW deneme belgesinde bu metni tek başına açamadı.");
             dynamic copy = shapes[1];
             object? forCharacters = StringInfo.ParseCombiningCharacters(value).Length > 1
                 ? (object)copy.Duplicate(0d, 0d) : null;
+            copy.CreateSelection();
             copy.ConvertToCurves();
             if ((int)copy.Type != 3)
-                throw new InvalidOperationException($"Artistic text shape {id} converts to multiple styles or shapes.");
+                throw new InvalidOperationException("Bu metin birden fazla stile dönüşüyor. Önce CorelDRAW’da eğriye dönüştürüp Smart Divide’ı yeniden çalıştırın.");
             ImmutableArray<Contour> outlines = CorelDraw2026.ReadContours((object)copy.Curve, scale, id);
             return (outlines, DecodeFillRule((int)copy.FillMode, id),
                 forCharacters is null ? [] : MatchNativeCharacters(app, forCharacters, outlines, id, scale));
@@ -414,10 +429,13 @@ internal sealed class SmartDivideSession
         {
             ShapeInput old = inputs[i];
             ShapeInput fresh = current.inputs[i];
+            int[]? order = MatchPathOrder(old.Contours, fresh.Contours, old.Type == 6);
+            bool sameCharacters = old.CharactersByPath.Length == fresh.CharactersByPath.Length &&
+                (old.CharactersByPath.IsEmpty || order is not null && order.Select(index => old.CharactersByPath[index])
+                    .SequenceEqual(fresh.CharactersByPath));
             if (old with { Contours = default, CharactersByPath = default } !=
                 fresh with { Contours = default, CharactersByPath = default } ||
-                !SameContours(old.Contours, fresh.Contours) ||
-                !old.CharactersByPath.SequenceEqual(fresh.CharactersByPath))
+                order is null || !sameCharacters)
                 throw new InvalidOperationException($"Shape {old.Id} changed after the Smart Divide preview.");
         }
     }
@@ -431,13 +449,13 @@ internal sealed class SmartDivideSession
             (int)native.Unit, (int)native.ReferencePoint, (double)native.DrawingOriginX, (double)native.DrawingOriginY);
     }
 
-    private static void KeepPaths(object shape, ShapeInput input, ImmutableArray<Contour> retained)
+    private static void KeepPaths(object shape, ShapeInput input, ImmutableArray<Contour> retained, int[] order)
     {
         dynamic paths = ((dynamic)shape).Curve.SubPaths;
         var keep = retained.Select(contour => contour.Id).ToHashSet();
         for (int i = input.Contours.Length; i >= 1; i--)
         {
-            if (!keep.Contains(input.Contours[i - 1].Id))
+            if (!keep.Contains(input.Contours[order[i - 1]].Id))
                 paths[i].Delete();
         }
     }
@@ -504,6 +522,37 @@ internal sealed class SmartDivideSession
                 return false;
         }
         return true;
+    }
+
+    private static int[]? MatchPathOrder(ImmutableArray<Contour> expected, ImmutableArray<Contour> actual,
+        bool allowReordering)
+    {
+        if (SameContours(expected, actual))
+            return Enumerable.Range(0, actual.Length).ToArray();
+        if (!allowReordering || expected.Length != actual.Length)
+            return null;
+
+        // CorelDRAW can reorder paragraph lines every time it converts the same text.
+        // Find a unique correspondence without changing path coordinates or winding.
+        var order = new int[actual.Length];
+        var used = new bool[expected.Length];
+        for (int i = 0; i < actual.Length; i++)
+        {
+            int match = -1;
+            for (int j = 0; j < expected.Length; j++)
+            {
+                if (!SameContour(expected[j], actual[i]))
+                    continue;
+                if (match >= 0 || used[j])
+                    return null;
+                match = j;
+            }
+            if (match < 0)
+                return null;
+            used[match] = true;
+            order[i] = match;
+        }
+        return order;
     }
 
     private static bool SameContour(Contour a, Contour b)

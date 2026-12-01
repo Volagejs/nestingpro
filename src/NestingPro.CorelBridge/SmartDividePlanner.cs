@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Globalization;
 using NestingPro.Core;
+using NestingPro.Geometry.CornerRelief;
 using NestingPro.Geometry.Topology;
 using NestingPro.Geometry.Validation;
 using NestingPro.SmartDivide;
@@ -38,6 +39,11 @@ internal static class SmartDividePlanner
 
                 PhysicalPartDivision physical = PhysicalPartDivider.Divide(shape.Contours, shape.FillRule,
                     options.GeometryToleranceMm, token);
+                if (!physical.CanDivide && options.Operation == SmartDivideOperation.Letters)
+                {
+                    PlanIndependentContours(shape, physical);
+                    continue;
+                }
                 foreach (GeometryIssue issue in physical.Issues)
                 {
                     string message = $"Shape {shape.Id}, path {PathIndex(shape, issue.ContourId)}: {issue.Code}.";
@@ -96,8 +102,39 @@ internal static class SmartDividePlanner
         return new SmartDividePlan(edits.ToImmutable(), warnings.ToImmutable(), errors.ToImmutable(),
             selection.ToImmutableArray(), outerCount, holeCount, clock.Elapsed);
 
+        void PlanIndependentContours(ShapeInput shape, PhysicalPartDivision physical)
+        {
+            // Separate only contours whose bounding regions cannot affect one another's fill.
+            // A part with an ambiguous boundary keeps all its native paths and fill rule.
+            bool taggedText = shape.Type == 6 && !shape.CharactersByPath.IsEmpty;
+            if (shape.Type == 6 && !taggedText)
+            {
+                errors.Add($"Nesne {shape.Id}: Yazı karakterleri güvenle eşleştirilemedi.");
+                return;
+            }
+
+            var groups = IndependentContours(shape, options.GeometryToleranceMm, token);
+            string paths = string.Join(", ", physical.Issues
+                .Where(issue => issue.Code != GeometryIssueCode.OpenContour)
+                .SelectMany(issue => issue.OtherContourId is Guid other
+                    ? new[] { issue.ContourId, other } : [issue.ContourId])
+                .Select(id => PathIndex(shape, id)).Distinct().Order());
+            if (groups.Length < 2)
+            {
+                errors.Add($"Nesne {shape.Id}: Birbirine temas eden veya kesişen konturlar ayrılamadı. Kontur: {paths}.");
+                return;
+            }
+            warnings.Add($"Nesne {shape.Id}: Sorunlu konturlar birlikte bırakıldı. Kontur: {paths}.");
+            edits.Add(new ShapeEdit(shape, groups, []));
+        }
+
         bool Supports(ShapeInput shape)
         {
+            if (shape.TextError is string textError)
+            {
+                errors.Add($"Nesne {shape.Id}: {textError}");
+                return false;
+            }
             if (shape.Restrictions != SourceRestrictions.None)
             {
                 errors.Add($"Shape {shape.Id}: {shape.Restrictions}.");
@@ -217,6 +254,50 @@ internal static class SmartDividePlanner
                 }
                 edits.Add(new ShapeEdit(outline, [geometry.OuterContours.AddRange(geometry.InnerContours)], holes));
             }
+        }
+    }
+
+    private static ImmutableArray<ImmutableArray<Contour>> IndependentContours(ShapeInput shape, double tolerance,
+        CancellationToken token)
+    {
+        var entries = shape.Contours.Select((contour, index) => (Index: index,
+            Bounds: CurveBounds.Of(new PartGeometry([contour], [], shape.FillRule), token)))
+            .OrderBy(entry => entry.Bounds.Minimum.X).ToArray();
+        int[] parents = Enumerable.Range(0, entries.Length).ToArray();
+        double margin = 2 * tolerance;
+        for (int i = 0; i < entries.Length; i++)
+        {
+            token.ThrowIfCancellationRequested();
+            var (index, a) = entries[i];
+            for (int j = i + 1; j < entries.Length; j++)
+            {
+                token.ThrowIfCancellationRequested();
+                var (other, b) = entries[j];
+                if (b.Minimum.X > a.Maximum.X + margin)
+                    break;
+                if (b.Minimum.Y <= a.Maximum.Y + margin && a.Minimum.Y <= b.Maximum.Y + margin)
+                    parents[Root(other)] = Root(index);
+            }
+        }
+        if (!shape.CharactersByPath.IsEmpty)
+            foreach (var character in Enumerable.Range(0, entries.Length).GroupBy(i => shape.CharactersByPath[i]))
+            {
+                int first = character.First();
+                foreach (int other in character.Skip(1))
+                    parents[Root(other)] = Root(first);
+            }
+
+        return Enumerable.Range(0, entries.Length).GroupBy(Root)
+            .Select(group => group.Select(i => shape.Contours[i]).ToImmutableArray()).ToImmutableArray();
+
+        int Root(int i)
+        {
+            while (parents[i] != i)
+            {
+                parents[i] = parents[parents[i]];
+                i = parents[i];
+            }
+            return i;
         }
     }
 
