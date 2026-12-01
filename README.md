@@ -1,6 +1,6 @@
 # Nesting Pro
 
-CorelDRAW 2021 x64 için geliştirilen, çevrimdışı çalışacak CAD/CAM eklentisi. Bu geliştirme sürümünde bağımsız geometri kütüphanesi, Smart Divide ayırma ve analiz motoru ve CorelDRAW okuma prototipi bulunur.
+CorelDRAW 2021 x64 için geliştirilen çevrimdışı CAD/CAM eklentisi. Bu geliştirme sürümünde bağımsız üretim doğrulaması ve CorelDRAW belgelerine uygulanabilen Smart Divide bulunur.
 
 ## Derleme
 
@@ -19,3 +19,4 @@ dotnet test NestingPro.sln -c Release --no-build --no-restore
 - [Yol haritası](ROADMAP.md)
 - [Testler ve CorelDRAW doğrulaması](TESTING.md)
 - [Yerel çalıştırma](INSTALLATION.md)
+- [Özel GitHub deposu ve derleme durumu](https://github.com/Volagejs/nestingpro)

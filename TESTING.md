@@ -7,13 +7,13 @@
 | İşletim sistemi | Windows 11 25H2, 10.0.26200, x64 |
 | .NET | Sistemde 8.0.428 bulundu. Microsoft SDK 10.0.404 SHA-512 doğrulandı ve çalışma alanındaki `.dotnet` klasörüne açıldı. |
 | CorelDRAW | Graphics Suite 2021 x64, 23.1.0.389. Sürüm 23 COM kaydı ve yerel VGCore SDK doğrulandı. CdrVBA.dll ve VbaIntegration.dll dosyaları mevcut. |
-| Git ve CI | Git 2.56.0 kurulu. Çalışma klasöründe Git deposu bulunmadı. Windows CI iş akışı kaynakta ve uzak çalıştırma henüz yok. |
+| Git ve CI | Git 2.56.0 ve özel GitHub `origin/main`. Windows CI'da kilitli geri yükleme, Release ve xUnit çalıştırılır. |
 
 ## Bağımsız xUnit testleri
 
 - Release build 0 hata, 0 uyarı. Paket kilitleriyle yerel geri yükleme başarılı.
-- 28 geçti, 0 başarısız, 0 atlandı. Birimler, levha küçültme ve kenar boşluğu, Bézier hata sınırı, Clipper2 Boolean/offset/konum, temas, tekrar ve kesişim tanıları kapsanır.
-- Smart Divide testleri yedi konturlu ABO, iç içe dört seviye, Even-Odd ve Non-Zero, açık konturlar, konkav oyuk, uzamsal indeks, verilen Türkçe karakter ilişkileri ve kırık eğri adaylarını ölçer. Kurmaca örnek geometriler kullanılır ve referans uygulamayla ölçü karşılaştırması yapılmaz.
+- 38 geçti, 0 başarısız, 0 atlandı. Birimler, kenar boşluğu, Bézier hata sınırı, Boolean ve offset, küçük delik, açık yol çakışması, gerçek parça mesafesi, parça ve levha boşlukları, kimlik/adet, dönüş/yön, takım yarıçapı ve değiştirilmiş kontrol noktası doğrulandı.
+- Smart Divide testleri yedi konturlu ABO, dokuz konturlu 888, iç içe dört seviye, Even-Odd ve Non-Zero, açık konturlar, konkav oyuk, uzamsal indeks, Türkçe karakter ilişkileri, kırık eğri adayları ve 2.000 konturlu bölmeyi kapsıyor.
 - İlk çalıştırmada üç test koleksiyon kimliği karşılaştırması nedeniyle başarısız oldu. Kontrol, ayırıcının koruduğu özgün kontur örneklerinin kimliğine ve beklenen adede taşındı.
 
 ```powershell
@@ -28,10 +28,15 @@ Yalıtılmış test işleminde VSTest özel geçici dizin uyarısı verirse yaz�
 
 ```powershell
 dotnet run --project src/NestingPro.CorelBridge -c Release --no-build -- --fixture
+dotnet run --project src/NestingPro.CorelBridge -c Release --no-build -- --smart-fixture
 ```
 
 CorelDRAW 23.1.0.389 üzerinde bir geçici çizimle geçti. Test seçili şeklin StaticID değerini, 40 × 50 mm olarak okunan dikdörtgeni, dört kübik segmentli elipsi, iki kapalı alt konturlu birleşik eğriyi, açık çizgiyi, cm/inch dönüşümlerini ve iki farklı birimde aynı sayfa ölçüsünü doğruladı. Yalnızca geçici çizim kapatıldı ve gerektiğinde önceki belge yeniden etkinleştirildi.
 
 İlk COM denemelerinde bu oturumda Running Object Table üzerinden bağlanılamadı ve yalıtılmış süreçte COM aktivasyonu 0x80070005 döndürdü. Açıkça izin verilen test süreci COM sunucusunu aktive etti. Ayrı CorelDRAW COM sarmalayıcıları ilk kimlik kontrolünde yanlış alarm verdi. Okuma kontrolü belge ve sayfa indekslerine, etkin belge durumuna, pencere tutamacına ve belge birimine taşındı. Bu kontroller salt okunur prototip kapsamındadır.
 
-Bekleyen entegrasyon senaryoları MASTER_PROMPT 48. bölümündedir. Özellikle belgeye uygulama, renk, gruplar, metin, GMS, araç çubuğu, Undo, çok oturum, kurulum ve kaldırma için ürün testi henüz yok. Windows 10 ayrı doğrulama gerektiriyor.
+Smart Divide testi bağımsız geçici çizimlerde SVG ön izlemesini, eski ön izlemenin reddini, kontrollü ara hata sonrası geri almayı, özgün Bézier geometrisini ve iç delikleri, renk farkı için açık onayı, doğal grubu ve açık çizgi kardeşini doğrular. Arial `Ö` ve `ÖA` örneklerinde metin dönüşümü ve karakter ilişkisi sınandı. Tek Undo birleşik veya düzenlenebilir kaynağı geri getirir.
+
+CorelDRAW 2021'de düzenlenebilir metindeki boş `DisplayCurve` sonucu geçici belgeyle giderildi. Karakterleri ayrı nesnelere bölme denemesi aynı konturları üretmeyince geçici renk erişimi ve birebir eğri eşleştirmesi kullanıldı. Üretim doğrulaması açık takım yollarını denetler. Fiziksel ayırma, açık konturları işlem dışında tutarak özgün geometrileriyle taşır.
+
+GMS, araç çubuğu, WPF, çok oturum, Windows 10, kurulum ve kaldırma için ürün testleri ileriki aşamalarda. [GitHub Actions](https://github.com/Volagejs/nestingpro/actions)

@@ -1,0 +1,520 @@
+using System.Collections.Immutable;
+using System.Globalization;
+using System.Runtime.InteropServices;
+using Microsoft.CSharp.RuntimeBinder;
+using NestingPro.Core;
+using NestingPro.Geometry.Validation;
+
+namespace NestingPro.CorelBridge;
+
+internal enum SmartDivideOperation { Physical, Characters, Repair }
+
+internal sealed record SmartDivideOptions(SmartDivideOperation Operation,
+    IReadOnlyDictionary<(uint Shape, int Subpath), int> CharacterGroups,
+    IReadOnlySet<(uint Outer, uint Hole)> Repairs, bool AcceptAppearanceChanges = false,
+    bool ConvertText = false, double GeometryToleranceMm = 0.01);
+
+internal sealed record SmartDividePlan(ImmutableArray<ShapeEdit> Edits, ImmutableArray<string> Warnings,
+    ImmutableArray<string> Errors, ImmutableArray<ShapeInput> Inputs, int OuterCount, int HoleCount, TimeSpan Elapsed)
+{
+    internal SmartDivideSession? Owner { get; init; }
+    public int OriginalCount => Inputs.Length;
+    public int ProposedCount => OriginalCount + Edits.Sum(edit => edit.Outputs.Length - 1 - edit.ConsumedHoles.Length);
+}
+
+internal sealed record ShapeEdit(ShapeInput Source, ImmutableArray<ImmutableArray<Contour>> Outputs,
+    ImmutableArray<ShapeInput> ConsumedHoles);
+
+internal sealed record ShapeInput(uint Id, uint ParentId, string Layer, int LayerIndex, int Type,
+    int ZOrder, ContourFillRule FillRule, StyleKey Style, SourceRestrictions Restrictions,
+    string? Text, ImmutableArray<Contour> Contours, ImmutableArray<int> CharactersByPath);
+
+internal sealed record StyleKey(int FillType, string? FillColor, int OutlineType, string? OutlineColor,
+    double OutlineWidth, bool FillOverprint, bool OutlineOverprint, string OutlinePen = "");
+
+internal sealed class SmartDivideSession
+{
+    private readonly object app;
+    private readonly object document;
+    private readonly DocumentKey key;
+    private readonly double scale;
+    private readonly Dictionary<uint, object> nativeShapes = [];
+    private readonly List<uint> roots = [];
+    private readonly List<ShapeInput> inputs = [];
+
+    public SmartDivideSession(object application)
+    {
+        CorelDraw2021.EnsureSta();
+        app = application;
+        dynamic nativeApp = app;
+        if ((int)nativeApp.VersionMajor != 23 || (int)nativeApp.Documents.Count == 0)
+            throw new InvalidOperationException("An active CorelDRAW 2021 document is required.");
+
+        document = (object)nativeApp.ActiveDocument;
+        key = ReadDocumentKey();
+        scale = (double)nativeApp.ConvertUnits(1d, key.Unit, 3);
+        if (!double.IsFinite(scale) || scale <= 0)
+            throw new InvalidOperationException("CorelDRAW returned an invalid unit conversion.");
+        if (((dynamic)document).ActivePowerClip is not null)
+            throw new InvalidOperationException("Finish editing the active PowerClip before Smart Divide.");
+
+        dynamic selection = ((dynamic)document).SelectionRange;
+        for (int i = 1; i <= (int)selection.Count; i++)
+        {
+            object shape = (object)selection[i];
+            uint id = Id(shape);
+            roots.Add(id);
+            Capture(shape, ParentId(shape), SourceRestrictions.None);
+        }
+        if (ReadDocumentKey() != key)
+            throw new InvalidOperationException("The source document or drawing coordinates changed while taking the preview snapshot.");
+    }
+
+    public SmartDividePlan Preview(SmartDivideOptions options, CancellationToken token = default)
+    {
+        SmartDividePlan plan = SmartDividePlanner.Build(inputs, options, token);
+        return plan with { Owner = this };
+    }
+
+    public int Apply(SmartDividePlan plan)
+    {
+        CorelDraw2021.EnsureSta();
+        if (!ReferenceEquals(plan.Owner, this))
+            throw new InvalidOperationException("Preview belongs to another Smart Divide session.");
+        if (!plan.Errors.IsEmpty)
+            throw new InvalidOperationException("Resolve the Smart Divide preview errors before applying.");
+        if (plan.Edits.IsEmpty)
+            return 0;
+
+        EnsureUnchanged();
+        dynamic nativeDoc = document;
+        var outputBySource = new Dictionary<uint, List<object>>();
+        var removed = new HashSet<uint>();
+        bool changed = false;
+        nativeDoc.BeginCommandGroup("Nesting Pro – Smart Divide");
+        try
+        {
+            foreach (ShapeEdit edit in plan.Edits)
+            {
+                dynamic source = nativeShapes[edit.Source.Id];
+                dynamic template = source;
+                bool convertedText = edit.Source.Type == 6;
+                if (convertedText)
+                {
+                    template = source.Duplicate(0d, 0d);
+                    changed = true;
+                    template.CreateSelection();
+                    template.ConvertToCurves();
+                    if ((int)template.Type != 3)
+                    {
+                        // Some CorelDRAW builds replace the selected Automation wrapper when converting text.
+                        dynamic converted = nativeDoc.SelectionRange;
+                        if ((int)converted.Count == 1 && (int)converted[1].Type == 3)
+                            template = converted[1];
+                    }
+                    if ((int)template.Type != 3 || ParentId((object)template) != edit.Source.ParentId ||
+                        !SameContours(edit.Source.Contours, ReadNativeCurve((object)template, edit.Source.Id)))
+                        throw new InvalidOperationException("Converted text could not be matched to the confirmed native contours.");
+                }
+
+                var output = new List<object>();
+                foreach (ImmutableArray<Contour> contours in edit.Outputs)
+                {
+                    dynamic result = template.Duplicate(0d, 0d);
+                    changed = true;
+                    int outputType = result.Type;
+                    uint outputParent = ParentId((object)result);
+                    if (outputType != 3 || outputParent != edit.Source.ParentId)
+                        throw new InvalidOperationException($"CorelDRAW returned shape type {outputType} in group {outputParent}, expected curve in group {edit.Source.ParentId}.");
+
+                    if (!SameContours(edit.Source.Contours, ReadNativeCurve((object)result, edit.Source.Id)))
+                        throw new InvalidOperationException("Native conversion does not match the preview contours.");
+
+                    if (edit.ConsumedHoles.IsEmpty)
+                        KeepPaths((object)result, edit.Source, contours);
+                    else
+                    {
+                        foreach (ShapeInput hole in edit.ConsumedHoles)
+                        {
+                            dynamic nativeHole = nativeShapes[hole.Id];
+                            result.Curve.AppendCurve(nativeHole.Curve.GetCopy());
+                            removed.Add(hole.Id);
+                        }
+                        result.FillMode = 0; // cdrFillAlternate for the explicitly approved hole repair.
+                    }
+
+                    result.OrderFrontOf(source);
+                    ContourFillRule expectedRule = edit.ConsumedHoles.IsEmpty ? edit.Source.FillRule : ContourFillRule.EvenOdd;
+                    if (!SameContours(contours, ReadNativeCurve((object)result, edit.Source.Id)) ||
+                        DecodeFillRule((int)result.FillMode, edit.Source.Id) != expectedRule ||
+                        ReadStyle((object)result) != edit.Source.Style ||
+                        (int)result.Layer.Index != edit.Source.LayerIndex)
+                        throw new InvalidOperationException("CorelDRAW output did not preserve the original geometry and appearance.");
+                    output.Add((object)result);
+                }
+                if (convertedText)
+                    template.Delete();
+                removed.Add(edit.Source.Id);
+                outputBySource.Add(edit.Source.Id, output);
+            }
+
+            foreach (uint id in removed)
+                ((dynamic)nativeShapes[id]).Delete();
+
+            nativeDoc.ClearSelection();
+            foreach (uint root in roots)
+            {
+                if (outputBySource.TryGetValue(root, out List<object>? replacements))
+                {
+                    foreach (object shape in replacements)
+                        ((dynamic)shape).AddToSelection();
+                }
+                else if (!removed.Contains(root))
+                    ((dynamic)nativeShapes[root]).AddToSelection();
+            }
+        }
+        catch (Exception operationError)
+        {
+            try
+            {
+                nativeDoc.EndCommandGroup();
+                if (changed)
+                    nativeDoc.Undo(1);
+            }
+            catch (Exception rollbackError)
+            {
+                throw new AggregateException("Smart Divide failed and CorelDRAW could not confirm rollback.",
+                    operationError, rollbackError);
+            }
+            throw;
+        }
+
+        nativeDoc.EndCommandGroup();
+        return outputBySource.Values.Sum(shapes => shapes.Count);
+    }
+
+    private void Capture(object shape, uint parent, SourceRestrictions inherited)
+    {
+        dynamic native = shape;
+        uint id = Id(shape);
+        if (!nativeShapes.TryAdd(id, shape))
+            throw new InvalidOperationException("CorelDRAW selection contains a duplicate shape identifier.");
+
+        SourceRestrictions restrictions = ReadRestrictions(shape) | inherited;
+        if ((int)native.Type == 7 && restrictions == SourceRestrictions.None && (int)native.Shapes.Count > 0)
+        {
+            dynamic children = native.Shapes;
+            for (int i = 1; i <= (int)children.Count; i++)
+                Capture((object)children[i], id, restrictions);
+            return;
+        }
+
+        inputs.Add(ReadInput(shape, parent, restrictions));
+    }
+
+    private ShapeInput ReadInput(object shape, uint parent, SourceRestrictions restrictions)
+    {
+        dynamic native = shape;
+        int type = native.Type;
+        uint id = Id(shape);
+        if (type == 7)
+            restrictions |= SourceRestrictions.InvalidGroup;
+
+        string layer = native.Layer.Name;
+        int layerIndex = native.Layer.Index;
+        int order = native.ZOrder;
+        if (restrictions != SourceRestrictions.None || type is not (3 or 6))
+            return new ShapeInput(id, parent, layer, layerIndex, type, order, ContourFillRule.EvenOdd,
+                new StyleKey(0, null, 0, null, 0, false, false), restrictions, null, [], []);
+
+        ContourFillRule fillRule = DecodeFillRule((int)native.FillMode, id);
+        var style = ReadStyle(shape);
+        if (style.FillType is not (0 or 1))
+            restrictions |= SourceRestrictions.Effect;
+
+        ImmutableArray<Contour> contours = [];
+        ImmutableArray<int> characters = [];
+        string? value = null;
+        if (restrictions == SourceRestrictions.None && type == 3)
+            contours = ReadNativeCurve(shape, id);
+        if (restrictions == SourceRestrictions.None && type == 6 && (int)native.Text.Type == 0)
+        {
+            value = native.Text.Story.Text;
+            (contours, fillRule, characters) = ReadArtisticText(shape, id, value);
+        }
+
+        return new ShapeInput(id, parent, layer, layerIndex, type, order, fillRule, style, restrictions,
+            value, contours, characters);
+    }
+
+    private (ImmutableArray<Contour> Contours, ContourFillRule FillRule, ImmutableArray<int> Characters)
+        ReadArtisticText(object shape, uint id, string value)
+    {
+        dynamic source = shape;
+        dynamic scratch = source.CreateDocumentFrom(true);
+        try
+        {
+            scratch.Unit = key.Unit;
+            scratch.DrawingOriginX = key.OriginX;
+            scratch.DrawingOriginY = key.OriginY;
+            dynamic shapes = scratch.ActivePage.Shapes;
+            if ((int)shapes.Count != 1 || (int)shapes[1].Type != 6)
+                throw new InvalidOperationException($"CorelDRAW could not isolate artistic text shape {id}.");
+            dynamic copy = shapes[1];
+            object? forCharacters = StringInfo.ParseCombiningCharacters(value).Length > 1
+                ? (object)copy.Duplicate(0d, 0d) : null;
+            copy.ConvertToCurves();
+            if ((int)copy.Type != 3)
+                throw new InvalidOperationException($"Artistic text shape {id} converts to multiple styles or shapes.");
+            ImmutableArray<Contour> outlines = ReadNativeCurve((object)copy, id);
+            return (outlines, DecodeFillRule((int)copy.FillMode, id),
+                forCharacters is null ? [] : MatchNativeCharacters(forCharacters, outlines, id));
+        }
+        finally
+        {
+            scratch.Dirty = false;
+            scratch.Close();
+            if (!(bool)((dynamic)document).Active)
+                ((dynamic)document).Activate();
+        }
+    }
+
+    private ImmutableArray<int> MatchNativeCharacters(object text, ImmutableArray<Contour> outlines, uint shapeId)
+    {
+        // Assign temporary per-grapheme colors to the scratch copy. Native conversion
+        // separates formatting runs without re-laying out neighboring glyphs.
+        dynamic tagged = text;
+        dynamic story = tagged.Text.Story;
+        string content = story.Text;
+        int[] starts = StringInfo.ParseCombiningCharacters(content);
+        if ((int)story.Characters.Count != content.Length || starts.Length > 4096)
+            return [];
+
+        var membership = new int[outlines.Length];
+        try
+        {
+            dynamic nativeApp = app;
+            dynamic characters = story.Characters;
+            for (int i = 0; i < starts.Length; i++)
+            {
+                int end = i + 1 < starts.Length ? starts[i + 1] : content.Length;
+                int length = end - starts[i];
+                dynamic range = characters[starts[i] + 1, length];
+                int color = i + 1;
+                range.Fill.ApplyUniformFill(nativeApp.CreateRGBColor(32, color / 256, color % 256));
+            }
+
+            tagged.ConvertToCurves();
+            var pending = new Stack<object>();
+            pending.Push(text);
+            while (pending.TryPop(out object? item))
+            {
+                dynamic shape = item;
+                if ((int)shape.Type == 7)
+                {
+                    dynamic children = shape.Shapes;
+                    for (int i = 1; i <= (int)children.Count; i++)
+                        pending.Push((object)children[i]);
+                    continue;
+                }
+                if ((int)shape.Type != 3 || (int)shape.Fill.Type != 1)
+                    return [];
+                dynamic ink = shape.Fill.UniformColor;
+                int character = (int)ink.RGBGreen * 256 + (int)ink.RGBBlue;
+                if ((int)ink.RGBRed != 32 || character < 1 || character > starts.Length)
+                    return [];
+
+                foreach (Contour path in ReadNativeCurve(item, shapeId))
+                {
+                    int match = -1;
+                    for (int i = 0; i < outlines.Length; i++)
+                    {
+                        if (!SameClosedPath(path, outlines[i]))
+                            continue;
+                        if (match >= 0 || membership[i] != 0)
+                            return [];
+                        match = i;
+                    }
+                    if (match < 0)
+                        return [];
+                    membership[match] = character;
+                }
+            }
+        }
+        catch (Exception error) when (error is COMException or RuntimeBinderException)
+        {
+            return [];
+        }
+
+        return membership.All(group => group != 0) ? membership.ToImmutableArray() : [];
+    }
+
+    private static bool SameClosedPath(Contour a, Contour b)
+    {
+        int count = a.Segments.Length;
+        if (!a.IsClosed || !b.IsClosed || count != b.Segments.Length)
+            return false;
+        for (int offset = 0; offset < count; offset++)
+        {
+            if (Matches(offset, false) || Matches(offset, true))
+                return true;
+        }
+        return false;
+
+        bool Matches(int offset, bool reverse)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                CurveSegment first = a.Segments[i];
+                CurveSegment second = b.Segments[(offset + (reverse ? -i : i) + count) % count];
+                if (first.GetType() != second.GetType() ||
+                    !Near(first.Start, reverse ? second.End : second.Start) ||
+                    !Near(first.End, reverse ? second.Start : second.End))
+                    return false;
+                if (first is CubicBezier u && second is CubicBezier v &&
+                    (!Near(u.Control1, reverse ? v.Control2 : v.Control1) ||
+                     !Near(u.Control2, reverse ? v.Control1 : v.Control2)))
+                    return false;
+            }
+            return true;
+        }
+    }
+
+    private static ContourFillRule DecodeFillRule(int fillMode, uint id) => fillMode switch
+    {
+        0 => ContourFillRule.EvenOdd,
+        1 => ContourFillRule.NonZero,
+        _ => throw new InvalidOperationException($"Unsupported fill rule on shape {id}.")
+    };
+
+    private ImmutableArray<Contour> ReadNativeCurve(object shape, uint id) =>
+        CorelDraw2021.ReadContours((object)((dynamic)shape).Curve, scale, id);
+
+    private void EnsureUnchanged()
+    {
+        if (ReadDocumentKey() != key)
+            throw new InvalidOperationException("The document, its active page, window or drawing coordinates changed.");
+
+        var current = new SmartDivideSession(app);
+        if (!roots.SequenceEqual(current.roots) || current.inputs.Count != inputs.Count)
+            throw new InvalidOperationException("The selection changed after the Smart Divide preview.");
+
+        for (int i = 0; i < inputs.Count; i++)
+        {
+            ShapeInput old = inputs[i];
+            ShapeInput fresh = current.inputs[i];
+            if (old with { Contours = default, CharactersByPath = default } !=
+                fresh with { Contours = default, CharactersByPath = default } ||
+                !SameContours(old.Contours, fresh.Contours) ||
+                !old.CharactersByPath.SequenceEqual(fresh.CharactersByPath))
+                throw new InvalidOperationException($"Shape {old.Id} changed after the Smart Divide preview.");
+        }
+    }
+
+    private DocumentKey ReadDocumentKey()
+    {
+        dynamic native = document;
+        if (!(bool)native.Active)
+            throw new InvalidOperationException("The source document is no longer active.");
+        return new DocumentKey((int)native.Index, (int)native.ActivePage.Index, (int)native.ActiveWindow.Handle,
+            (int)native.Unit, (int)native.ReferencePoint, (double)native.DrawingOriginX, (double)native.DrawingOriginY);
+    }
+
+    private static void KeepPaths(object shape, ShapeInput input, ImmutableArray<Contour> retained)
+    {
+        dynamic paths = ((dynamic)shape).Curve.SubPaths;
+        var keep = retained.Select(contour => contour.Id).ToHashSet();
+        for (int i = input.Contours.Length; i >= 1; i--)
+        {
+            if (!keep.Contains(input.Contours[i - 1].Id))
+                paths[i].Delete();
+        }
+    }
+
+    private static SourceRestrictions ReadRestrictions(object shape)
+    {
+        dynamic native = shape;
+        SourceRestrictions flags = SourceRestrictions.None;
+        if ((bool)native.Locked || !(bool)native.Layer.Editable)
+            flags |= SourceRestrictions.Locked;
+        if ((int)native.Type == 5)
+            flags |= SourceRestrictions.Bitmap;
+        if ((int)native.Effects.Count != 0)
+            flags |= SourceRestrictions.Effect;
+        if (native.PowerClip is not null || native.PowerClipParent is not null)
+            flags |= SourceRestrictions.PowerClip;
+        return flags;
+    }
+
+    private static StyleKey ReadStyle(object shape)
+    {
+        dynamic native = shape;
+        dynamic fill = native.Fill;
+        dynamic outline = native.Outline;
+        int fillType = fill.Type;
+        int outlineType = outline.Type;
+        string pen = "";
+        if (outlineType != 0)
+        {
+            dynamic style = outline.Style;
+            string geometry = FormattableString.Invariant(
+                $"{style.Index}:{outline.LineCaps}:{outline.LineJoin}:{outline.MiterLimit:R}:{outline.NibStretch}:{outline.NibAngle:R}");
+            string display = FormattableString.Invariant(
+                $"{outline.BehindFill}:{outline.ScaleWithShape}:{outline.Justification}:{outline.AdjustDashes}");
+            pen = $"{geometry}:{display}:{outline.StartArrow?.Index}:{outline.EndArrow?.Index}";
+        }
+        return new StyleKey(fillType, fillType == 1 ? SerializeColor((object)fill.UniformColor) : null,
+            outlineType, outlineType == 0 ? null : SerializeColor((object)outline.Color),
+            outlineType == 0 ? 0 : (double)outline.Width, (bool)native.OverprintFill, (bool)native.OverprintOutline, pen);
+    }
+
+    private static string SerializeColor(object nativeColor)
+    {
+        object? description = nativeColor.GetType().InvokeMember("ToString",
+            System.Reflection.BindingFlags.InvokeMethod, null, nativeColor, null, CultureInfo.InvariantCulture);
+        return description as string ?? throw new InvalidOperationException("CorelDRAW did not describe the source color.");
+    }
+
+    private static uint Id(object shape) => unchecked((uint)(int)((dynamic)shape).StaticID);
+
+    private static uint ParentId(object shape)
+    {
+        object? parent = ((dynamic)shape).ParentGroup;
+        return parent is null ? 0 : Id(parent);
+    }
+
+    internal static bool SameContours(ImmutableArray<Contour> first, ImmutableArray<Contour> second)
+    {
+        if (first.Length != second.Length)
+            return false;
+        for (int i = 0; i < first.Length; i++)
+        {
+            if (!SameContour(first[i], second[i]))
+                return false;
+        }
+        return true;
+    }
+
+    private static bool SameContour(Contour a, Contour b)
+    {
+        if (a.IsClosed != b.IsClosed || a.Segments.Length != b.Segments.Length)
+            return false;
+        for (int i = 0; i < a.Segments.Length; i++)
+        {
+            CurveSegment left = a.Segments[i];
+            CurveSegment right = b.Segments[i];
+            if (left.GetType() != right.GetType() || !Near(left.Start, right.Start) || !Near(left.End, right.End))
+                return false;
+            if (left is CubicBezier u && right is CubicBezier v &&
+                (!Near(u.Control1, v.Control1) || !Near(u.Control2, v.Control2)))
+                return false;
+        }
+        return true;
+    }
+
+    private static bool Near(PointMm a, PointMm b) =>
+        Math.Abs(a.X - b.X) <= 1e-7 && Math.Abs(a.Y - b.Y) <= 1e-7;
+
+    private sealed record DocumentKey(int Index, int PageIndex, int Window, int Unit,
+        int ReferencePoint, double OriginX, double OriginY);
+}

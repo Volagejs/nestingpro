@@ -2,6 +2,12 @@
 
 ## Geliştirme sürümü
 
+- Bağımsız üretim doğrulaması gerçek kontur, levha, minimum mesafe, dönüş, malzeme yönü, geometri bütünlüğü ve takım yolu denetimlerini içeriyor.
+- Smart Divide komutu CorelDRAW 2021'de analiz, SVG ön izleme, fiziksel ayırma, karakter koruma ve açıkça onaylanan kırık kontur onarımını çalıştırıyor.
+- Düzenlenebilir CorelDRAW metninin analizi geçici belgeye taşındı. Karakterler geçici renklendirmeyle eşleştiriliyor ve özgün eğriler doğrulanıyor.
+- Belgede eski ön izleme reddi, işlem grubuyla geri alma ve hata sonrası rollback doğrulandı.
+- Özel GitHub deposu ve Git `origin/main` senkronizasyonu kuruldu.
+
 - Sekiz referans görselinin görünür işlevleri ve kabul ölçütleri belgelendi.
 - .NET solution, Windows CI ve bağımsız xUnit test altyapısı oluşturuldu.
 - Milimetre ve levha modelleri, orijinal eğriler, adaptif Bézier yaklaşımı, Clipper2 işlemleri ve kontur topolojisi eklendi.

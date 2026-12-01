@@ -9,15 +9,26 @@ internal static class Program
     private static int Main(string[] args)
     {
         bool fixture = args is ["--fixture"];
+        bool smartFixture = args is ["--smart-fixture"];
+        bool smartDivide = args.Length > 0 && args[0] == "--smart-divide";
         bool activate = args is ["--probe", "--activate"];
-        if (!fixture && !activate && args is not ["--probe"])
+        if (!fixture && !smartFixture && !smartDivide && !activate && args is not ["--probe"])
         {
-            Console.WriteLine("NestingPro.CorelBridge --probe [--activate] | --fixture");
+            Console.WriteLine("NestingPro.CorelBridge --probe [--activate] | --fixture | --smart-fixture");
+            Console.WriteLine("NestingPro.CorelBridge --smart-divide [--activate] [--quick | --apply] [--svg new-file.svg]");
+            Console.WriteLine("  [--characters --group shape:group:path,path | --repair --pair outer:hole] [--tolerance mm]");
             return 2;
         }
 
         try
         {
+            if (smartDivide)
+                return SmartDivideCommand.Run(args[1..]);
+            if (smartFixture)
+            {
+                SmartDivideFixture.Run();
+                return 0;
+            }
             if (fixture)
             {
                 RunFixture();
@@ -38,9 +49,13 @@ internal static class Program
             Console.WriteLine($"Selection: {snapshot.Shapes.Length}");
             return 0;
         }
-        catch (Exception error) when (error is COMException or InvalidOperationException or ArgumentException or RuntimeBinderException or UnauthorizedAccessException)
+        catch (Exception error) when (error is COMException or InvalidOperationException or ArgumentException
+            or RuntimeBinderException or UnauthorizedAccessException or IOException or AggregateException
+            or OverflowException or System.Reflection.TargetInvocationException)
         {
             Console.Error.WriteLine($"CorelDRAW: {error.Message} (0x{error.HResult:X8})");
+            if (fixture || smartFixture)
+                Console.Error.WriteLine(error);
             return 1;
         }
     }

@@ -7,9 +7,10 @@
 | Core | Milimetre koordinatları, orijinal eğriler, üretim parçası, levha ve yerleştirme sözleşmeleri | .NET |
 | Geometry | Bézier parçalama, grid dönüşümü, Boolean, offset | Core, Clipper2 |
 | Geometry.Topology | Sınır temas taraması, doğrudan ebeveyn ve dolgu analizi | Geometry içinde ad alanı |
+| Geometry.Validation | Topoloji, levha ve parça kısıtları ile üretim doğrulaması | Geometry içinde ad alanı |
 | SmartDivide | Fiziksel ayırma, verilmiş karakter ilişkileri ve kırık kontur onarım adayları | Geometry |
-| CorelBridge | CorelDRAW 2021 x64 için STA okuma prototipi | Core, Windows COM |
-| Geometry.CornerDetection, NodeExtension, CornerRelief, Validation | Köşe analizi ve üretim doğrulama | Geometry içinde mantıksal bileşenler olacak |
+| CorelBridge | CorelDRAW 2021 x64 için STA okuma, Smart Divide ön izlemesi ve belge işlemi | Core, SmartDivide, Windows COM |
+| Geometry.CornerDetection, NodeExtension, CornerRelief | Köşe analizi ve takım rahatlatması | Geometry içinde mantıksal bileşenler olacak |
 | Engine, Optimization, RectangleNesting, Multiply, CadTools | Üretim ve yerleştirme işlemleri | Core, Geometry, uygun araç modülleri |
 | Desktop, Presets, Installer, Benchmarks | WPF/MVVM, JSON, paketleme ve ölçüm | İlgili üst düzey modüller |
 
@@ -22,7 +23,9 @@
 - De Casteljau bölmesi her kontrol noktasını kirişin tolerans kapsülüne alır. Eğri tahmini için başlangıç toleransı 0,01 mm. Bütçe tükenmesi ve sayı hassasiyeti hata üretir.
 - Topoloji sıralı sınır kutusu taramasıyla aday kenar çiftlerini ön eler. Kenarların teması/kesişmesi grid üzerinde test edilir. Eğri çiftleri arasındaki yaklaşım belirsizliği ayrı bildirilir. Kutu hiyerarşisi olası ebeveynleri uzamsal olarak sınırlar. Gerçek kapsama testiyle alanı en küçük kapsayan kontur doğrudan ebeveyn seçilir. Yoğun, üst üste binen sınır kutularında aday tarama maliyeti büyür.
 - Even-Odd derinlik değişimini kullanır. Non-Zero her sınırdaki winding geçişini kullanır. Redundant sınırlar fiziksel ayırmada inceleme gerektirir. Fiziksel ayırıcı tek kaynak şekle uygulanır ve açık konturları ayrı döndürür.
-- COM prototipi yalnız STA üzerinde çalışır. CorelDRAW sürümünü, etkin belge durumunu, belge ve sayfa indeksini, pencere tutamacını ve birimi kontrol eder. Okuma çıktısı yönetilen koordinatlardır. Nihai belge yazımı için işlem kimliği, tazelik, tam doğrulama ve geri alma sözleşmesi ayrı geliştirilecektir.
+- Son kontrol nominal parçayı levha ve diğer parçalarla karşılaştırır. Çakışmada Boolean alanı, mesafede en yakın kenarlar ve Bézier/grid hata payı kullanılır. Kimlik, kayıp/hatalı parça, yön kısıtları, ortak sınır ve açık takım yolu riskleri kodlu bulgulardır.
+- COM yalnız STA üzerinde çalışır. Belge/sayfa/pencere, birim, orijin, seçim kimliği, orijinal düğümler ve temel görünüm bilgisi uygulama öncesi yeniden okunur. Smart Divide özgün Corel eğrisinin kopyasında alt konturları seçer. Onarım açıkça seçilen delikleri özgün eğriyle birleştirir. İşlem tek Undo grubuna alınır.
+- Düzenlenebilir sanatsal metnin ön izlemesi geçici belge kullanır. Karakter eşlemesi geçici kopyadaki her grafeme atanmış native metin rengi ve özgün segment karşılaştırmasıyla doğrulanır. Birebir eşleşmeyen metin elle ilişkilendirilir. Kaynak metinde dönüşüm ayrıca onaylanır.
 
 ## Teknik kaynaklar
 

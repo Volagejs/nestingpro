@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../NestingPro.Core/NestingPro.Core.csproj" />
+    <ProjectReference Include="../NestingPro.SmartDivide/NestingPro.SmartDivide.csproj" />
   </ItemGroup>
 </Project>

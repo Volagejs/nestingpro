@@ -5,20 +5,21 @@
 | Özellik | Master | Durum | Doğrulama kapsamı |
 | --- | --- | --- | --- |
 | Ekran analizi, teknik kaynaklar ve mimari | 1–4, 51–52 | Implemented | Sekiz görsel ve bağlantı sonuçları kayıtlı. |
-| .NET solution, modeller ve xUnit | 3–4, 41, 52 | Tested | Kilitli restore, Release build ve 28 yerel test. |
-| Windows CI iş akışı | 52 | Implemented | Yerelde aynı komutlar çalıştı. Uzak çalıştırma bekliyor. |
+| .NET solution, modeller ve xUnit | 3–4, 41, 52 | Tested | Kilitli restore, Release build ve yerel otomatik testler. |
+| Windows CI iş akışı | 52 | Tested | GitHub main dalındaki Windows derleme ve xUnit akışı çalıştırıldı. |
 | Birim ve levha net ölçüsü | 9–10, 38 | Tested | mm, cm, m, inch ve ayrı marjlar. |
 | Orijinal çizgi/Bézier ve adaptif yaklaşım | 6, 18, 29, 41 | Tested | Kiriş yaklaşımı, hata sınırı, iptal ve özgün eğriler. |
 | Poligon Boolean, offset, alan ve konum | 7, 18, 34 | Tested | Clipper2, Even-Odd/Non-Zero. |
 | Kontur topolojisi, uzamsal indeks ve temel doğrulama | 18–19, 42 | Tested | Kapanış, düğüm, tekrar, alan, temas, kesişim, winding ve yakın eğri sınırları. |
-| Üretim geometri ve yerleşim doğrulaması | 42 | Planned | Belge etkileri, minimum mesafeler ve takım yolu güvenliği bekliyor. |
+| Üretim geometri ve yerleşim doğrulaması | 42 | Tested | Yerel API çakışma, malzeme/levha boşlukları, kenar ve parça mesafesi, kimlik/adet, dönüş/yön, özgün segmentler ve açık takım yolu denetimi yapıyor. Gelecek yerleştirme motoru bu API'yi kullanacak. |
 | Smart Divide Physical Part Mode | 17–22, 46 | Tested | Bağımsız ayırıcı, özgün segmentler ve iç boşluklar. |
-| Smart Divide Character Preserve | 20–22, 46 | In Progress | Bilinen veya açıkça onaylanan ilişkiyi kullanan motor test edildi. Metin ve ön izleme entegrasyonu bekliyor. |
-| Smart Divide Repair Broken Curves | 21–22, 46 | In Progress | Sıkı kapsama ve görünüm farkını bildiren aday analizi test edildi. Onay sonrası uygulama bekliyor. |
-| Smart Divide Quick ve Advanced | 21–22, 46 | Planned | Arayüz ve belge uygulaması bekliyor. |
+| Smart Divide Character Preserve | 20–22, 46 | Tested | Geçici yerel kopyada karakter eşlemesi, Ö ve ÖA, manuel kontur ilişkileri. Karmaşık ve eşleşmeyen metinler elle ilişkilendirme gerektiriyor. |
+| Smart Divide Repair Broken Curves | 21–22, 46 | Tested | Adaylar, açık eşleştirme onayı, renk/katman uyarıları ve tek Undo. Grup sınırları korunuyor. |
+| Smart Divide Quick, Advanced ve Analyze Only | 21–22, 46 | Tested | Başlangıç komutları, görsel ön izleme için SVG, terminal onayı ve iptal. Etkileşimli WPF penceresi Aşama 11'de. |
 | CorelDRAW 2021 okuma prototipi | 6, 43, 48 | Tested | Gerçek CorelDRAW'da STA seçim, sayfa, dikdörtgen, elips, birleşik ve açık eğri, cm ve inch. Polygon Shape için yerel örnek testi bekliyor. |
-| CorelDRAW kaynak kimliği, stil, gruplar ve metin | 6, 43, 48 | Planned | Tam kaynak anlık görüntüsü ve belge işlem akışı bekliyor. |
-| GMS, araç çubuğu, Undo, rollback ve kurulum | 5, 43, 48–49 | Planned | Yerel uygulama doğrulaması bekliyor. |
+| CorelDRAW kaynak kimliği, stil, gruplar ve metin | 6, 43, 48 | Tested | Smart Divide için etkin belge denetimi, kaynak kontur karşılaştırma, doğal grup ve uygun sanatsal metin. Genel geometri bağdaştırıcısı ileriki aşamada. |
+| Smart Divide Undo ve rollback | 43, 46, 48 | Tested | Kontrollü ara hata, eski ön izlemenin reddi ve tek adımda geri alma. |
+| GMS, araç çubuğu ve kurulum | 5, 48–49 | Planned | Yerel uygulama doğrulaması bekliyor. |
 | True Shape, NFP, IFP, arama, mesafe ve rotasyon | 7–9, 45 | Planned | Gerçek kontur yerleştirme ve son doğrulama bekliyor. |
 | Custom container, çoklu levha ve artık stok | 10–14 | Planned | Delikli levha, adet ve stok onayı bekliyor. |
 | Rectangle Nesting, Multiply ve manuel nesting | 12–16 | Planned | Bağımsız motorlar ve manuel doğrulama bekliyor. |

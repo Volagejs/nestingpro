@@ -79,7 +79,17 @@ public static class CorelDraw2021
         if (type is not (1 or 2 or 3 or 4))
             return new ShapeSnapshot(id, type, ShapeReadStatus.UnsupportedShape, []);
 
-        dynamic curve = type == 3 ? shape.Curve : shape.DisplayCurve;
+        object curve = type == 3 ? (object)shape.Curve : (object)shape.DisplayCurve;
+        var contours = ReadContours(curve, scale, id);
+        int pathCount = (int)((dynamic)curve).SubPaths.Count;
+        ShapeReadStatus status = contours.Length == pathCount && pathCount > 0
+            ? ShapeReadStatus.Read : ShapeReadStatus.NoContours;
+        return new ShapeSnapshot(id, type, status, contours);
+    }
+
+    internal static ImmutableArray<Contour> ReadContours(object nativeCurve, double scale, uint sourceId)
+    {
+        dynamic curve = nativeCurve;
         dynamic paths = curve.SubPaths;
         int pathCount = paths.Count;
         var contours = ImmutableArray.CreateBuilder<Contour>();
@@ -94,13 +104,16 @@ public static class CorelDraw2021
             var captured = ImmutableArray.CreateBuilder<CurveSegment>(count);
             for (int segmentIndex = 1; segmentIndex <= count; segmentIndex++)
                 captured.Add(ReadSegment((object)segments[segmentIndex], scale));
-            contours.Add(new Contour(Guid.NewGuid(), (bool)path.Closed, captured.MoveToImmutable()));
+            contours.Add(new Contour(ContourId(sourceId, pathIndex), (bool)path.Closed, captured.MoveToImmutable()));
         }
 
-        ShapeReadStatus status = contours.Count == pathCount && pathCount > 0
-            ? ShapeReadStatus.Read : ShapeReadStatus.NoContours;
-        return new ShapeSnapshot(id, type, status, contours.ToImmutable());
+        if (contours.Count != pathCount)
+            throw new InvalidOperationException($"Shape {sourceId} contains an empty subpath.");
+        return contours.ToImmutable();
     }
+
+    internal static Guid ContourId(uint sourceId, int index) => new(unchecked((int)sourceId),
+        (short)(index >> 16), unchecked((short)index), [0, 0, 0, 0, 0, 0, 0, 1]);
 
     private static CurveSegment ReadSegment(object source, double scale)
     {
@@ -120,7 +133,7 @@ public static class CorelDraw2021
         };
     }
 
-    private static void EnsureSta()
+    internal static void EnsureSta()
     {
         if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
             throw new InvalidOperationException("CorelDRAW Automation requires an STA thread.");
