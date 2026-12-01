@@ -1,5 +1,7 @@
 # Özellik matrisi
 
+CorelDRAW içinde sabitlenebilen Nesting Pro panelinde Smart Divide, iki dizilim modu, Çoğalt, CAD ve geometri kontrolü bulunur.
+
 CorelDRAW seçiminde tek levhaya sığan doğrulanmış hızlı yerleşimi Tamam ile uygulayabilirsiniz. Kontura göre iyileştir seçili parçaların gerçek konturlarını kullanır.
 
 2026 köprüsü ve VBA sürüm denetimi v27 için uygulandı. Aşağıdaki geçmiş CorelDRAW test kayıtları 2021 ortamına aittir. 27.0.0.121 kabul sonuçları TESTING.md içinde.

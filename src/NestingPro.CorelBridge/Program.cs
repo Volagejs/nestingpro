@@ -12,7 +12,7 @@ internal static class Program
         bool smartFixture = args is ["--smart-fixture"];
         bool writeFixture = args is ["--write-fixture"];
         bool acceptance = args is ["--acceptance-fixture", _];
-        bool toolbar = args is ["--show-toolbar"] or ["--show-toolbar", _] or ["--toolbar-fixture", _];
+        bool toolbar = args is ["--show-panel"] or ["--show-toolbar"] or ["--show-toolbar", _] or ["--toolbar-fixture", _];
         bool macroFixture = args is ["--build-gms" or "--accept-gms", _, _];
         bool integration = args is ["--integration-probe"] or ["--verify-installed-gms", _];
         bool studio = args.Length > 0 && args[0] == "--studio";
@@ -29,7 +29,7 @@ internal static class Program
             Console.WriteLine("NestingPro.CorelBridge --build-gms module.bas output.gms");
             Console.WriteLine("NestingPro.CorelBridge --accept-gms module.bas fixture-output.gms");
             Console.WriteLine("NestingPro.CorelBridge --acceptance-fixture output-directory");
-            Console.WriteLine("NestingPro.CorelBridge --show-toolbar [loaded-project.gms] | --toolbar-fixture output-file");
+            Console.WriteLine("NestingPro.CorelBridge --show-panel | --show-toolbar [loaded-project.gms] | --toolbar-fixture output-file");
             Console.WriteLine("NestingPro.CorelBridge --integration-probe | --verify-installed-gms file.gms");
             return 2;
         }
@@ -38,7 +38,9 @@ internal static class Program
         {
             if (toolbar)
             {
-                if (args[0] == "--toolbar-fixture")
+                if (args[0] == "--show-panel")
+                    ((dynamic)CorelDraw2026.Connect(allowActivation: true)).GMSManager.RunMacro("NestingStudio26", "NestingProCommands.ShowWorkspace");
+                else if (args[0] == "--toolbar-fixture")
                     CorelToolbar.RunFixture(args[1]);
                 else
                     CorelToolbar.Show(args.Length == 2 ? args[1] : null);

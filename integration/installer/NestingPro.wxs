@@ -71,6 +71,7 @@
             <Directory Id="CorelGmsDirectory" Name="GMS">
               <Component Id="CorelMacro" Guid="F7F6ADE6-9D29-4647-AD00-8CC9A2551DC0"
                          Condition='CORELDRAW2026 AND VBAFOUND AND INSTALLCOREL = "1"'>
+                <Shortcut Id="PanelShortcut" Directory="ProgramMenuProduct" Name="Nesting Pro - CorelDRAW Paneli" Target="[INSTALLFOLDER]NestingPro.CorelBridge.exe" Arguments="--show-panel" WorkingDirectory="INSTALLFOLDER" Show="minimized" />
                 <File Id="ProductionGms" Source="$(var.Gms)" Name="NestingProCorel2026.gms" />
                 <RemoveFolder Id="RemoveEmptyGmsDirectory" On="uninstall" />
                 <RegistryValue Root="HKCU" Key="Software\NestingPro\Installer" Name="CorelGmsPath2026" Value="[#ProductionGms]" KeyPath="yes" />

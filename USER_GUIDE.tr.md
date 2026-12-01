@@ -1,5 +1,7 @@
 # Nesting Pro kullanım kılavuzu
 
+**Sabit panel:** Başlat menüsünde **Nesting Pro - CorelDRAW Paneli** kısayolunu açın. Panel açıkken çizimde nesneleri seçip panelden komuta basın. Kapattığınız paneli aynı kısayol veya **NestingProCommands.ShowWorkspace** makrosuyla yeniden açabilirsiniz.
+
 Seçim tek levhaya sığıyorsa Nesting hızlı yerleşimi otomatik gösterir. **Tamam** ekrandaki sonucu uygular. Daha sıkı bir dizilim aramak için **Kontura göre iyileştir** düğmesini kullanın.
 
 CorelDRAW araç çubuğunda **Smart Divide** seçili sanatsal yazıyı tek tıklamada harflere ayırır. Sonuç seçili kalır. Ctrl+Z ile düzenlenebilir yazıya dönebilirsiniz. **True Shape Nesting** penceresinde solda ön izleme, sağda preset, Ana ve Düzen sekmeleri vardır. Levha ölçülerini girin veya etkin sayfa ölçüsünü kullanın. ⚙ gelişmiş ayarları açar. Tamam sonucu belgeye yazar ve pencereyi kapatır.

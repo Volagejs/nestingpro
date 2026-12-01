@@ -4,6 +4,31 @@ Option Explicit
 Private Const AppSettings As String = "NestingPro"
 Private Const BridgeSection As String = "CorelDRAW 2026"
 
+Public Sub ShowWorkspace()
+    On Error GoTo Failed
+    Const panelId As String = "6811668b-89fc-4e51-b26e-7ef3eb0eddfd"
+    Dim bridge As String, assembly As String
+    bridge = InstalledBridge()
+    If Len(bridge) = 0 Then Err.Raise 53, , "Install the Nesting Pro CorelDRAW integration."
+    assembly = Left$(bridge, InStrRev(bridge, "\")) & "NestingPro.Workspace.dll"
+    If Len(Dir$(assembly)) = 0 Then Err.Raise 53, , "Install the Nesting Pro CorelDRAW panel."
+    With Application.FrameWork
+        If Not .IsDockerVisible(panelId) Then
+            On Error Resume Next
+            .ShowDocker panelId
+            Err.Clear
+            On Error GoTo Failed
+            If Not .IsDockerVisible(panelId) Then
+                .AddDocker panelId, "NestingPro", assembly
+                .ShowDocker panelId
+            End If
+        End If
+    End With
+    Exit Sub
+Failed:
+    MsgBox Err.Description, vbExclamation, AppSettings
+End Sub
+
 Public Sub TrueShapeNesting()
     Launch "--studio TrueShape", vbHide
 End Sub

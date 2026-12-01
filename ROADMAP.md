@@ -1,5 +1,7 @@
 # Yol haritası
 
+CorelDRAW 2026 çalışma alanı paneli Smart Divide ve yerleşim araçlarını seçili çizim üzerinde çalıştırır.
+
 0.16.1 ile sekiz harflik CorelDRAW 2026 seçiminde hızlı ve gerçek kontur yerleşimlerinin her biri sekiz yerel vektör yazdı.
 
 Güncel hedef CorelDRAW 2026 x64. v27 üzerinde COM seçimi, vektör yazımı, tek Undo, GMS, araç çubuğunun yeniden kurulumu, farklı işlem penceresi ve kapanmış pencere reddi doğrulandı. Aşağıdaki aşamalarda belirtilen yerel başarılar önceki hedef sürüme aittir.

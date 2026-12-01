@@ -1,5 +1,9 @@
 # Değişiklik günlüğü
 
+## 0.17.0
+
+CorelDRAW 2026 içinde sabitlenebilir Nesting Pro paneli ve paneli yeniden açan Başlat kısayolu eklendi.
+
 ## 0.16.1
 
 Tek levhaya sığan seçimlerde hızlı önizleme açılır. Kontura göre iyileştir gerçek şekil aramasını çalıştırır. Karmaşık harflerde arama sınırı ve dikdörtgen modunda kenar yuvarlaması düzeltildi.

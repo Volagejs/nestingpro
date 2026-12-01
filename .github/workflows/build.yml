@@ -11,6 +11,9 @@ jobs:
       - run: dotnet restore NestingPro.sln --locked-mode
       - run: dotnet build NestingPro.sln --configuration Release --no-restore
       - run: dotnet test NestingPro.sln --configuration Release --no-build --no-restore
+      - name: Compile the CorelDRAW workspace panel
+        shell: pwsh
+        run: ./integration/coreldraw/Build-Panel.ps1 -Output (Join-Path $env:RUNNER_TEMP "NestingPro.Workspace.dll")
       - name: Verified benchmark workload smoke test
         run: dotnet run --project tests/NestingPro.Benchmarks --configuration Release --no-build -- --quick artifacts/benchmark-smoke.json
       - name: WPF preview and accessibility smoke test
@@ -36,7 +39,7 @@ jobs:
       - name: Install, launch and uninstall the MSI
         timeout-minutes: 7
         shell: pwsh
-        run: ./integration/installer/Test-Installer.ps1 -Package artifacts/installer/NestingPro-0.16.1-win-x64-standalone.msi
+        run: ./integration/installer/Test-Installer.ps1 -Package artifacts/installer/NestingPro-0.17.0-win-x64-standalone.msi
       - uses: actions/upload-artifact@v4
         with:
           name: NestingPro-win-x64-standalone

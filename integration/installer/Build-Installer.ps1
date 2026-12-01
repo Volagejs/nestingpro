@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidatePattern('^\d{1,3}\.\d{1,3}\.\d{1,5}$')] [string]$Version = '0.16.1',
+    [ValidatePattern('^\d{1,3}\.\d{1,3}\.\d{1,5}$')] [string]$Version = '0.17.0',
     [string]$OutputDirectory = 'artifacts/installer',
     [string]$CorelGms,
     [string]$Dotnet = 'dotnet'
@@ -56,6 +56,7 @@ try {
         }
     }
 
+    if ($nativeMacro) { & "$root/integration/coreldraw/Build-Panel.ps1" -Output (Join-Path $payload "NestingPro.Workspace.dll") }
     $manuals = Join-Path $payload 'docs'
     $corelAssets = Join-Path $payload 'integration/coreldraw'
     $samples = Join-Path $manuals 'samples'

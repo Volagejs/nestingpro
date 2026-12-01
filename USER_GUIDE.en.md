@@ -1,5 +1,7 @@
 # Nesting Pro user guide
 
+Open **Nesting Pro - CorelDRAW Paneli** from Start to show the dockable panel inside CorelDRAW. Select objects in the drawing and click a tool. The shortcut or the **ShowWorkspace** macro reopens the panel.
+
 Nesting shows a quick layout when the entire selection fits on one rectangular sheet. Choose **OK** to apply the displayed result, or **Optimize contours** to search using the actual outlines.
 
 The Smart Divide toolbar button splits selected artistic text into letter curves immediately. Undo restores the text. True Shape Nesting shows a live preview beside the preset and Main/Layout tabs. Enter sheet dimensions or use the active page. Open ⚙ for advanced tools. OK writes the result and closes the window.

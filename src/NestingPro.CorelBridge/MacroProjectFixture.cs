@@ -26,7 +26,7 @@ internal static class MacroProjectFixture
             if (string.Equals((string)present.FullFileName, path, StringComparison.OrdinalIgnoreCase))
             {
                 CheckCommands(present, "NestingProCommands");
-                Console.WriteLine("CorelDRAW verified the 20 commands in the loaded installed GMS.");
+                Console.WriteLine("CorelDRAW verified the 21 commands in the loaded installed GMS.");
                 return;
             }
         }
@@ -36,7 +36,7 @@ internal static class MacroProjectFixture
         try
         {
             CheckCommands(project, "NestingProCommands");
-            Console.WriteLine("CorelDRAW loaded and verified the 20 installed GMS commands.");
+            Console.WriteLine("CorelDRAW loaded and verified the 21 installed GMS commands.");
         }
         finally { project.Unload(); }
     }
@@ -102,7 +102,7 @@ internal static class MacroProjectFixture
         try
         {
             CheckCommands(reloaded, "NestingProCommands");
-            Console.WriteLine("CorelDRAW reloaded the native GMS and enumerated its 20 commands.");
+            Console.WriteLine("CorelDRAW reloaded the native GMS and enumerated its 21 commands.");
             if (verifyExecution)
                 VerifyExecution((object)app, (object)reloaded, proof);
         }
@@ -161,7 +161,7 @@ internal static class MacroProjectFixture
         foreach (string command in new[] { "TrueShapeNesting", "RectangleNesting", "Multiply", "SmartDivide", "CadTools",
             "QuickExtendNodes", "GeometryValidation", "Settings", "QuickSmartDivide", "AdvancedSmartDivide",
             "RepairBrokenCurves", "AnalyzeSelection", "DogBoneInner", "DogBoneOuter", "TBoneCorners", "Fillet",
-            "InvertedFillet", "Chamfer", "KerfCompensation", "StartEndNodeExtension" })
+            "InvertedFillet", "Chamfer", "KerfCompensation", "StartEndNodeExtension", "ShowWorkspace" })
             if (!names.Any(name => name.EndsWith($"{component}.{command}", StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidOperationException($"The native GMS did not enumerate {command}. Available: {string.Join(", ", names)}.");
     }
