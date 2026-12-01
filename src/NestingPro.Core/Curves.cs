@@ -33,6 +33,11 @@ public sealed record CubicBezier(PointMm Start, PointMm Control1, PointMm Contro
 public sealed class Contour
 {
     public Contour(Guid id, bool closed, IEnumerable<CurveSegment> segments)
+        : this(id, closed, segments, null)
+    {
+    }
+
+    public Contour(Guid id, bool closed, IEnumerable<CurveSegment> segments, ImmutableHashSet<int>? protectedCornerNodes)
     {
         if (id == Guid.Empty)
             throw new ArgumentException("A contour needs an identifier.", nameof(id));
@@ -52,11 +57,15 @@ public sealed class Contour
 
         Id = id;
         IsClosed = closed;
+        ProtectedCornerNodes = protectedCornerNodes ?? ImmutableHashSet<int>.Empty;
+        if (ProtectedCornerNodes.Any(index => index < 0 || index >= Segments.Length))
+            throw new ArgumentOutOfRangeException(nameof(protectedCornerNodes));
     }
 
     public Guid Id { get; }
     public bool IsClosed { get; }
     public ImmutableArray<CurveSegment> Segments { get; }
+    public ImmutableHashSet<int> ProtectedCornerNodes { get; }
 }
 
 public enum ContourFillRule { EvenOdd, NonZero }

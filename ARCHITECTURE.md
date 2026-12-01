@@ -10,7 +10,7 @@
 | Geometry.Validation | Topoloji, levha ve parça kısıtları ile üretim doğrulaması | Geometry içinde ad alanı |
 | SmartDivide | Fiziksel ayırma, verilmiş karakter ilişkileri ve kırık kontur onarım adayları | Geometry |
 | CorelBridge | CorelDRAW 2021 x64 için STA okuma, Smart Divide ön izlemesi ve belge işlemi | Core, SmartDivide, Windows COM |
-| Geometry.CornerDetection, NodeExtension, CornerRelief | Köşe analizi ve takım rahatlatması | Geometry içinde mantıksal bileşenler olacak |
+| Geometry.CornerDetection, Geometry.CornerRelief | Yerel teğetler, malzeme tarafı, Dog-bone ve Extend Nodes | Geometry içinde ad alanları |
 | Engine, Optimization, RectangleNesting, Multiply, CadTools | Üretim ve yerleştirme işlemleri | Core, Geometry, uygun araç modülleri |
 | Desktop, Presets, Installer, Benchmarks | WPF/MVVM, JSON, paketleme ve ölçüm | İlgili üst düzey modüller |
 
@@ -26,6 +26,14 @@
 - Son kontrol nominal parçayı levha ve diğer parçalarla karşılaştırır. Çakışmada Boolean alanı, mesafede en yakın kenarlar ve Bézier/grid hata payı kullanılır. Kimlik, kayıp/hatalı parça, yön kısıtları, ortak sınır ve açık takım yolu riskleri kodlu bulgulardır.
 - COM yalnız STA üzerinde çalışır. Belge/sayfa/pencere, birim, orijin, seçim kimliği, orijinal düğümler ve temel görünüm bilgisi uygulama öncesi yeniden okunur. Smart Divide özgün Corel eğrisinin kopyasında alt konturları seçer. Onarım açıkça seçilen delikleri özgün eğriyle birleştirir. İşlem tek Undo grubuna alınır.
 - Düzenlenebilir sanatsal metnin ön izlemesi geçici belge kullanır. Karakter eşlemesi geçici kopyadaki her grafeme atanmış native metin rengi ve özgün segment karşılaştırmasıyla doğrulanır. Birebir eşleşmeyen metin elle ilişkilendirilir. Kaynak metinde dönüşüm ayrıca onaylanır.
+
+## Köşe rahatlatma
+
+- `CornerDetector.Detect` kapalı bölgeyi ve delik rollerini doğrular. Her düğümde gelen ve giden çizgi ya da kübik Bézier teğetinden imzalı yön değişimini çıkarır. Malzeme iç açısı kontur yönü, topolojik rol ve seçilen kesim tarafıyla hesaplanır. Açı filtresi varsayılan olarak 5° teğet yön değişimine uygulanır.
+- `CornerRelief.Apply` Dog-bone için daireyi düğümde kurar. Extend Nodes daireyi dar açıortay üzerinde etkin yarıçap kadar kaydırır. İsteğe bağlı negatif merkez ofseti bu mesafeyi 0 ile yarıçap arasında kısaltır. İç köşedeki yay açıklığı malzeme tarafına genişletir. Dış köşedeki yay korunacak ucun içine girer.
+- Çizgi-daire kesişimi analitik çözülür. Kübik Bézier için karesel uzaklığın Bernstein katsayıları tek iç kökü doğruladıktan sonra kök ikiye bölünerek bulunur. De Casteljau yalnızca iki komşu segmenti kısaltır. Doğrulanamayan kök, kısa kenar veya dar bölge neden koduyla atlanır.
+- Yeni yay gerçek kübik Bézier segmentlerinden oluşur. Bir dilim en fazla 90° içerir ve radyal hata sınırı toleransın dörtte birinden büyükse yeniden bölünür. Son kontrolde kapalı geometri, kontur rolleri, ebeveynleri ve malzeme alan değişiminin yönü doğrulanır. İsteğe bağlı minimum köprü kalınlığı yeni yayları diğer kenarlara ve kabul edilen yaylara göre denetler. [Teğet kübik yay yaklaşımı](https://spencermortensen.com/articles/bezier-circle/)
+- Sonuç nominal geometriyi ve kesim geometrisini ayrı taşır. Sınırlar kübik eğrilerin gerçek ekstremumlarından hesaplanır. Yeni yay düğümleri ve bağlantıları işlem sonucu üzerinde işaretlenir. Aynı sonucu yeniden vermek bu düğümlere ikinci rahatlatma uygulanmasını önler. CDR dosyası üzerinden bu işaretlerin kalıcılığı köprü aşamasında ele alınacak.
 
 ## Teknik kaynaklar
 

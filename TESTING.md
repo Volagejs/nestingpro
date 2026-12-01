@@ -12,7 +12,7 @@
 ## Bağımsız xUnit testleri
 
 - Release build 0 hata, 0 uyarı. Paket kilitleriyle yerel geri yükleme başarılı.
-- 38 geçti, 0 başarısız, 0 atlandı. Birimler, kenar boşluğu, Bézier hata sınırı, Boolean ve offset, küçük delik, açık yol çakışması, gerçek parça mesafesi, parça ve levha boşlukları, kimlik/adet, dönüş/yön, takım yarıçapı ve değiştirilmiş kontrol noktası doğrulandı.
+- 58 geçti, 0 başarısız, 0 atlandı. Birimler, kenar boşluğu, Bézier hata sınırı, Boolean ve offset, küçük delik, açık yol çakışması, gerçek parça mesafesi, parça ve levha boşlukları, kimlik/adet, dönüş/yön, takım yarıçapı ve değiştirilmiş kontrol noktası doğrulandı.
 - Smart Divide testleri yedi konturlu ABO, dokuz konturlu 888, iç içe dört seviye, Even-Odd ve Non-Zero, açık konturlar, konkav oyuk, uzamsal indeks, Türkçe karakter ilişkileri, kırık eğri adayları ve 2.000 konturlu bölmeyi kapsıyor.
 - İlk çalıştırmada üç test koleksiyon kimliği karşılaştırması nedeniyle başarısız oldu. Kontrol, ayırıcının koruduğu özgün kontur örneklerinin kimliğine ve beklenen adede taşındı.
 
@@ -23,6 +23,12 @@ dotnet test NestingPro.sln -c Release --no-build --no-restore --logger "trx;LogF
 ```
 
 Yalıtılmış test işleminde VSTest özel geçici dizin uyarısı verirse yazılabilir dizin atayın. Son yerel testte `$env:VSTEST_ARTIFACTS_BASE_DIRECTORY = Join-Path (Get-Location) 'artifacts/vstest'` kullanıldı. [Microsoft test dizini notu](https://learn.microsoft.com/en-us/dotnet/core/compatibility/containers/11/vstest-artifacts-base-directory)
+
+### Aşama 5 geometri testleri
+
+Kare delikte dört rahatlatma, 30°–120° açıklıklar, 5° teğet filtresi, 2,750 mm çap/yarıçap ayrımı, yansıma, dönüş, ters kontur yönü, L/U konturları ve Bézier kesişimi doğrulandı. Dar köşe ve köprü koruması, kendini kesen kaynak, tek düğüm seçimi, korunmuş yaylarla tekrar uygulama ve iptal kapsanıyor. Testler 1.000 bağımsız parça üzerinde çalıştı ve Smart Divide ile yerleşim doğrulamasının yeni kesim geometrisini doğru tükettiğini gösterdi.
+
+Test ölçüleri analitik CAD örneklerinden geliyor. Ekran görüntüleri yay yönünü gösteriyor ve ölçü kalibrasyonu için CDR veya ölçekli SVG gerekiyor. Bu aşamanın CAD araçları bağımsız geometri düzeyinde sınandı.
 
 ## Gerçek CorelDRAW 2021 testi
 
@@ -38,5 +44,7 @@ CorelDRAW 23.1.0.389 üzerinde bir geçici çizimle geçti. Test seçili şeklin
 Smart Divide testi bağımsız geçici çizimlerde SVG ön izlemesini, eski ön izlemenin reddini, kontrollü ara hata sonrası geri almayı, özgün Bézier geometrisini ve iç delikleri, renk farkı için açık onayı, doğal grubu ve açık çizgi kardeşini doğrular. Arial `Ö` ve `ÖA` örneklerinde metin dönüşümü ve karakter ilişkisi sınandı. Tek Undo birleşik veya düzenlenebilir kaynağı geri getirir.
 
 CorelDRAW 2021'de düzenlenebilir metindeki boş `DisplayCurve` sonucu geçici belgeyle giderildi. Karakterleri ayrı nesnelere bölme denemesi aynı konturları üretmeyince geçici renk erişimi ve birebir eğri eşleştirmesi kullanıldı. Üretim doğrulaması açık takım yollarını denetler. Fiziksel ayırma, açık konturları işlem dışında tutarak özgün geometrileriyle taşır.
+
+Aşama 5 Release derlemesiyle CorelDRAW 23.1.0.389 üzerinde okuma ve Smart Divide regresyon paketleri tekrar geçti. CAD Tools işlemleri için CorelDRAW belge yazma senaryoları entegrasyon aşamasında çalıştırılacak.
 
 GMS, araç çubuğu, WPF, çok oturum, Windows 10, kurulum ve kaldırma için ürün testleri ileriki aşamalarda. [GitHub Actions](https://github.com/Volagejs/nestingpro/actions)

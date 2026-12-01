@@ -2,6 +2,8 @@
 
 CorelDRAW 2021 x64 için geliştirilen çevrimdışı CAD/CAM eklentisi. Bu geliştirme sürümünde bağımsız üretim doğrulaması ve CorelDRAW belgelerine uygulanabilen Smart Divide bulunur.
 
+CAD Tools geometri API'si `CornerDetector.Detect` ve `CornerRelief.Apply` ile kullanılır. Efektif yarıçap `Radius` için mm'ye çevrilmiş ölçüye, `Diameter` ve `ToolDiameter` için ölçünün yarısına radyal boşluk eklenerek hesaplanır. API nominal parçayı, yeni kesim konturlarını, işlenen düğümleri ve atlama nedenlerini döndürür.
+
 ## Derleme
 
 .NET 10 SDK ve ilk paket geri yüklemesi için NuGet erişimi gerekir. CorelDRAW yalnızca COM prototipi için gerekir.

@@ -23,7 +23,9 @@
 | True Shape, NFP, IFP, arama, mesafe ve rotasyon | 7–9, 45 | Planned | Gerçek kontur yerleştirme ve son doğrulama bekliyor. |
 | Custom container, çoklu levha ve artık stok | 10–14 | Planned | Delikli levha, adet ve stok onayı bekliyor. |
 | Rectangle Nesting, Multiply ve manuel nesting | 12–16 | Planned | Bağımsız motorlar ve manuel doğrulama bekliyor. |
-| CAD Tools, Dog-bone, Extend Nodes, Fillet, Chamfer, T-bone, Kerf, Lead-in/out | 23–35, 39, 47 | Planned | Ayrı üretim yöntemleri bekliyor. |
+| Köşe algılama ve seçili düğüm | 23–30, 47 | Tested | Bézier teğeti, malzeme tarafı, kontur hiyerarşisi ve açı filtresi. |
+| Dog-bone Inner/Outer ve Extend Nodes | 23–30, 47 | Tested | Bağımsız vektör motoru, boyut türleri, yerel yay, minimum köprü ve tekrar koruması. CorelDRAW yazma ve arayüz bağlantısı bekliyor. |
+| T-bone, Fillet, Inverted Fillet, Chamfer, Kerf ve Lead-in/out | 31–35, 39, 47 | Planned | Ayrı geometri yöntemleri bekliyor. |
 | Referans CAD Size parametresini kalibre etme | 27, 39 | Blocked | Ölçekli, öncesi ve sonrası CDR ya da SVG örneği gerekli. |
 | WPF, preset, canlı istatistikler, TR/EN | 9–10, 22, 35–39 | Planned | Arayüz, gerçek ayarlar ve ön izleme bekliyor. |
 | Benchmark ve dağıtım | 44, 49, 53–54 | Planned | Ölçüm, üretim kabulü ve installer bekliyor. |

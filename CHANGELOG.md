@@ -2,6 +2,11 @@
 
 ## Geliştirme sürümü
 
+- Kapalı konturlarda gerçek teğet, delik rolü, malzeme tarafı ve seçili düğümleri kullanan köşe algılama eklendi.
+- Dog-bone ve bağımsız Extend Nodes, kaynak Bézier segmentlerini yerel olarak kısaltıyor ve doğrulanmış kübik yayları aynı kesim konturuna bağlıyor.
+- Nominal ve kesim sınırları ayrı döndürülüyor. Kısa kenar, yakın düğüm, minimum köprü ve güvenli olmayan topoloji atlama nedeni olarak raporlanıyor.
+- Tekrarlı uygulama testi, seçili yöntemin filtresine bakılmaksızın korunmuş yay düğümlerinin raporlanmasını doğruluyor.
+
 - Bağımsız üretim doğrulaması gerçek kontur, levha, minimum mesafe, dönüş, malzeme yönü, geometri bütünlüğü ve takım yolu denetimlerini içeriyor.
 - Smart Divide komutu CorelDRAW 2021'de analiz, SVG ön izleme, fiziksel ayırma, karakter koruma ve açıkça onaylanan kırık kontur onarımını çalıştırıyor.
 - Düzenlenebilir CorelDRAW metninin analizi geçici belgeye taşındı. Karakterler geçici renklendirmeyle eşleştiriliyor ve özgün eğriler doğrulanıyor.
