@@ -34,8 +34,8 @@ $presets = Join-Path $output 'Preset data'
     RequireWindows10 = [bool]$RequireWindows10
 } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $output 'environment.json') -Encoding utf8
 $msiexec = Join-Path $env:SystemRoot 'System32/msiexec.exe'
-$corelGmsFolder = Join-Path $env:APPDATA 'Corel/CorelDRAW Graphics Suite 2021/Draw/GMS'
-$ourGms = Join-Path $corelGmsFolder 'NestingProCorel2021.gms'
+$corelGmsFolder = Join-Path $env:APPDATA 'Corel/CorelDRAW Graphics Suite 2026/Draw/GMS'
+$ourGms = Join-Path $corelGmsFolder 'NestingProCorel2026.gms'
 if ($RequireCorel -and (Test-Path -LiteralPath $ourGms)) {
     throw 'The CorelDRAW macro name is already occupied. The smoke test will leave the existing file untouched.'
 }
@@ -94,16 +94,16 @@ function Verify-Installation {
     if (!(Test-Path -LiteralPath $shortcut)) { throw 'The Start menu shortcut was not installed.' }
     if ($RequireCorel) {
         $probe = & $bridge --integration-probe
-        if ($LASTEXITCODE -ne 0) { throw 'Installed bridge failed to detect CorelDRAW 2021 with VBA.' }
+        if ($LASTEXITCODE -ne 0) { throw 'Installed bridge failed to detect CorelDRAW 2026 with VBA.' }
         $details = $probe | ConvertFrom-Json
         if ([IO.Path]::TrimEndingDirectorySeparator($details.UserGmsPath) -ne $corelGmsFolder -or
-            $entry.CorelGmsPath -ne $ourGms -or !(Test-Path -LiteralPath $ourGms)) {
+            $entry.CorelGmsPath2026 -ne $ourGms -or !(Test-Path -LiteralPath $ourGms)) {
             throw 'Windows Installer and CorelDRAW disagree about the installed user GMS path.'
         }
         & $bridge --verify-installed-gms $ourGms
         if ($LASTEXITCODE -ne 0) { throw 'CorelDRAW could not load the installed native GMS.' }
     }
-    elseif ($entry.PSObject.Properties['CorelGmsPath']) {
+    elseif ($entry.PSObject.Properties['CorelGmsPath2026']) {
         throw 'A standalone MSI smoke test unexpectedly registered a native macro.'
     }
     return [string]$entry.Version
@@ -120,7 +120,7 @@ if ($CollisionProbeGms) {
     [IO.File]::Copy($probeSource, $ourGms, $false)
     try {
         Invoke-Msi '/i' $setup 'gms-collision.log' $properties 1603
-        $expectedMessage = 'A CorelDRAW macro named NestingProCorel2021.gms already exists'
+        $expectedMessage = 'A CorelDRAW macro named NestingProCorel2026.gms already exists'
         if (!(Select-String -LiteralPath (Join-Path $output 'gms-collision.log') -Pattern $expectedMessage -SimpleMatch -Quiet) -or
             (Get-FileHash -LiteralPath $ourGms).Hash -ne $original -or (Test-Path -LiteralPath $registration)) {
             throw 'A pre-existing GMS was not protected by Windows Installer.'

@@ -64,9 +64,9 @@ internal static class SmartDivideCommand
             mode == SmartDivideOperation.Repair && approve && repairs.Count == 0)
             throw new ArgumentException("Apply repair with explicit --pair selections; Quick uses physical curve mode.");
 
-        object app = CorelDraw2021.Connect(activate && context is null);
+        object app = CorelDraw2026.Connect(activate && context is null);
         if (context is not null)
-            CorelDraw2021.VerifyLaunchContext(app, context);
+            CorelDraw2026.VerifyLaunchContext(app, context);
         var session = new SmartDivideSession(app);
         SmartDivideOptions options = new(mode, characterGroups, repairs, acceptAppearance, convertText, tolerance);
         SmartDividePlan plan = session.Preview(options);

@@ -87,7 +87,7 @@ internal static class Program
                 return 0;
             }
 
-            SelectionSnapshot snapshot = CorelDraw2021.ReadActiveSelection(activate);
+            SelectionSnapshot snapshot = CorelDraw2026.ReadActiveSelection(activate);
             Console.WriteLine($"CorelDRAW {snapshot.Version}");
             if (snapshot.PageSize is not SheetSize page)
             {
@@ -114,7 +114,7 @@ internal static class Program
 
     private static void RunFixture()
     {
-        dynamic app = CorelDraw2021.Connect(allowActivation: true);
+        dynamic app = CorelDraw2026.Connect(allowActivation: true);
         object? previousDocument = (int)app.Documents.Count == 0 ? null : (object)app.ActiveDocument;
 
         dynamic document = app.CreateDocument();
@@ -127,7 +127,7 @@ internal static class Program
             dynamic rectangle = layer.CreateRectangle2(2.0, 3.0, 4.0, 5.0, 0.0, 0.0, 0.0, 0.0);
             rectangle.CreateSelection();
 
-            SelectionSnapshot selection = CorelDraw2021.ReadSelection((object)app);
+            SelectionSnapshot selection = CorelDraw2026.ReadSelection((object)app);
             if (selection.Shapes is not [{ Status: ShapeReadStatus.Read, Contours: [{ IsClosed: true } contour] }] ||
                 contour.Segments is not [LineSegment, LineSegment, LineSegment, LineSegment] ||
                 selection.Shapes[0].StaticId != unchecked((uint)(int)rectangle.StaticID))
@@ -140,7 +140,7 @@ internal static class Program
 
             dynamic ellipse = layer.CreateEllipse2(2.0, 3.0, 1.0, 1.0, 0.0, 360.0, false);
             ellipse.CreateSelection();
-            selection = CorelDraw2021.ReadSelection((object)app);
+            selection = CorelDraw2026.ReadSelection((object)app);
             if (selection.Shapes is not [{ Status: ShapeReadStatus.Read, Contours: [{ IsClosed: true } ellipseContour] }] ||
                 ellipseContour.Segments.Length != 4 || !ellipseContour.Segments.All(segment => segment is CubicBezier))
                 throw new InvalidOperationException("The ellipse selection was not read as four closed cubic Bézier segments.");
@@ -151,18 +151,18 @@ internal static class Program
             ring.Add(innerEllipse);
             dynamic compound = ring.Combine();
             compound.CreateSelection();
-            selection = CorelDraw2021.ReadSelection((object)app);
+            selection = CorelDraw2026.ReadSelection((object)app);
             if (selection.Shapes is not [{ Status: ShapeReadStatus.Read, Contours: [{ IsClosed: true }, { IsClosed: true }] }])
                 throw new InvalidOperationException("The compound curve did not retain both closed subpaths.");
 
             dynamic line = layer.CreateLineSegment(1.0, 1.0, 3.54, 1.0);
             line.CreateSelection();
-            SheetSize? pageCentimetres = CorelDraw2021.ReadSelection((object)app).PageSize;
+            SheetSize? pageCentimetres = CorelDraw2026.ReadSelection((object)app).PageSize;
             if ((int)document.Unit != centimetre)
                 throw new InvalidOperationException("The reader changed the centimetre unit.");
 
             document.Unit = inch;
-            selection = CorelDraw2021.ReadSelection((object)app);
+            selection = CorelDraw2026.ReadSelection((object)app);
             if (selection.Shapes is not [{ Status: ShapeReadStatus.Read, Contours: [{ IsClosed: false } openPath] }] ||
                 openPath.Segments is not [LineSegment lineSegment] ||
                 !MillimetresMatch(lineSegment.End.X - lineSegment.Start.X, 25.4) ||

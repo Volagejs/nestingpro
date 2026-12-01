@@ -2,7 +2,7 @@ Attribute VB_Name = "NestingProCommands"
 Option Explicit
 
 Private Const AppSettings As String = "NestingPro"
-Private Const BridgeSection As String = "CorelDRAW 2021"
+Private Const BridgeSection As String = "CorelDRAW 2026"
 
 Public Sub TrueShapeNesting()
     Launch "--studio TrueShape", vbHide
@@ -108,8 +108,8 @@ End Sub
 
 Private Sub Launch(ByVal arguments As String, Optional ByVal windowStyle As VbAppWinStyle = vbNormalFocus)
     On Error GoTo Failed
-    If Application.VersionMajor <> 23 Or Application.Documents.Count = 0 Then
-        MsgBox "Open a drawing in CorelDRAW 2021.", vbInformation, AppSettings
+    If Application.VersionMajor <> 27 Or Application.Documents.Count = 0 Then
+        MsgBox "Open a drawing in CorelDRAW 2026.", vbInformation, AppSettings
         Exit Sub
     End If
     If ActiveDocument.SelectionRange.Count = 0 Then

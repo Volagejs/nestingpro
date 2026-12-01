@@ -13,7 +13,7 @@ internal sealed record WriteSource(uint Id, string Name, string Layer, int Layer
     string? Text = null, ImmutableArray<int> Characters = default)
 {
     public IEnumerable<WriteSource> Leaves => Children.IsEmpty ? [this] : Children.SelectMany(child => child.Leaves);
-    public Guid PartId => CorelDraw2021.ContourId(Id, 0);
+    public Guid PartId => CorelDraw2026.ContourId(Id, 0);
 }
 
 internal sealed record WriteVector(uint SourceId, ImmutableArray<Contour> Contours, ContourFillRule Rule, bool Toolpath = false);
@@ -36,11 +36,11 @@ internal sealed class CorelWriteSession
 
     public CorelWriteSession(object application, string? expectedContext = null)
     {
-        CorelDraw2021.EnsureSta();
+        CorelDraw2026.EnsureSta();
         app = application;
         dynamic corel = app;
-        if ((int)corel.VersionMajor != 23 || (int)corel.Documents.Count == 0)
-            throw new InvalidOperationException("An active CorelDRAW 2021 document is required.");
+        if ((int)corel.VersionMajor != 27 || (int)corel.Documents.Count == 0)
+            throw new InvalidOperationException("An active CorelDRAW 2026 document is required.");
         document = (object)corel.ActiveDocument;
         originalPage = (object)((dynamic)document).ActivePage;
         key = ReadKey();
@@ -50,7 +50,7 @@ internal sealed class CorelWriteSession
         if (((dynamic)document).ActivePowerClip is not null)
             throw new InvalidOperationException("Finish editing the active PowerClip before running Nesting Pro.");
         if (expectedContext is not null)
-            CorelDraw2021.VerifyLaunchContext(application, expectedContext);
+            CorelDraw2026.VerifyLaunchContext(application, expectedContext);
         Sources = ReadSelection(native);
         if (expectedContext is not null && !string.Equals(expectedContext, Context, StringComparison.Ordinal))
             throw new InvalidOperationException("The launcher does not match this active window, page and selection.");
@@ -106,7 +106,7 @@ internal sealed class CorelWriteSession
 
     public int Apply(CorelWritePlan plan, bool acceptPartial = false, Action<int>? fault = null)
     {
-        CorelDraw2021.EnsureSta();
+        CorelDraw2026.EnsureSta();
         if (plan.Owner != this || consumed || plan.Partial && !acceptPartial)
             throw new InvalidOperationException("Apply requires a current preview and explicit consent for a partial result.");
         if (plan.Pages.IsEmpty || plan.Pages.All(page => page.Objects.IsEmpty))
@@ -195,7 +195,7 @@ internal sealed class CorelWriteSession
                             shape.Fill.ApplyNoFill();
                         shape.Name = item.Name;
                         uint id = Id((object)shape);
-                        ImmutableArray<Contour> observed = CorelDraw2021.ReadContours((object)shape.Curve, scale, id);
+                        ImmutableArray<Contour> observed = CorelDraw2026.ReadContours((object)shape.Curve, scale, id);
                         if (!NativeCurveWriter.Matches(expected, observed))
                             throw new InvalidOperationException($"CorelDRAW changed vector {vector.SourceId} beyond its coordinate precision.");
                         if ((int)shape.FillMode != expectedFillMode || (string)shape.Layer.Name != layerName)
@@ -390,7 +390,7 @@ internal sealed class CorelWriteSession
                 _ => throw new InvalidOperationException($"Shape {id} uses an unsupported fill rule.")
             };
             object curve = type == 3 ? (object)source.Curve : (object)source.DisplayCurve;
-            return new(id, name, layer, layerIndex, type, rule, style, CorelDraw2021.ReadContours(curve, scale, id), []);
+            return new(id, name, layer, layerIndex, type, rule, style, CorelDraw2026.ReadContours(curve, scale, id), []);
         }
     }
 

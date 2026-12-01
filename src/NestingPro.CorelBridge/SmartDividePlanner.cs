@@ -117,26 +117,26 @@ internal static class SmartDividePlanner
             var outerIds = physical.Parts.Select(part => part.OuterContours[0].Id).ToHashSet();
             foreach (var (path, group) in options.CharacterGroups.Where(pair => pair.Key.Shape == shape.Id))
             {
-                Guid id = CorelDraw2021.ContourId(shape.Id, path.Subpath);
+                Guid id = CorelDraw2026.ContourId(shape.Id, path.Subpath);
                 if (!outerIds.Contains(id))
                 {
                     errors.Add($"Shape {shape.Id}: path {path.Subpath} is not an outer contour.");
                     continue;
                 }
-                association.Add(id, CorelDraw2021.ContourId(shape.Id, group));
+                association.Add(id, CorelDraw2026.ContourId(shape.Id, group));
             }
 
             if (association.Count == 0 && shape.Text is string value &&
                 StringInfo.ParseCombiningCharacters(value).Length == 1)
             {
-                Guid character = CorelDraw2021.ContourId(shape.Id, 0);
+                Guid character = CorelDraw2026.ContourId(shape.Id, 0);
                 foreach (Guid id in outerIds)
                     association.Add(id, character);
             }
             if (association.Count == 0 && !shape.CharactersByPath.IsEmpty)
             {
                 foreach (Guid id in outerIds)
-                    association.Add(id, CorelDraw2021.ContourId(shape.Id, shape.CharactersByPath[PathIndex(shape, id) - 1]));
+                    association.Add(id, CorelDraw2026.ContourId(shape.Id, shape.CharactersByPath[PathIndex(shape, id) - 1]));
             }
 
             CharacterPreservation result = CharacterPreserver.Preserve(shape.Contours, shape.FillRule, association,

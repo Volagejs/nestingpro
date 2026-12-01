@@ -1,5 +1,7 @@
 # Özellik matrisi
 
+2026 köprüsü ve VBA sürüm denetimi v27 için uygulandı. Aşağıdaki geçmiş CorelDRAW test kayıtları 2021 ortamına aittir. v27 yerel kabulü açık.
+
 **Planned** sırada, **In Progress** kısmi, **Implemented** kod mevcut, **Tested** ilgili doğrulama çalıştırıldı, **Blocked** belirtilen dış koşul gerekli.
 
 | Özellik | Master | Durum | Doğrulama kapsamı |

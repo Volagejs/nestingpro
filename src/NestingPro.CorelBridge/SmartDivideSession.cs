@@ -44,11 +44,11 @@ internal sealed class SmartDivideSession
 
     public SmartDivideSession(object application)
     {
-        CorelDraw2021.EnsureSta();
+        CorelDraw2026.EnsureSta();
         app = application;
         dynamic nativeApp = app;
-        if ((int)nativeApp.VersionMajor != 23 || (int)nativeApp.Documents.Count == 0)
-            throw new InvalidOperationException("An active CorelDRAW 2021 document is required.");
+        if ((int)nativeApp.VersionMajor != 27 || (int)nativeApp.Documents.Count == 0)
+            throw new InvalidOperationException("An active CorelDRAW 2026 document is required.");
 
         document = (object)nativeApp.ActiveDocument;
         key = ReadDocumentKey();
@@ -78,7 +78,7 @@ internal sealed class SmartDivideSession
 
     public int Apply(SmartDividePlan plan)
     {
-        CorelDraw2021.EnsureSta();
+        CorelDraw2026.EnsureSta();
         if (!ReferenceEquals(plan.Owner, this))
             throw new InvalidOperationException("Preview belongs to another Smart Divide session.");
         if (!plan.Errors.IsEmpty)
@@ -269,7 +269,7 @@ internal sealed class SmartDivideSession
             copy.ConvertToCurves();
             if ((int)copy.Type != 3)
                 throw new InvalidOperationException($"Artistic text shape {id} converts to multiple styles or shapes.");
-            ImmutableArray<Contour> outlines = CorelDraw2021.ReadContours((object)copy.Curve, scale, id);
+            ImmutableArray<Contour> outlines = CorelDraw2026.ReadContours((object)copy.Curve, scale, id);
             return (outlines, DecodeFillRule((int)copy.FillMode, id),
                 forCharacters is null ? [] : MatchNativeCharacters(app, forCharacters, outlines, id, scale));
         }
@@ -335,7 +335,7 @@ internal sealed class SmartDivideSession
                 if ((int)ink.RGBRed != 32 || character < 1 || character > starts.Length)
                     return [];
 
-                foreach (Contour path in CorelDraw2021.ReadContours((object)shape.Curve, scale, shapeId))
+                foreach (Contour path in CorelDraw2026.ReadContours((object)shape.Curve, scale, shapeId))
                 {
                     int match = -1;
                     for (int i = 0; i < outlines.Length; i++)
@@ -399,7 +399,7 @@ internal sealed class SmartDivideSession
     };
 
     private ImmutableArray<Contour> ReadNativeCurve(object shape, uint id) =>
-        CorelDraw2021.ReadContours((object)((dynamic)shape).Curve, scale, id);
+        CorelDraw2026.ReadContours((object)((dynamic)shape).Curve, scale, id);
 
     private void EnsureUnchanged()
     {

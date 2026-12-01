@@ -20,8 +20,8 @@
                       Name="PresetDirectory" Type="raw" />
     </Property>
     <Property Id="INSTALLCOREL" Value="1" Secure="yes" />
-    <Property Id="CORELDRAW2021" Secure="yes">
-      <RegistrySearch Id="CorelDraw2021Clsid" Root="HKLM" Key="SOFTWARE\Classes\CorelDRAW.Application.23\CLSID"
+    <Property Id="CORELDRAW2026" Secure="yes">
+      <RegistrySearch Id="CorelDraw2026Clsid" Root="HKLM" Key="SOFTWARE\Classes\CorelDRAW.Application.27\CLSID"
                       Bitness="always64" Type="raw" />
     </Property>
     <Property Id="VBAFOUND" Secure="yes">
@@ -31,15 +31,15 @@
     </Property>
     <?if $(var.HasGms) = 1 ?>
     <Property Id="FOREIGNGMS" Secure="yes">
-      <DirectorySearch Id="LocateUserMacro" Path="[AppDataFolder]Corel\CorelDRAW Graphics Suite 2021\Draw\GMS" Depth="0">
-        <FileSearch Id="ExistingMacro" Name="NestingProCorel2021.gms" />
+      <DirectorySearch Id="LocateUserMacro" Path="[AppDataFolder]Corel\CorelDRAW Graphics Suite 2026\Draw\GMS" Depth="0">
+        <FileSearch Id="ExistingMacro" Name="NestingProCorel2026.gms" />
       </DirectorySearch>
     </Property>
     <Property Id="OWNEDGMS" Secure="yes">
-      <RegistrySearch Id="OurMacro" Root="HKCU" Key="Software\NestingPro\Installer" Name="CorelGmsPath" Type="raw" />
+      <RegistrySearch Id="OurMacro" Root="HKCU" Key="Software\NestingPro\Installer" Name="CorelGmsPath2026" Type="raw" />
     </Property>
-    <Launch Condition='Installed OR (WIX_UPGRADE_DETECTED AND OWNEDGMS) OR NOT (INSTALLCOREL = "1" AND CORELDRAW2021 AND VBAFOUND AND FOREIGNGMS)'
-            Message="A CorelDRAW macro named NestingProCorel2021.gms already exists. Keep that file and install with INSTALLCOREL=0, or move it before continuing." />
+    <Launch Condition='Installed OR (WIX_UPGRADE_DETECTED AND OWNEDGMS) OR NOT (INSTALLCOREL = "1" AND CORELDRAW2026 AND VBAFOUND AND FOREIGNGMS)'
+            Message="A CorelDRAW macro named NestingProCorel2026.gms already exists. Keep that file and install with INSTALLCOREL=0, or move it before continuing." />
     <?endif?>
 
     <StandardDirectory Id="LocalAppDataFolder">
@@ -66,14 +66,14 @@
     <?if $(var.HasGms) = 1 ?>
     <StandardDirectory Id="AppDataFolder">
       <Directory Id="CorelParent" Name="Corel">
-        <Directory Id="CorelSuite" Name="CorelDRAW Graphics Suite 2021">
+        <Directory Id="CorelSuite" Name="CorelDRAW Graphics Suite 2026">
           <Directory Id="CorelDrawProfile" Name="Draw">
             <Directory Id="CorelGmsDirectory" Name="GMS">
-              <Component Id="CorelMacro" Guid="3E2157B9-FC5F-41F1-B300-5C9BEBEA0561"
-                         Condition='CORELDRAW2021 AND VBAFOUND AND INSTALLCOREL = "1"'>
-                <File Id="ProductionGms" Source="$(var.Gms)" Name="NestingProCorel2021.gms" />
+              <Component Id="CorelMacro" Guid="F7F6ADE6-9D29-4647-AD00-8CC9A2551DC0"
+                         Condition='CORELDRAW2026 AND VBAFOUND AND INSTALLCOREL = "1"'>
+                <File Id="ProductionGms" Source="$(var.Gms)" Name="NestingProCorel2026.gms" />
                 <RemoveFolder Id="RemoveEmptyGmsDirectory" On="uninstall" />
-                <RegistryValue Root="HKCU" Key="Software\NestingPro\Installer" Name="CorelGmsPath" Value="[#ProductionGms]" KeyPath="yes" />
+                <RegistryValue Root="HKCU" Key="Software\NestingPro\Installer" Name="CorelGmsPath2026" Value="[#ProductionGms]" KeyPath="yes" />
               </Component>
             </Directory>
           </Directory>

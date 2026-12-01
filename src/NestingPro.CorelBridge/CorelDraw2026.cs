@@ -9,9 +9,9 @@ public enum ShapeReadStatus { Read, UnsupportedShape, NoContours }
 public sealed record ShapeSnapshot(uint StaticId, int ShapeType, ShapeReadStatus Status, ImmutableArray<Contour> Contours);
 public sealed record SelectionSnapshot(string Version, SheetSize? PageSize, ImmutableArray<ShapeSnapshot> Shapes);
 
-public static class CorelDraw2021
+public static class CorelDraw2026
 {
-    private const string ProgId = "CorelDRAW.Application.23";
+    private const string ProgId = "CorelDRAW.Application.27";
     private const int Millimetre = 3;
     private const int Unavailable = unchecked((int)0x800401E3);
 
@@ -22,8 +22,8 @@ public static class CorelDraw2021
     {
         EnsureSta();
         dynamic app = application;
-        if ((int)app.VersionMajor != 23 || (int)app.Documents.Count == 0)
-            throw new InvalidOperationException("An active CorelDRAW 2021 document is required.");
+        if ((int)app.VersionMajor != 27 || (int)app.Documents.Count == 0)
+            throw new InvalidOperationException("An active CorelDRAW 2026 document is required.");
         dynamic doc = app.ActiveDocument;
         dynamic selection = doc.SelectionRange;
         var ids = new List<uint>();
@@ -38,14 +38,14 @@ public static class CorelDraw2021
     {
         EnsureSta();
         Type type = Type.GetTypeFromProgID(ProgId)
-            ?? throw new InvalidOperationException("CorelDRAW 2021 COM registration was not found.");
+            ?? throw new InvalidOperationException("CorelDRAW 2026 COM registration was not found.");
 
         Guid clsid = type.GUID;
         int result = GetActiveObject(in clsid, IntPtr.Zero, out object? application);
         if (result == Unavailable && allowActivation)
             return Activator.CreateInstance(type) ?? throw new InvalidOperationException("CorelDRAW COM activation returned no instance.");
         if (result == Unavailable)
-            throw new InvalidOperationException("No CorelDRAW 2021 instance is registered in the running object table.");
+            throw new InvalidOperationException("No CorelDRAW 2026 instance is registered in the running object table.");
         Marshal.ThrowExceptionForHR(result);
         return application ?? throw new InvalidOperationException("CorelDRAW COM did not return an application.");
     }
@@ -55,7 +55,7 @@ public static class CorelDraw2021
         EnsureSta();
         dynamic app = application;
         string version = app.Version;
-        if ((int)app.VersionMajor != 23)
+        if ((int)app.VersionMajor != 27)
             throw new InvalidOperationException($"Unsupported CorelDRAW version: {version}.");
         if ((int)app.Documents.Count == 0)
             return new SelectionSnapshot(version, null, []);

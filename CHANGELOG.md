@@ -1,5 +1,9 @@
 # Değişiklik günlüğü
 
+## 0.15.0 — CorelDRAW 2026 x64
+
+Köprü, VBA komutları ve MSI, v27 COM sunucusunu ve 2026 kullanıcı profilini hedefler. 2026 GMS dosyasının sahiplik kaydı 2021 kurulumundan ayrıldı.
+
 ## Geliştirme sürümü
 
 - CorelDRAW seçiminden başlatılan komutların kaynak kapandıktan sonra yeni bir uygulama başlatması engellendi. Yazma köprüsü seçim bağlamını geometri okumadan önce de doğruluyor.

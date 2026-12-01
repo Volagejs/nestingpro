@@ -11,7 +11,7 @@ internal static class CorelStudioFixture
     {
         string output = Path.GetFullPath(report);
         Directory.CreateDirectory(Path.GetDirectoryName(output)!);
-        dynamic app = CorelDraw2021.Connect(allowActivation: true);
+        dynamic app = CorelDraw2026.Connect(allowActivation: true);
         object? previous = (int)app.Documents.Count > 0 ? (object)app.ActiveDocument : null;
         dynamic document = app.CreateDocument();
         try
@@ -53,7 +53,7 @@ internal static class CorelStudioFixture
             if ((int)document.Pages.Count != originalPages + 1 || (int)group.Type != 7 || (int)group.Shapes.Count != 2)
                 throw new InvalidOperationException("The output page must contain one closed cut vector and one open lead.");
             var paths = Enumerable.Range(1, 2).SelectMany(index =>
-                CorelDraw2021.ReadContours((object)group.Shapes[index].Curve, 1, (uint)index)).ToArray();
+                CorelDraw2026.ReadContours((object)group.Shapes[index].Curve, 1, (uint)index)).ToArray();
             if (paths.Count(path => path.IsClosed) != 2 || paths.Count(path => !path.IsClosed) != 1)
                 throw new InvalidOperationException("CorelDRAW did not retain the closed outer path, hole and open lead.");
             document.Undo(1);

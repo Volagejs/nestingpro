@@ -19,7 +19,7 @@
 
 | Master bölümü | Gereksinim grubu | Kabul ölçütü |
 | --- | --- | --- |
-| 2–6, 43, 48–49 | Windows, COM, VBA/GMS, araç çubuğu ve dağıtım | Corel 2021 x64'te doğru belge ve şekiller, çevrimdışı çalışma, tek Undo, kurulum/kaldırma ve korunan makro güvenliği. |
+| 2–6, 43, 48–49 | Windows, COM, VBA/GMS, araç çubuğu ve dağıtım | Corel 2026 x64'te doğru belge ve şekiller, çevrimdışı çalışma, tek Undo, kurulum/kaldırma ve korunan makro güvenliği. |
 | 7–14, 37–38, 45 | Gerçek kontur nesting, arama, artık levha ve ön izleme | Çakışma, sınır, mesafe ve yön doğrulaması. Açık oyuk ile kapalı delik ayrımı, çoklu levha sayım korunumu ve en iyi doğrulanmış aday. |
 | 15–16, 40 | Rectangle Nesting ve Multiply | Bağımsız giriş noktaları, gerçek container sınırı denetimi ve yalnızca onayla kopya oluşturma. |
 | 17–22, 46 | Smart Divide ve onarım | A/B/O/8 ve iç içe adalar, orijinal segmentler, doğrulanmış karakter eşlemesi, onaylı onarım, belge içi Undo. |

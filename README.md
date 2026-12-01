@@ -1,8 +1,10 @@
 # Nesting Pro
 
-CorelDRAW 2021 x64 için geliştirilen çevrimdışı CAD/CAM eklentisi. Bu sürümde yerleşim ve CAD sonuçları gerçek belge vektörleri olarak yazılabilir. Smart Divide ve VBA/GMS komutları da CorelDRAW içinde kullanılabilir. [GMS ve araç çubuğu kurulumu](INSTALLATION.md)
+Hedef sürüm CorelDRAW Graphics Suite 2026 (v27, Windows x64). Gerçek v27 üzerinde belge, GMS ve araç çubuğu kabulü bekliyor. [CorelDRAW 2026 SDK](https://community.coreldraw.com/sdk/api/draw/27)
 
-Windows x64 MSI, uygulamayı ve çalışma zamanını geçerli kullanıcı için kurar. Tam paket CorelDRAW 2021 ve VBA varsa hazır GMS'yi kurar. [Kurulum](INSTALLATION.md) · [Türkçe kullanım](USER_GUIDE.tr.md) · [English guide](USER_GUIDE.en.md)
+CorelDRAW 2026 x64 için geliştirilen çevrimdışı CAD/CAM eklentisi. Bu sürümde yerleşim ve CAD sonuçları gerçek belge vektörleri olarak yazılabilir. Smart Divide ve VBA/GMS komutları da CorelDRAW içinde kullanılabilir. [GMS ve araç çubuğu kurulumu](INSTALLATION.md)
+
+Windows x64 MSI, uygulamayı ve çalışma zamanını geçerli kullanıcı için kurar. Tam paket CorelDRAW 2026 ve VBA varsa hazır GMS'yi kurar. [Kurulum](INSTALLATION.md) · [Türkçe kullanım](USER_GUIDE.tr.md) · [English guide](USER_GUIDE.en.md)
 
 CAD Tools geometri API'si `CornerDetector.Detect` ve `CornerRelief.Apply` ile kullanılır. Efektif yarıçap `Radius` için mm'ye çevrilmiş ölçüye, `Diameter` ve `ToolDiameter` için ölçünün yarısına radyal boşluk eklenerek hesaplanır. API nominal parçayı, yeni kesim konturlarını, işlenen düğümleri ve atlama nedenlerini döndürür.
 

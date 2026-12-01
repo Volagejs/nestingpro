@@ -4,7 +4,7 @@ Nesting Pro, lazer ve CNC için CorelDRAW eğrilerinden yerleşim ön izlemesi v
 
 ## İlk çizim
 
-1. CorelDRAW 2021'de bir çizim açın. Kapalı dış konturu ve delikleri olan eğrileri seçin.
+1. CorelDRAW 2026'de bir çizim açın. Kapalı dış konturu ve delikleri olan eğrileri seçin.
 2. Nesting Pro makrosundan **Gerçek kontur**, **Dikdörtgen** veya **Çoğalt** aracını açın. CorelDRAW olmadan Başlat menüsündeki **Nesting Pro** örnek çizimi açar.
 3. Levha boyutunu, kenar payını ve parça aralığını girin. Özel levha seçtiyseniz nesne kimliğini **Yerleşim** sekmesinde levha olarak işaretleyin.
 4. **Yeniden hesapla** ile güncel sonucu oluşturun. **Gelişmiş** sekmesinde hazırlığı seçebilir, **Manuel** sekmesinde parçayı sürükleyebilir veya X/Y ve açı girebilirsiniz. **Stok** sekmesi hesaplanan alanları gösterir.

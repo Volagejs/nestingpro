@@ -8,7 +8,7 @@ internal static class SmartDivideFixture
 {
     public static void Run()
     {
-        object application = CorelDraw2021.Connect(allowActivation: true);
+        object application = CorelDraw2026.Connect(allowActivation: true);
         InDocument(application, TestDivide);
         Console.WriteLine("Physical divide, stale preview, rollback, and Undo passed.");
         InDocument(application, TestRepair);
@@ -74,7 +74,7 @@ internal static class SmartDivideFixture
         session = new SmartDivideSession(application);
         plan = session.Preview(Options(SmartDivideOperation.Physical));
         Check(session.Apply(plan) == 2, "Physical apply should create two shapes.");
-        SelectionSnapshot result = CorelDraw2021.ReadSelection(application);
+        SelectionSnapshot result = CorelDraw2026.ReadSelection(application);
         Check(result.Shapes.Length == 2 && result.Shapes.Sum(shape => shape.Contours.Length) == 3 &&
             result.Shapes.All(shape => shape.Contours.All(path => path.Segments.All(segment => segment is CubicBezier))),
             "Native result should contain all three original cubic contours.");
@@ -167,7 +167,7 @@ internal static class SmartDivideFixture
         Check(plan.Errors.IsEmpty && plan.Edits.Length == 1 && plan.Edits[0].Outputs.Length == 2,
             "Native character associations must retain Ö and A as two outputs. " + string.Join(" | ", plan.Errors));
         Check(session.Apply(plan) == 2, "Applying approved character grouping should create two curves.");
-        SelectionSnapshot snapshot = CorelDraw2021.ReadSelection(application);
+        SelectionSnapshot snapshot = CorelDraw2026.ReadSelection(application);
         Check(snapshot.Shapes.Select(shape => shape.Contours.Length).Order().SequenceEqual([2, 4]),
             "Character outputs should retain both holes and the two dots.");
     }

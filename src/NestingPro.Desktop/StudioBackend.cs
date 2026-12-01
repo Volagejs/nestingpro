@@ -25,9 +25,9 @@ internal sealed class StudioBackend : IStudioBackend
     public StudioBackend(StudioTool tool, string? context)
     {
         document = true;
-        object app = CorelDraw2021.Connect(allowActivation: context is null);
+        object app = CorelDraw2026.Connect(allowActivation: context is null);
         if (context is not null)
-            CorelDraw2021.VerifyLaunchContext(app, context);
+            CorelDraw2026.VerifyLaunchContext(app, context);
         if (tool == StudioTool.SmartDivide)
             divide = new SmartDivideSession(app);
         try { write = new CorelWriteSession(app, context); }
@@ -113,7 +113,7 @@ internal sealed class StudioBackend : IStudioBackend
             PartGeometry g = item.Part.Spec.Geometry;
             uint id = (uint)i + 1;
             var curves = g.OuterContours.AddRange(g.InnerContours).Select((path, index) =>
-                new Contour(CorelDraw2021.ContourId(id, index + 1), path.IsClosed, path.Segments)).ToImmutableArray();
+                new Contour(CorelDraw2026.ContourId(id, index + 1), path.IsClosed, path.Segments)).ToImmutableArray();
             return new WriteSource(id, $"#{id}", "Sample", 1, 3, g.FillRule, null, curves, []);
         }).ToImmutableArray();
         return LayoutFrame(PrepareLayout(request, sources, new(1490, 2990), null, token), original, false, token);

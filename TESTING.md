@@ -1,5 +1,13 @@
 # Test ve doğrulama
 
+## CorelDRAW 2026 kabulü
+
+2026 hedefinde ilk olarak kilitli Release derlemesini, xUnit, WPF, tam benchmark ve standalone MSI testini çalıştırın. Windows x64 üzerinde CorelDRAW 2026 ve VBA kurulduğunda köprü ile sırasıyla `--integration-probe`, `--fixture`, `--smart-fixture`, `--write-fixture` ve `--acceptance-fixture <yeni-klasör>` çalıştırın. GMS kabulünü yeni bir `NestingProCorel2026.gms` dosyasıyla uygulayın. Tam MSI için `-RequireCorel` ile kurulum testini, ardından sekiz araç düğmesini ve iki oturum/kapanış adımlarını doğrulayın.
+
+Windows 11 x64 yapı 26300, .NET SDK 10.0.404 ile kilitli restore ve Release derlemesi 0 uyarı ve 0 hatayla geçti. 210 xUnit testi, WPF smoke, tam benchmark ve 0.15.0 standalone MSI kurulumu, çalıştırması, preset koruması ve kaldırması geçti. CorelDRAW 2026 henüz kurulu olmadığı için gerçek belge ve GMS kabulü bekliyor.
+
+### Önceki sürümün test kayıtları
+
 ## Geliştirme ortamı
 
 | Bileşen | Gözlem |
@@ -197,7 +205,7 @@ Kurulu `--show-toolbar` komutu iki kez çalıştırıldı ve CorelDRAW bir adet 
 
 ### İkinci oturum ve kaynak uygulamanın kapanması
 
-CorelDRAW 2021 x64 üzerinde yalnızca boş test oturumları ve geçici çizimler kullanın. İki ayrı CorelDRW işlem kimliğini kaydedin. Her işlemde bir belge açıp farklı boyda birer dikdörtgen seçin. Belge, sayfa ve seçim sırasını aynı tutarak pencere kimliği denetimini sınayın.
+CorelDRAW 2026 x64 üzerinde yalnızca boş test oturumları ve geçici çizimler kullanın. İki ayrı CorelDRW işlem kimliğini kaydedin. Her işlemde bir belge açıp farklı boyda birer dikdörtgen seçin. Belge, sayfa ve seçim sırasını aynı tutarak pencere kimliği denetimini sınayın.
 
 1. Her iki araç çubuğundan ayrı ayrı Rectangle Nesting açın. Ön izleme yalnızca başlatan belgenin ölçüsünü göstermeli. COM diğer oturumu döndürürse köprü bağlam hatası vermeli. Bu durumda iki belgede de sayfa, şekil ve değişiklik durumu korunmalı.
 2. Geçerli ön izlemeyi açık bırakıp diğer oturuma geçin. Uygulandığında yalnızca kaynak belgede çıktı oluşmalı veya işlem güvenle reddedilmeli. Çıktı oluştuysa kaynak belgede tek Undo ile geri alın.

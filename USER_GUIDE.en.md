@@ -2,7 +2,7 @@
 
 Nesting Pro previews laser and CNC layouts from CorelDRAW curves and writes production vectors. Sizes are in millimetres. See the [installation guide](INSTALLATION.md) for CorelDRAW and toolbar setup.
 
-1. Select closed cutting curves in CorelDRAW 2021, including their holes. Open **True Shape**, **Rectangle** or **Multiply** from the corresponding macro. The Start menu shortcut opens a standalone sample workspace.
+1. Select closed cutting curves in CorelDRAW 2026, including their holes. Open **True Shape**, **Rectangle** or **Multiply** from the corresponding macro. The Start menu shortcut opens a standalone sample workspace.
 2. Enter sheet dimensions, edge padding and minimum spacing. For a custom sheet, mark its selected object ID as a container in **Layout**.
 3. Select **Recalculate** to create a current preview. Preparation is available under **Advanced**. Use **Manual** to drag a part or enter its X/Y coordinates and angle. **Stock** displays measured areas.
 4. Review the preview and choose **Apply**. Partial output requires separate approval. The layout is written to new CorelDRAW pages. One Ctrl+Z reverses the approved write.

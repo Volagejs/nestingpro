@@ -1,21 +1,21 @@
 # Windows x64 kurulumu
 
-`NestingPro-0.14.0-win-x64.msi` dosyasını açın. Paket geçerli Windows kullanıcısı için kurulur ve .NET Desktop Runtime'ı içerir. Başlat menüsündeki **Nesting Pro** kısayolu örnek çalışma alanını açar. Kurulu uygulamanın yanında kılavuzlar, SVG örneği, preset, VBA kaynağı ve araç çubuğu ikonları bulunur.
+`NestingPro-0.15.0-win-x64.msi` dosyasını açın. Paket geçerli Windows kullanıcısı için kurulur ve .NET Desktop Runtime'ı içerir. Başlat menüsündeki **Nesting Pro** kısayolu örnek çalışma alanını açar. Kurulu uygulamanın yanında kılavuzlar, SVG örneği, preset, VBA kaynağı ve araç çubuğu ikonları bulunur.
 
-CorelDRAW 2021 kaydı ve x64 VBA çalışma zamanı bulunduğunda tam paket `NestingProCorel2021.gms` dosyasını CorelDRAW'ın kullanıcı GMS klasörüne kurar. CorelDRAW açıksa Scripts panelinden bu dosyayı yükleyin veya açık çizimlerinizi kaydedip CorelDRAW'ı yeniden başlatın. CorelDRAW'un geçerli VBA güvenlik ayarları uygulanır. **Standalone** paketi, uygulamayı ve manuel GMS oluşturma kaynaklarını içerir.
+CorelDRAW 2026 kaydı ve x64 VBA çalışma zamanı bulunduğunda tam paket `NestingProCorel2026.gms` dosyasını CorelDRAW'ın kullanıcı GMS klasörüne kurar. CorelDRAW açıksa Scripts panelinden bu dosyayı yükleyin veya açık çizimlerinizi kaydedip CorelDRAW'ı yeniden başlatın. CorelDRAW'un geçerli VBA güvenlik ayarları uygulanır. **Standalone** paketi, uygulamayı ve manuel GMS oluşturma kaynaklarını içerir.
 
 Komut satırından sessiz kurulum yapılabilir. Tam pakette `INSTALLCOREL=0` kullanımı, yalnızca masaüstü uygulamasının kurulmasını seçer.
 
 ```powershell
-msiexec /i NestingPro-0.14.0-win-x64.msi /qn /norestart
-msiexec /i NestingPro-0.14.0-win-x64.msi INSTALLCOREL=0 /qn /norestart
+msiexec /i NestingPro-0.15.0-win-x64.msi /qn /norestart
+msiexec /i NestingPro-0.15.0-win-x64.msi INSTALLCOREL=0 /qn /norestart
 ```
 
 Güncelleme için daha yeni MSI'yı aynı Windows kullanıcısında çalıştırın. Kaldırmak için **Ayarlar → Uygulamalar → Yüklü uygulamalar → Nesting Pro → Kaldır** yolunu kullanın. İşlem uygulamayı, kurulum kayıtlarını, Başlat menüsü kısayollarını ve varsa paketin GMS dosyasını kaldırır. Presetler ve çalışma alanı ayarları korunur. CorelDRAW'da kendiniz oluşturduğunuz düğmeleri **Tools → Options → Customization → Command Bars** üzerinden kaldırabilirsiniz.
 
 ## Geliştirme derlemesi
 
-Geliştirme sürümünü .NET 10 SDK ile derleyin. Belge köprüsü Windows x64 CorelDRAW 2021 kullanır. Geometri ve Smart Divide kütüphaneleri CorelDRAW'sız çalışır.
+Geliştirme sürümünü .NET 10 SDK ile derleyin. Belge köprüsü Windows x64 CorelDRAW 2026 kullanır. Geometri ve Smart Divide kütüphaneleri CorelDRAW'sız çalışır.
 
 ```powershell
 dotnet restore NestingPro.sln --locked-mode
@@ -23,17 +23,17 @@ dotnet build NestingPro.sln -c Release --no-restore
 dotnet run --project src/NestingPro.CorelBridge -c Release --no-build -- --probe
 ```
 
-`--probe` çalışan ve COM Running Object Table'a kayıtlı CorelDRAW 2021 uygulamasının etkin seçimini okur. Kayıt bulunamazsa COM aktivasyonu için `--probe --activate` kullanılır. Belge yoksa 3, COM hatasında 1 çıkış kodu döner. `--fixture` geçici bir test çizimi oluşturur, kapatır ve önceki etkin belgeyi geri getirir. [Test prosedürü](TESTING.md)
+`--probe` çalışan ve COM Running Object Table'a kayıtlı CorelDRAW 2026 uygulamasının etkin seçimini okur. Kayıt bulunamazsa COM aktivasyonu için `--probe --activate` kullanılır. Belge yoksa 3, COM hatasında 1 çıkış kodu döner. `--fixture` geçici bir test çizimi oluşturur, kapatır ve önceki etkin belgeyi geri getirir. [Test prosedürü](TESTING.md)
 
 ## GMS ve Nesting Pro araç çubuğu
 
-CorelDRAW 2021'in VBA bileşeni ve x64 köprü uygulaması gerekir. Tam MSI kurulduysa kullanıcı GMS klasöründeki `NestingProCorel2021.gms` dosyasını kullanın. Geliştirme için aşağıdaki komut CorelDRAW'da yeni GMS oluşturur, VBA modülünü aktarır ve yeniden yüklenen komutları denetler.
+CorelDRAW 2026'in VBA bileşeni ve x64 köprü uygulaması gerekir. Tam MSI kurulduysa kullanıcı GMS klasöründeki `NestingProCorel2026.gms` dosyasını kullanın. Geliştirme için aşağıdaki komut CorelDRAW'da yeni GMS oluşturur, VBA modülünü aktarır ve yeniden yüklenen komutları denetler.
 
 ```powershell
 .\.dotnet\dotnet.exe run --project src/NestingPro.CorelBridge -c Release --no-build -- --build-gms integration/coreldraw/NestingProCommands.bas artifacts/gms/NestingPro.gms
 ```
 
-VBA düzenleyicisine programlı erişim sağlanamıyorsa **Tools → Scripts → Scripts** penceresinde **Visual Basic for Applications → New → New macro project** seçin. `NestingPro.gms` için yeni bir yol seçin. **Tools → Scripts → Script Editor** penceresinde Nesting Pro projesini seçip **File → Import File** ile `integration/coreldraw/NestingProCommands.bas` dosyasını aktarın. **Debug → Compile** ve **File → Save** komutlarını kullanın. CorelDRAW'un mevcut makro güvenliği ve güvenilen yayıncı politikası geçerlidir. [CorelDRAW 2021 VBA ve GMS kılavuzu](https://product.corel.com/help/CorelDRAW/540111147/CorelDRAW-en/CorelDRAW-Macros.html)
+VBA düzenleyicisine programlı erişim sağlanamıyorsa **Tools → Scripts → Scripts** penceresinde **Visual Basic for Applications → New → New macro project** seçin. `NestingPro.gms` için yeni bir yol seçin. **Tools → Scripts → Script Editor** penceresinde Nesting Pro projesini seçip **File → Import File** ile `integration/coreldraw/NestingProCommands.bas` dosyasını aktarın. **Debug → Compile** ve **File → Save** komutlarını kullanın. CorelDRAW'un mevcut makro güvenliği ve güvenilen yayıncı politikası geçerlidir. [CorelDRAW VBA ve GMS kılavuzu](https://product.corel.com/help/CorelDRAW/540111147/CorelDRAW-en/CorelDRAW-Macros.html)
 
 GMS'yi yükleyip CorelDRAW'da bir belge açın. Tam MSI ile kurulan köprüden sekiz ana komutu etkin çalışma alanında oluşturmak veya yeniden göstermek için şu komutu çalıştırın.
 
@@ -46,7 +46,7 @@ Elle yüklenen bir GMS için `--show-toolbar` komutuna GMS dosyasının tam yolu
 
 1. **Tools → Scripts → Scripts** içinde **Visual Basic for Applications → Load** ile kendi `NestingPro.gms` dosyanızı yükleyin.
 2. **Tools → Options → Customization → Command Bars → New** ile `Nesting Pro` adlı bir araç çubuğu oluşturun.
-3. **Commands → Macros** altında `NestingProCommands` komutlarını yeni çubuğa sürükleyin. **General → Icon → Browse** ile `integration/coreldraw/icons` altındaki ilgili `.ico` dosyasını seçin. [CorelDRAW 2021 araç çubuğu ve simge ekleme](https://product.corel.com/help/CorelDRAW/540111147/CorelDRAW-en/CorelDRAW-Customize-toolbars-and-other-command-bars.html)
+3. **Commands → Macros** altında `NestingProCommands` komutlarını yeni çubuğa sürükleyin. **General → Icon → Browse** ile `integration/coreldraw/icons` altındaki ilgili `.ico` dosyasını seçin. [CorelDRAW araç çubuğu ve simge ekleme](https://product.corel.com/help/CorelDRAW/540111147/CorelDRAW-en/CorelDRAW-Customize-toolbars-and-other-command-bars.html)
 4. MSI, köprü yolunu geçerli kullanıcı için kaydeder. El ile kurulumda `Settings` makrosuna masaüstü uygulamasıyla aynı klasördeki `NestingPro.CorelBridge.exe` yolunu verin.
 5. Geçici bir çizimde kapalı bir eğri seçin. **True Shape Nesting** WPF ön izlemesini açar. **Uygula** ile sonucu yazın ve tek Ctrl+Z ile yeni sayfayı geri alın.
 
@@ -83,13 +83,13 @@ Windows x64 ve .NET 10 Desktop Runtime gerekir. .NET 10 Desktop Runtime'ı içer
 .\.dotnet\dotnet.exe run --project src/NestingPro.Desktop -c Release --no-build -- --corel TrueShape
 ```
 
-İlk komut gerçek geometri kullanan örnek çizim açar. İkinci komuttan önce CorelDRAW 2021’de kaynak nesneleri seçin. `TrueShape` yerine `Rectangle`, `Multiply`, `SmartDivide` veya `CadTools` kullanılabilir. Örnek çizimde belgeye uygulama kapalıdır. Belgede **Uygula** onayı istenir. Canlı ön izlemeden daha uzun bir arama için **Yeniden hesapla** veya `Ctrl+Enter` kullanın. Ön izleme odaktayken ok tuşları görünümü kaydırır, `+` ve `−` zoom yapar ve `Home` çizimi sığdırır. `Esc` pencereyi kapatır.
+İlk komut gerçek geometri kullanan örnek çizim açar. İkinci komuttan önce CorelDRAW 2026’de kaynak nesneleri seçin. `TrueShape` yerine `Rectangle`, `Multiply`, `SmartDivide` veya `CadTools` kullanılabilir. Örnek çizimde belgeye uygulama kapalıdır. Belgede **Uygula** onayı istenir. Canlı ön izlemeden daha uzun bir arama için **Yeniden hesapla** veya `Ctrl+Enter` kullanın. Ön izleme odaktayken ok tuşları görünümü kaydırır, `+` ve `−` zoom yapar ve `Home` çizimi sığdırır. `Esc` pencereyi kapatır.
 
 Preset adını değiştirip **Kaydet** ile düzenlenebilir bir kopya oluşturun. **İçe aktar** ve **Dışa aktar** sürdürmek istediğiniz JSON dosyasını seçmenizi sağlar. Türkçe/İngilizce, tema, pencere boyutu ve son geçerli ayarlar yerel çalışma alanına kaydedilir.
 
 ## Smart Divide
 
-CorelDRAW 2021'de eğrileri seçin ve proje kökünden çalıştırın. Bu makinede yerel SDK için `dotnet` yerine `.\.dotnet\dotnet.exe` kullanabilirsiniz.
+CorelDRAW 2026'de eğrileri seçin ve proje kökünden çalıştırın. Bu makinede yerel SDK için `dotnet` yerine `.\.dotnet\dotnet.exe` kullanabilirsiniz.
 
 ```powershell
 dotnet run --project src/NestingPro.CorelBridge -c Release --no-build -- --smart-divide --activate --svg artifacts/preview.svg

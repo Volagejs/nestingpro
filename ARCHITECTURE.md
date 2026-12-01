@@ -10,7 +10,7 @@
 | Geometry.Nesting | NFP/IFP, MaxRects, Multiply, manuel yerleşim, bütçeli arama ve artık levha stoğu | Core, Geometry.Topology, Geometry.Validation, Clipper2 |
 | Geometry.Validation | Topoloji, levha ve parça kısıtları ile üretim doğrulaması | Geometry içinde ad alanı |
 | SmartDivide | Fiziksel ayırma, verilmiş karakter ilişkileri ve kırık kontur onarım adayları | Geometry |
-| CorelBridge | CorelDRAW 2021 x64 STA okuma ve gerçek vektör yazma, Smart Divide, VBA/GMS, Undo ve rollback | Core, Geometry, SmartDivide, Windows COM |
+| CorelBridge | CorelDRAW 2026 x64 STA okuma ve gerçek vektör yazma, Smart Divide, VBA/GMS, Undo ve rollback | Core, Geometry, SmartDivide, Windows COM |
 | Geometry.CornerDetection, Geometry.CornerRelief | Yerel teğetler, malzeme tarafı ve kapalı kontur köşe işlemleri | Geometry içinde ad alanları |
 | Geometry.Kerf, Geometry.NodeExtension | Takım yarıçapı telafisi, takım merkezi, açık giriş ve çıkış yolları | Geometry içinde ad alanları |
 | Engine, CadTools | Üretim iş akışı ve belge entegrasyonu | Core, Geometry, uygun araç modülleri |
@@ -81,9 +81,9 @@
 ## CorelDRAW belge yazma
 
 - VBA başlatıcısı pencere, belge ve sayfa indeksleriyle birlikte seçimin `StaticID` değerlerini köprüye verir. Oturum kaynak kapalı alt konturlarını, dolgu kuralını, grup altındaki eğrileri, katmanları ve desteklenen görünümü milimetre cinsinden yakalar. Uygulamadan hemen önce belge ve kaynaklar tekrar karşılaştırılır.
-- Yerleşim sonucu onaydan sonra ayrı sayfalara, CAD vektörleri kaynak katmana yazılır. Aynı katmandaki grup bileşenleri yeniden gruplanır. CorelDRAW `CreateSubPath`, `AppendLineSegment`, `AppendCurveSegment2` ve `Layer.CreateCurve` ile gerçek eğrileri oluşturur. Yazılan vektörler CorelDRAW'un 0,0001 mm koordinat çözünürlüğüyle yeniden okunup kontrol edilir. Levha ve aralık denetimi yazılan koordinatlarla tekrar çalışır. [CorelDRAW 2021 Layer.CreateCurve](https://community.coreldraw.com/sdk/api/draw/23/m/layer.createcurve)
+- Yerleşim sonucu onaydan sonra ayrı sayfalara, CAD vektörleri kaynak katmana yazılır. Aynı katmandaki grup bileşenleri yeniden gruplanır. CorelDRAW `CreateSubPath`, `AppendLineSegment`, `AppendCurveSegment2` ve `Layer.CreateCurve` ile gerçek eğrileri oluşturur. Yazılan vektörler CorelDRAW'un 0,0001 mm koordinat çözünürlüğüyle yeniden okunup kontrol edilir. Levha ve aralık denetimi yazılan koordinatlarla tekrar çalışır. [CorelDRAW 2026 Layer.CreateCurve](https://community.coreldraw.com/sdk/api/draw/27/m/layer.createcurve)
 - Belgede tek komut grubu kullanılır. Ara hata oluştuğunda grup kapatılır, bir Undo ile çıktı alınır ve kalan kaynaklar yeniden doğrulanır. Birim, orijin, referans noktası, seçim, sayfa ve geçici uygulama ayarları geri yüklenir.
-- CorelDRAW'un `GMSManager` ve VBA düzenleyicisi kaynak modülü gerçek bir GMS dosyasına yazar. Program kullanıcı çalışma alanı için CorelDRAW'un kendi komut özelleştirmesini kullanacak VBA komutlarını ve özgün ikonları sağlar. [CorelDRAW 2021 GMS kılavuzu](https://product.corel.com/help/CorelDRAW/540111147/CorelDRAW-en/CorelDRAW-Macros.html)
+- CorelDRAW'un `GMSManager` ve VBA düzenleyicisi kaynak modülü gerçek bir GMS dosyasına yazar. Program kullanıcı çalışma alanı için CorelDRAW'un kendi komut özelleştirmesini kullanacak VBA komutlarını ve özgün ikonları sağlar. [CorelDRAW GMS kılavuzu](https://product.corel.com/help/CorelDRAW/540111147/CorelDRAW-en/CorelDRAW-Macros.html)
 
 ## WPF çalışma alanı
 
@@ -97,7 +97,7 @@
 
 `integration/installer/Build-Installer.ps1`, win-x64 paket kilitlerini kullanarak masaüstünü ve CorelDRAW köprüsünü Release olarak yayımlar. Gerekli .NET Desktop çalışma zamanı, uygulama dosyaları, kılavuzlar, lisanslar, örnekler, VBA kaynağı ve ikonlar aynı MSI içindedir. WiX derleyicisinin sürümü `.config/dotnet-tools.json` dosyasında sabitlenmiştir.
 
-`NestingPro.wxs` geçerli Windows kullanıcısı için kurulum yapar. Windows sürümünü, CorelDRAW 2021 COM kaydını ve VBA çalışma zamanını arar. Bir GMS girdisi verilirse MSI, uygun kurulumda CorelDRAW'ın standart kullanıcı GMS klasörüne o dosyayı ekler. Paket, daha önce kendisine ait olmayan aynı adlı GMS'yi korur. VBA komutları kullanıcı kayıt defterindeki uygulama yolunu ve seçili CorelDRAW belge bağlamını kullanarak masaüstü aracını açar.
+`NestingPro.wxs` geçerli Windows kullanıcısı için kurulum yapar. Windows sürümünü, CorelDRAW 2026 COM kaydını ve VBA çalışma zamanını arar. Bir GMS girdisi verilirse MSI, uygun kurulumda CorelDRAW'ın standart kullanıcı GMS klasörüne o dosyayı ekler. Paket, daha önce kendisine ait olmayan aynı adlı GMS'yi korur. VBA komutları kullanıcı kayıt defterindeki uygulama yolunu ve seçili CorelDRAW belge bağlamını kullanarak masaüstü aracını açar.
 
 Yükseltmeler aynı yükseltme kimliğini ve önceki kurulum yollarını kullanır. MSI, kurduğu dosyaları ve kayıtları takip eder. Preset dizinindeki kullanıcı dosyaları ayrı kalır. Dağıtım ve kabul testinin komutları [TESTING.md](TESTING.md) dosyasındadır.
 

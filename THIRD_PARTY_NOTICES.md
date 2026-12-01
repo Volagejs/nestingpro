@@ -7,6 +7,6 @@
 | Microsoft.NET.Test.Sdk 18.12.0 | Test | [MIT](https://github.com/microsoft/vstest/blob/main/LICENSE) |
 | Microsoft .NET | Derleme ve çalışma zamanı | [Dağıtım bildirimleri](https://github.com/dotnet/runtime/blob/main/THIRD-PARTY-NOTICES.TXT) |
 | WiX Toolset 5.0.2 | MSI derleme aracı | [MS-RL](https://www.nuget.org/packages/wix/5.0.2) |
-| CorelDRAW 2021 | İsteğe bağlı, makinede kurulu COM sunucusu | Corel ürün lisansı |
+| CorelDRAW 2026 | İsteğe bağlı, makinede kurulu COM sunucusu | Corel ürün lisansı |
 
 Tam Clipper2 lisans metni NuGet paketinde `License.txt` olarak bulunur. Dağıtım paketinde üçüncü taraf lisans bildirimleri ürünle birlikte yer alır. Referans ekran görüntüleri araştırma girdisidir.

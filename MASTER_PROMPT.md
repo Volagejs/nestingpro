@@ -55,7 +55,7 @@ eCut'ın özel kaynak kodlarını, lisans sistemini, DLL dosyalarını veya mark
 Birincil hedef ortam:
 
 - Windows 10 ve Windows 11, 64 bit
-- CorelDRAW 2021, 64 bit
+- CorelDRAW 2026, 64 bit
 - CorelDRAW VBA
 - CorelDRAW GMS
 - CorelDRAW COM Automation SDK
@@ -189,7 +189,7 @@ CAD Tools alt menüsü:
 
 Her araç diğerlerinden bağımsız olarak çalışabilmelidir.
 
-Araç çubuğu ekleme yöntemini CorelDRAW 2021'in gerçek SDK ve makro sistemine göre uygula. Otomatik araç çubuğu kurulumu desteklenmiyorsa doğrulanmış manuel kurulum yöntemi sun.
+Araç çubuğu ekleme yöntemini CorelDRAW 2026'in gerçek SDK ve makro sistemine göre uygula. Otomatik araç çubuğu kurulumu desteklenmiyorsa doğrulanmış manuel kurulum yöntemi sun.
 
 ## 6. CORELDRAW ENTEGRASYONU VE NESNE DESTEĞİ
 
@@ -1746,7 +1746,7 @@ Doğrulama başarısızsa sonucu üretim için geçerli kabul etme.
 
 ## 43. CORELDRAW SDK VE BELGE İŞLEMLERİ
 
-Gerçek CorelDRAW 2021 SDK belgelerinden kullanılacak API'leri doğrula.
+Gerçek CorelDRAW 2026 SDK belgelerinden kullanılacak API'leri doğrula.
 
 İncelenecek sınıflar ve metotlar:
 
@@ -1769,7 +1769,7 @@ Gerçek CorelDRAW 2021 SDK belgelerinden kullanılacak API'leri doğrula.
 - BeginCommandGroup
 - EndCommandGroup
 
-Bu liste araştırılacak API adaylarıdır. Her metodun gerçekten var olduğunu, imzasını ve CorelDRAW 2021 uyumluluğunu doğrulamadan kullanma.
+Bu liste araştırılacak API adaylarıdır. Her metodun gerçekten var olduğunu, imzasını ve CorelDRAW 2026 uyumluluğunu doğrulamadan kullanma.
 
 Orijinal vektörlerden güvenilir geometri çıkarma yöntemleri geliştir.
 
@@ -1958,7 +1958,7 @@ Daha önce işlenmiş köşelere ikinci kez işlem uygulandığında kontrolsüz
 
 ## 48. CORELDRAW ENTEGRASYON TESTLERİ
 
-Gerçek Windows ve CorelDRAW 2021 ortamında aşağıdaki senaryoları doğrula:
+Gerçek Windows ve CorelDRAW 2026 ortamında aşağıdaki senaryoları doğrula:
 
 - Eklentinin açılması.
 - Araç çubuğunun çalışması.
@@ -2064,14 +2064,14 @@ http://eng.e-cut.ru/index.php?view=function&functionid=15
 Nesting referansı:
 https://macromonster.com/Nesting.htm
 
-CorelDRAW 2021 SDK:
-https://community.coreldraw.com/sdk/api/draw/23/
+CorelDRAW 2026 SDK:
+https://community.coreldraw.com/sdk/api/draw/27/
 
 CorelDRAW Curve API:
-https://community.coreldraw.com/sdk/api/draw/23/c/curve
+https://community.coreldraw.com/sdk/api/draw/27/c/curve
 
 CorelDRAW SubPaths API:
-https://community.coreldraw.com/sdk/api/draw/23/c/subpaths
+https://community.coreldraw.com/sdk/api/draw/27/c/subpaths
 
 Clipper2:
 https://github.com/AngusJohnson/Clipper2

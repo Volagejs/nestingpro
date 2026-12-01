@@ -4,9 +4,9 @@ internal static class MacroProjectFixture
 {
     public static void ProbeIntegration()
     {
-        dynamic app = CorelDraw2021.Connect(allowActivation: true);
-        if ((int)app.VersionMajor != 23 || app.VBE is null || app.GMSManager is null)
-            throw new InvalidOperationException("CorelDRAW 2021 and its VBA component are required.");
+        dynamic app = CorelDraw2026.Connect(allowActivation: true);
+        if ((int)app.VersionMajor != 27 || app.VBE is null || app.GMSManager is null)
+            throw new InvalidOperationException("CorelDRAW 2026 and its VBA component are required.");
         Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new
         {
             Version = (string)app.Version, UserGmsPath = (string)app.GMSManager.UserGMSPath
@@ -18,7 +18,7 @@ internal static class MacroProjectFixture
         string path = Path.GetFullPath(file);
         if (!File.Exists(path))
             throw new FileNotFoundException("The installed GMS file was not found.", path);
-        dynamic app = CorelDraw2021.Connect(allowActivation: true);
+        dynamic app = CorelDraw2026.Connect(allowActivation: true);
         dynamic projects = app.GMSManager.Projects;
         for (int index = 1; index <= (int)projects.Count; index++)
         {
@@ -50,7 +50,7 @@ internal static class MacroProjectFixture
         if (verifyExecution && File.Exists(proof))
             throw new ArgumentException("Choose a new fixture output path without an existing acceptance report.");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        dynamic app = CorelDraw2021.Connect(allowActivation: true);
+        dynamic app = CorelDraw2026.Connect(allowActivation: true);
         dynamic vbe = app.VBE;
         if (vbe is null)
             throw new InvalidOperationException("CorelDRAW VBA is unavailable.");

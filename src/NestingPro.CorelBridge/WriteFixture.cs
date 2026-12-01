@@ -10,7 +10,7 @@ internal static class WriteFixture
 {
     public static void Run()
     {
-        dynamic app = CorelDraw2021.Connect(allowActivation: true);
+        dynamic app = CorelDraw2026.Connect(allowActivation: true);
         object? previous = (int)app.Documents.Count == 0 ? null : (object)app.ActiveDocument;
         dynamic doc = app.CreateDocument();
         try
@@ -78,7 +78,7 @@ internal static class WriteFixture
             {
                 dynamic shape = outputLayer.Shapes[i];
                 Check((int)shape.Type == 3, "Native output must be a curve.");
-                result.Add(CorelDraw2021.ReadContours((object)shape.Curve, 10, (uint)i));
+                result.Add(CorelDraw2026.ReadContours((object)shape.Curve, 10, (uint)i));
             }
             Check(result.Any(paths => paths.Length == 2) &&
                 result.Any(paths => paths.Any(path => path.Segments.All(segment => segment is CubicBezier))),

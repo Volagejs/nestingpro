@@ -12,7 +12,7 @@ internal static class CorelAcceptanceFixture
     {
         string directory = Path.GetFullPath(outputDirectory);
         Directory.CreateDirectory(directory);
-        dynamic app = CorelDraw2021.Connect(allowActivation: true);
+        dynamic app = CorelDraw2026.Connect(allowActivation: true);
         object? previous = (int)app.Documents.Count > 0 ? (object)app.ActiveDocument : null;
         dynamic doc = app.CreateDocument();
         try
@@ -62,7 +62,7 @@ internal static class CorelAcceptanceFixture
         long start = Stopwatch.GetTimestamp();
         // The scale test owns each native shape in one disposable document.
         // The interactive selection and its staleness guards are tested separately.
-        ShapeSnapshot[] observed = shapes.Select(shape => CorelDraw2021.ReadShape(shape, scale)).ToArray();
+        ShapeSnapshot[] observed = shapes.Select(shape => CorelDraw2026.ReadShape(shape, scale)).ToArray();
         double elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
         Check(observed.Select(shape => shape.StaticId).Distinct().Count() == count,
             "Native capture must preserve every object identity.");

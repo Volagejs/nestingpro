@@ -6,7 +6,7 @@ namespace NestingPro.CorelBridge;
 
 internal static class CorelToolbar
 {
-    // CorelDRAW 2021 UICategories.cdrCmdCategoryMacros and cuiBarTop.
+    // CorelDRAW 2026 UICategories.cdrCmdCategoryMacros and cuiBarTop.
     private const string MacroCategory = "2cc24a3e-fe24-4708-9a74-9c75406eebcd";
     private const int DockTop = 1;
     private static readonly (string Command, string Caption)[] Buttons =
@@ -23,7 +23,7 @@ internal static class CorelToolbar
 
     public static void Show(string? gms)
     {
-        dynamic app = CorelDraw2021.Connect(allowActivation: true);
+        dynamic app = CorelDraw2026.Connect(allowActivation: true);
         dynamic bars = app.FrameWork.CommandBars;
         const string title = "Nesting Pro";
         string[] macros = ResolveCommands(app, gms);
@@ -50,7 +50,7 @@ internal static class CorelToolbar
         if (File.Exists(report) || File.Exists(finish))
             throw new ArgumentException("Choose a new output file for the toolbar fixture.");
         Directory.CreateDirectory(Path.GetDirectoryName(report)!);
-        dynamic app = CorelDraw2021.Connect(allowActivation: true);
+        dynamic app = CorelDraw2026.Connect(allowActivation: true);
         string[] macros = ResolveCommands(app, null);
         object? previous = (int)app.Documents.Count > 0 ? (object)app.ActiveDocument : null;
         dynamic drawing = app.CreateDocument();
@@ -101,13 +101,13 @@ internal static class CorelToolbar
 
     private static string[] ResolveCommands(dynamic app, string? file)
     {
-        file ??= Registry.GetValue(@"HKEY_CURRENT_USER\Software\NestingPro\Installer", "CorelGmsPath", null) as string
+        file ??= Registry.GetValue(@"HKEY_CURRENT_USER\Software\NestingPro\Installer", "CorelGmsPath2026", null) as string
             ?? throw new InvalidOperationException("Install the CorelDRAW integration or supply the loaded Nesting Pro GMS path.");
         file = Path.GetFullPath(file);
         if (!File.Exists(file))
             throw new FileNotFoundException("The Nesting Pro GMS file was not found.", file);
-        if ((int)app.VersionMajor != 23 || (int)app.Documents.Count == 0)
-            throw new InvalidOperationException("Open a document in CorelDRAW 2021 before showing the toolbar.");
+        if ((int)app.VersionMajor != 27 || (int)app.Documents.Count == 0)
+            throw new InvalidOperationException("Open a document in CorelDRAW 2026 before showing the toolbar.");
 
         dynamic projects = app.GMSManager.Projects;
         var matches = Buttons.ToDictionary(button => $"NestingProCommands.{button.Command}", _ => (string?)null,
