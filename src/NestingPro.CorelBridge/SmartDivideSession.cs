@@ -41,11 +41,15 @@ internal sealed class SmartDivideSession
     private readonly Dictionary<uint, object> nativeShapes = [];
     private readonly List<uint> roots = [];
     private readonly List<ShapeInput> inputs = [];
+    private readonly IReadOnlySet<uint>? deferTextContours;
 
-    public SmartDivideSession(object application)
+    public SmartDivideSession(object application) : this(application, null) { }
+
+    private SmartDivideSession(object application, IReadOnlySet<uint>? deferTextContours)
     {
         CorelDraw2026.EnsureSta();
         app = application;
+        this.deferTextContours = deferTextContours;
         dynamic nativeApp = app;
         if ((int)nativeApp.VersionMajor != 27 || (int)nativeApp.Documents.Count == 0)
             throw new InvalidOperationException("An active CorelDRAW 2026 document is required.");
@@ -76,7 +80,7 @@ internal sealed class SmartDivideSession
         return plan with { Owner = this };
     }
 
-    public int Apply(SmartDividePlan plan)
+    public int Apply(SmartDividePlan plan, bool immediate = false)
     {
         CorelDraw2026.EnsureSta();
         if (!ReferenceEquals(plan.Owner, this))
@@ -86,14 +90,20 @@ internal sealed class SmartDivideSession
         if (plan.Edits.IsEmpty)
             return 0;
 
-        EnsureUnchanged();
+        EnsureUnchanged(immediate ? plan.Edits.Where(edit => edit.Source.Type == 6)
+            .Select(edit => edit.Source.Id).ToHashSet() : null);
         dynamic nativeDoc = document;
+        dynamic corel = app;
+        bool priorOptimization = corel.Optimization;
         var outputBySource = new Dictionary<uint, List<object>>();
         var removed = new HashSet<uint>();
         bool changed = false;
-        nativeDoc.BeginCommandGroup("Nesting Pro – Smart Divide");
+        bool groupOpen = false;
         try
         {
+            corel.Optimization = true;
+            nativeDoc.BeginCommandGroup("Nesting Pro – Smart Divide");
+            groupOpen = true;
             foreach (ShapeEdit edit in plan.Edits)
             {
                 dynamic source = nativeShapes[edit.Source.Id];
@@ -112,11 +122,16 @@ internal sealed class SmartDivideSession
                         if ((int)converted.Count == 1 && (int)converted[1].Type == 3)
                             template = converted[1];
                     }
-                    if ((int)template.Type != 3 || ParentId((object)template) != edit.Source.ParentId ||
-                        MatchPathOrder(edit.Source.Contours, ReadNativeCurve((object)template, edit.Source.Id), true) is null)
+                    if ((int)template.Type != 3 || ParentId((object)template) != edit.Source.ParentId)
                         throw new InvalidOperationException("CorelDRAW dönüştürülen metni önizlemeyle eşleştiremedi.");
                 }
 
+                int[]? order = MatchPathOrder(edit.Source.Contours, ReadNativeCurve((object)template, edit.Source.Id), convertedText);
+                if (order is null)
+                    throw new InvalidOperationException("CorelDRAW eğrileri önizlemeyle eşleştiremedi.");
+                dynamic paths = template.Curve.SubPaths;
+                var pathIndexes = order.Select((sourceIndex, nativeIndex) => (sourceIndex, nativeIndex))
+                    .ToDictionary(pair => edit.Source.Contours[pair.sourceIndex].Id, pair => pair.nativeIndex + 1);
                 var output = new List<object>();
                 foreach (ImmutableArray<Contour> contours in edit.Outputs)
                 {
@@ -127,12 +142,13 @@ internal sealed class SmartDivideSession
                     if (outputType != 3 || outputParent != edit.Source.ParentId)
                         throw new InvalidOperationException($"CorelDRAW returned shape type {outputType} in group {outputParent}, expected curve in group {edit.Source.ParentId}.");
 
-                    int[]? order = MatchPathOrder(edit.Source.Contours, ReadNativeCurve((object)result, edit.Source.Id), convertedText);
-                    if (order is null)
-                        throw new InvalidOperationException("Native conversion does not match the preview contours.");
-
                     if (edit.ConsumedHoles.IsEmpty)
-                        KeepPaths((object)result, edit.Source, contours, order);
+                    {
+                        dynamic piece = corel.CreateCurve(nativeDoc);
+                        foreach (Contour contour in contours)
+                            piece.AppendCurve(paths[pathIndexes[contour.Id]].GetCopy());
+                        result.Curve.CopyAssign(piece);
+                    }
                     else
                     {
                         foreach (ShapeInput hole in edit.ConsumedHoles)
@@ -162,23 +178,27 @@ internal sealed class SmartDivideSession
             foreach (uint id in removed)
                 ((dynamic)nativeShapes[id]).Delete();
 
-            nativeDoc.ClearSelection();
+            dynamic selection = corel.CreateShapeRange();
             foreach (uint root in roots)
             {
                 if (outputBySource.TryGetValue(root, out List<object>? replacements))
                 {
                     foreach (object shape in replacements)
-                        ((dynamic)shape).AddToSelection();
+                        selection.Add((dynamic)shape);
                 }
                 else if (!removed.Contains(root))
-                    ((dynamic)nativeShapes[root]).AddToSelection();
+                    selection.Add((dynamic)nativeShapes[root]);
             }
+            selection.CreateSelection();
+            nativeDoc.EndCommandGroup();
+            groupOpen = false;
         }
         catch (Exception operationError)
         {
             try
             {
-                nativeDoc.EndCommandGroup();
+                if (groupOpen)
+                    nativeDoc.EndCommandGroup();
                 if (changed)
                     nativeDoc.Undo(1);
             }
@@ -189,8 +209,12 @@ internal sealed class SmartDivideSession
             }
             throw;
         }
-
-        nativeDoc.EndCommandGroup();
+        finally
+        {
+            corel.Optimization = priorOptimization;
+            if (!priorOptimization)
+                corel.Refresh();
+        }
         return outputBySource.Values.Sum(shapes => shapes.Count);
     }
 
@@ -244,7 +268,7 @@ internal sealed class SmartDivideSession
             value = native.Text.Story.Text;
             if ((int)native.Text.Type != 0 && ((bool)native.Text.Overflow || (int)native.Text.FramesInLink > 1))
                 textError = "Metin çerçeveye sığmıyor veya başka bir çerçeveye bağlı.";
-            else
+            else if (deferTextContours?.Contains(id) != true)
             {
                 try
                 {
@@ -416,12 +440,12 @@ internal sealed class SmartDivideSession
     private ImmutableArray<Contour> ReadNativeCurve(object shape, uint id) =>
         CorelDraw2026.ReadContours((object)((dynamic)shape).Curve, scale, id);
 
-    private void EnsureUnchanged()
+    private void EnsureUnchanged(IReadOnlySet<uint>? deferred)
     {
         if (ReadDocumentKey() != key)
             throw new InvalidOperationException("The document, its active page, window or drawing coordinates changed.");
 
-        var current = new SmartDivideSession(app);
+        var current = new SmartDivideSession(app, deferred);
         if (!roots.SequenceEqual(current.roots) || current.inputs.Count != inputs.Count)
             throw new InvalidOperationException("The selection changed after the Smart Divide preview.");
 
@@ -429,6 +453,10 @@ internal sealed class SmartDivideSession
         {
             ShapeInput old = inputs[i];
             ShapeInput fresh = current.inputs[i];
+            // An immediate write checks the source metadata here and verifies the
+            // live conversion before creating output, without a second scratch document.
+            if (deferred?.Contains(old.Id) == true)
+                fresh = fresh with { FillRule = old.FillRule, Contours = old.Contours, CharactersByPath = old.CharactersByPath };
             int[]? order = MatchPathOrder(old.Contours, fresh.Contours, old.Type == 6);
             bool sameCharacters = old.CharactersByPath.Length == fresh.CharactersByPath.Length &&
                 (old.CharactersByPath.IsEmpty || order is not null && order.Select(index => old.CharactersByPath[index])
@@ -447,17 +475,6 @@ internal sealed class SmartDivideSession
             throw new InvalidOperationException("The source document is no longer active.");
         return new DocumentKey((int)native.Index, (int)native.ActivePage.Index, (int)native.ActiveWindow.Handle,
             (int)native.Unit, (int)native.ReferencePoint, (double)native.DrawingOriginX, (double)native.DrawingOriginY);
-    }
-
-    private static void KeepPaths(object shape, ShapeInput input, ImmutableArray<Contour> retained, int[] order)
-    {
-        dynamic paths = ((dynamic)shape).Curve.SubPaths;
-        var keep = retained.Select(contour => contour.Id).ToHashSet();
-        for (int i = input.Contours.Length; i >= 1; i--)
-        {
-            if (!keep.Contains(input.Contours[order[i - 1]].Id))
-                paths[i].Delete();
-        }
     }
 
     internal static SourceRestrictions ReadRestrictions(object shape)

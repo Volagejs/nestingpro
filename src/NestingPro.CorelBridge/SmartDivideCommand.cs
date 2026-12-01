@@ -115,7 +115,7 @@ internal static class SmartDivideCommand
             }
         }
 
-        Console.WriteLine($"Created {session.Apply(plan)} curve(s). Use Ctrl+Z to undo.");
+        Console.WriteLine($"Created {session.Apply(plan, immediate: mode == SmartDivideOperation.Letters)} curve(s). Use Ctrl+Z to undo.");
         return 0;
     }
 

@@ -1,5 +1,9 @@
 # Değişiklik günlüğü
 
+## 0.17.2
+
+Smart Divide her çıktıya gerekli yerel konturları kopyalar, seçimi toplu günceller ve ayrılabilen nesneleri aynı seçimdeki sorunlu nesnelerden bağımsız işler. Yükleyici açık uygulamaları otomatik kapatmaz.
+
 ## 0.17.1
 
 Smart Divide bağımsız eğrileri ayırırken kesişen konturları birlikte korur. Taşma yapmayan, bağlantısız ve tek stile dönüşen paragraf metninde CorelDRAW'ın kontur sırası değişse de karakterler güvenle ayrılır.

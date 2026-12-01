@@ -2,15 +2,15 @@
 
 CorelDRAW 2026 bütünleşmesi kurulduğunda Başlat menüsündeki **Nesting Pro - CorelDRAW Paneli** kısayolu sağa sabitlenebilen aracı açar. CorelDRAW içinden **NestingProCommands.ShowWorkspace** makrosu da aynı paneli açar.
 
-`NestingPro-0.17.1-win-x64.msi` dosyasını açın. Paket geçerli Windows kullanıcısı için kurulur ve .NET Desktop Runtime'ı içerir. Başlat menüsündeki **Nesting Pro** kısayolu örnek çalışma alanını açar. Kurulu uygulamanın yanında kılavuzlar, SVG örneği, preset, VBA kaynağı ve araç çubuğu ikonları bulunur.
+`NestingPro-0.17.2-win-x64.msi` dosyasını açın. Paket geçerli Windows kullanıcısı için kurulur ve .NET Desktop Runtime'ı içerir. Başlat menüsündeki **Nesting Pro** kısayolu örnek çalışma alanını açar. Kurulu uygulamanın yanında kılavuzlar, SVG örneği, preset, VBA kaynağı ve araç çubuğu ikonları bulunur.
 
 CorelDRAW 2026 kaydı ve x64 VBA çalışma zamanı bulunduğunda tam paket `NestingProCorel2026.gms` dosyasını CorelDRAW'ın kullanıcı GMS klasörüne kurar. CorelDRAW açıksa Scripts panelinden bu dosyayı yükleyin veya açık çizimlerinizi kaydedip CorelDRAW'ı yeniden başlatın. CorelDRAW'un geçerli VBA güvenlik ayarları uygulanır. **Standalone** paketi, uygulamayı ve manuel GMS oluşturma kaynaklarını içerir.
 
 Komut satırından sessiz kurulum yapılabilir. Tam pakette `INSTALLCOREL=0` kullanımı, yalnızca masaüstü uygulamasının kurulmasını seçer.
 
 ```powershell
-msiexec /i NestingPro-0.17.1-win-x64.msi /qn /norestart
-msiexec /i NestingPro-0.17.1-win-x64.msi INSTALLCOREL=0 /qn /norestart
+msiexec /i NestingPro-0.17.2-win-x64.msi /qn /norestart
+msiexec /i NestingPro-0.17.2-win-x64.msi INSTALLCOREL=0 /qn /norestart
 ```
 
 Güncelleme için daha yeni MSI'yı aynı Windows kullanıcısında çalıştırın. Kaldırmak için **Ayarlar → Uygulamalar → Yüklü uygulamalar → Nesting Pro → Kaldır** yolunu kullanın. İşlem uygulamayı, kurulum kayıtlarını, Başlat menüsü kısayollarını ve varsa paketin GMS dosyasını kaldırır. Presetler ve çalışma alanı ayarları korunur. CorelDRAW'da kendiniz oluşturduğunuz düğmeleri **Tools → Options → Customization → Command Bars** üzerinden kaldırabilirsiniz.

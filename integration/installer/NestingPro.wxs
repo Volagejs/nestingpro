@@ -2,6 +2,7 @@
   <Package Name="Nesting Pro" Manufacturer="Nesting Pro" Version="$(var.Version)" Scope="perUser"
            UpgradeCode="6E7ABCE5-9288-4CF4-96FC-CE6AA6348F27">
     <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of Nesting Pro is already installed." />
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <Property Id="WINDOWSMAJOR">

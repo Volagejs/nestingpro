@@ -34,6 +34,7 @@ internal static class SmartDividePlanner
             foreach (ShapeInput shape in selection)
             {
                 token.ThrowIfCancellationRequested();
+                int initialErrors = errors.Count;
                 if (!Supports(shape))
                     continue;
 
@@ -89,7 +90,8 @@ internal static class SmartDividePlanner
                     foreach (ValidationFinding finding in validation.Findings)
                         errors.Add($"Shape {shape.Id}, path {PathIndex(shape, finding.SubjectId)}: {finding.ContourIssue?.ToString() ?? finding.Code.ToString()}.");
                 }
-                edits.Add(new ShapeEdit(shape, groups.ToImmutableArray(), []));
+                if (errors.Count == initialErrors)
+                    edits.Add(new ShapeEdit(shape, groups.ToImmutableArray(), []));
             }
 
             foreach (var key in options.CharacterGroups.Keys)
@@ -99,6 +101,12 @@ internal static class SmartDividePlanner
             }
         }
 
+        if (options.Operation == SmartDivideOperation.Letters && edits.Count > 0)
+        {
+            // An unrelated uneditable object must not block all eligible objects.
+            warnings.AddRange(errors);
+            errors.Clear();
+        }
         return new SmartDividePlan(edits.ToImmutable(), warnings.ToImmutable(), errors.ToImmutable(),
             selection.ToImmutableArray(), outerCount, holeCount, clock.Elapsed);
 

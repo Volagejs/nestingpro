@@ -1,5 +1,7 @@
 # Test ve doğrulama
 
+0.17.2 canlı hız ölçümü: Aynı 11 karakterli Humnst777 BT yazısı ayrı CorelDRAW 2026 deneme belgelerinde eski sürümle 20,77 saniye ve yeni sürümle 5,68 saniyede ayrıldı. Süre komut başlatma ve CorelDRAW yazımını içerir. Her iki sürüm 11 eğri oluşturdu ve tek Undo ile metni geri getirdi.
+
 0.17.1 CorelDRAW 2026 kabulü: kesişen konturlar içeren eğride 24 özgün kontur korunarak 18 nesne oluşturuldu. Canlı regresyon testinde ÖÇ ve İA içeren iki satırlı paragraf dört karaktere ayrıldı. Ctrl+Z açık metni geri getirdi.
 
 CorelDRAW 2026 panel testi: deneme belgesinde ADA yazısını seçip panelde Smart Divide düğmesine basınca üç eğri seçili kaldı. Kurulu panelde Kontura göre diz üç parçayı tek levhaya yerleştirdi. Tamam yeni CorelDRAW sayfasına üç eğri yazdı ve her birinin iç konturunu korudu.

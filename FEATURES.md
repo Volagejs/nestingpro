@@ -1,5 +1,7 @@
 # Özellik matrisi
 
+Tek tıklamalı Smart Divide, karma seçimde ayrılabilen çizimleri işler ve ayrılması mümkün olmayan seçili nesneleri yerinde korur.
+
 Smart Divide, sorunlu konturların bulunduğu bir eğride birbirinden bağımsız bölgeleri ayırabilir. Bağlantısız ve çerçeveye sığan tek stilli paragraf metinlerini de destekler.
 
 CorelDRAW içinde sabitlenebilen Nesting Pro panelinde Smart Divide, iki dizilim modu, Çoğalt, CAD ve geometri kontrolü bulunur.
