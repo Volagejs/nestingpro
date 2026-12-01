@@ -123,7 +123,7 @@ internal sealed class ConfigurationKernel(double tolerance, int maximumConvexPai
         foreach (Path64 second in b)
         {
             token.ThrowIfCancellationRequested();
-            Path64 sum = ConvexSum(first, second);
+            Path64 sum = ConvexSum(first, second, token);
             totalVertices += sum.Count;
             if (totalVertices > (long)maximumConvexPairs * 12 + 100_000)
                 throw new NestingLimitException("The Minkowski sum exceeded its intermediate vertex budget.");
@@ -144,7 +144,7 @@ internal sealed class ConfigurationKernel(double tolerance, int maximumConvexPai
         }
     }
 
-    private static Path64 ConvexSum(Path64 a, Path64 b)
+    private static Path64 ConvexSum(Path64 a, Path64 b, CancellationToken token)
     {
         var vectors = new List<Point64>(a.Count + b.Count);
         Point64 first = AddEdges(a, 1);
@@ -155,6 +155,7 @@ internal sealed class ConfigurationKernel(double tolerance, int maximumConvexPai
         long x = first.X + second.X, y = first.Y + second.Y;
         for (int i = 0; i < vectors.Count; i++)
         {
+            token.ThrowIfCancellationRequested();
             Point64 vector = vectors[i];
             output.Add(new Point64(x, y));
             x += vector.X;
@@ -172,6 +173,7 @@ internal sealed class ConfigurationKernel(double tolerance, int maximumConvexPai
             Point64 lowest = new(path[0].X * sign, path[0].Y * sign);
             for (int i = 0; i < path.Count; i++)
             {
+                token.ThrowIfCancellationRequested();
                 Point64 start = path[i], end = path[(i + 1) % path.Count];
                 Point64 reflected = new(start.X * sign, start.Y * sign);
                 if (reflected.Y < lowest.Y || (reflected.Y == lowest.Y && reflected.X < lowest.X))

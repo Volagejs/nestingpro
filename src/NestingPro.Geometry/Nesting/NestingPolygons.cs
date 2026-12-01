@@ -15,7 +15,14 @@ internal sealed class Footprint(Paths64 paths, double errorMm)
     public GridBounds Bounds => bounds;
     public double ErrorMm { get; } = errorMm;
 
-    public IReadOnlyList<Path64> Cells(CancellationToken token) => cells ??= NestingPolygons.Partition(Paths, token);
+    public IReadOnlyList<Path64> Cells(CancellationToken token)
+    {
+        IReadOnlyList<Path64>? prepared = Volatile.Read(ref cells);
+        if (prepared is not null)
+            return prepared;
+        prepared = NestingPolygons.Partition(Paths, token);
+        return Interlocked.CompareExchange(ref cells, prepared, null) ?? prepared;
+    }
 
     public Footprint FillHoles(CancellationToken token) => Paths.Any(path => PolygonGrid.SignedTwiceArea(path) < 0)
         ? new Footprint(NestingPolygons.Run(ClipType.Union,
@@ -151,6 +158,7 @@ internal static class NestingPolygons
         double quantization = 0;
         for (int i = 0; i < points.Length; i++)
         {
+            token.ThrowIfCancellationRequested();
             PointMm transformed = rotation.Apply(points[i]);
             Point64 rounded = PolygonGrid.ToGrid(transformed);
             PointMm snapped = PolygonGrid.FromGrid(rounded);

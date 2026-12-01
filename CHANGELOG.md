@@ -2,6 +2,10 @@
 
 ## Geliştirme sürümü
 
+- Tek levhada çoklu başlangıç, turnuva seçimi ve sıralı çaprazlamalı genetik arama, yerel komşu araması ve izinli dönme optimizasyonu eklendi.
+- Tek geçiş, süre, aday adedi ve birleşik bütçe modları eklendi. Dört paralel işçiye kadar değerlendirme, seed ile tekrarlanabilir adet araması ve iptalde en iyi doğrulanmış yerleşim destekleniyor.
+- Döndürülmüş geometri, NFP ve IFP dışlama bölgeleri arama başına sınırlı önbelleklerde saklanıyor.
+
 - Gerçek kontur tabanlı NFP ve IFP hesapları, konkav bölgeler ve delikler için konveks hücre toplamlarıyla eklendi.
 - Tek levhada temel True Shape yerleştirme artık parça içi boşluk, kenar boşluğu, minimum mesafe, izinli dönüş ve takım yolunu birlikte denetliyor.
 - Tam nokta ve çizgi sığmalarında poligon farkının kaybettiği adaylar sınır kesişimleri ve temas hizalarıyla doğrulayıcıya ulaştırılıyor.

@@ -8,6 +8,8 @@ CAD Tools geometri API'si `CornerDetector.Detect` ve `CornerRelief.Apply` ile ku
 
 `NestingPro.Geometry.Nesting.TrueShapeNesting.Place` tek levha ve `CutPartSpec` tabanlı parçalarla çalışır. `TrueShapeOptions` minimum mesafeyi, kenar boşluğunu ve parça içi yerleşimi belirler. Sonuç doğrulanmış `CutPlacement` dönüşümlerini ve yerleşmeyen parça kimliklerini nedenleriyle sunar. `FitPolygons.NoFit` ve `InnerFit` öteleme bölgelerini hesaplar.
 
+`NestingOptimizer.Search` aynı girdilerle farklı sıraları ve izinli dönüşleri dener. `NestingSearchOptions` ile süre, aday adedi veya ikisi, seed, paralel işçi sayısı ve en küçük uzunluk veya alan hedefi seçilebilir. Süre ve adet verilmezse tek geçiş yapılır. Sonuç en iyi doğrulanmış yerleşimi, bitiş nedenini ve arama istatistiklerini taşır.
+
 ## Derleme
 
 .NET 10 SDK ve ilk paket geri yüklemesi için NuGet erişimi gerekir. CorelDRAW yalnızca COM prototipi için gerekir.

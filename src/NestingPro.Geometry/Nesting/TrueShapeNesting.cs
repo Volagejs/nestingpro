@@ -25,9 +25,14 @@ public static class TrueShapeNesting
     public static TrueShapeResult Place(NestingSheet sheet, IEnumerable<NestingPart> parts, TrueShapeOptions? options = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(sheet);
-        ArgumentNullException.ThrowIfNull(parts);
         options ??= new TrueShapeOptions();
+        ValidateOptions(sheet, options);
+        return PlaceCore(sheet, ReadParts(parts, cancellationToken), options, null, null, cancellationToken).Layout;
+    }
+
+    internal static void ValidateOptions(NestingSheet sheet, TrueShapeOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(sheet);
         FitPolygons.ValidateArguments(options.MinimumGapMm, options.ToleranceMm);
         FitPolygons.ValidateArguments(options.EdgePaddingMm, options.ToleranceMm);
         if (options.MaximumConvexPairs is < 1 or > 1_000_000 ||
@@ -37,7 +42,11 @@ public static class TrueShapeNesting
             throw new ArgumentException("A nesting sheet needs a nonempty identifier.", nameof(sheet));
         if (sheet.GrainDegrees is double grain && !double.IsFinite(grain))
             throw new ArgumentOutOfRangeException(nameof(sheet), "Sheet grain angle must be finite.");
+    }
 
+    internal static List<NestingPart> ReadParts(IEnumerable<NestingPart> parts, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(parts);
         cancellationToken.ThrowIfCancellationRequested();
         var requested = new List<NestingPart>();
         var identities = new HashSet<Guid>();
@@ -48,10 +57,14 @@ public static class TrueShapeNesting
                 throw new ArgumentException("Part identifiers must be nonempty and unique within a nesting job.", nameof(parts));
             requested.Add(part);
         }
+        return requested;
+    }
 
+    internal static PlacementRun PlaceCore(NestingSheet sheet, IReadOnlyList<NestingPart> requested, TrueShapeOptions options,
+        IReadOnlyDictionary<Guid, double>? forcedAngles, NestingCache? cache, CancellationToken cancellationToken)
+    {
         var ledger = new Dictionary<Guid, UnnestedPart>();
-        RegionValidation sheetValidation = GeometryValidator.Validate(sheet.Id, sheet.Material, options.ToleranceMm,
-            cancellationToken: cancellationToken);
+        RegionValidation sheetValidation = cache?.SheetValidation ?? ValidateRegion(sheet.Id, sheet.Material);
         if (!sheetValidation.IsValid)
         {
             foreach (NestingPart part in requested)
@@ -64,8 +77,8 @@ public static class TrueShapeNesting
         Footprint? voids;
         try
         {
-            material = NestingPolygons.Prepare(sheet.Material, default, options.ToleranceMm, cancellationToken);
-            voids = kernel.SheetVoids(material);
+            (material, voids) = cache?.Sheet()
+                ?? PrepareSheet(sheet, options, kernel, cancellationToken);
         }
         catch (InvalidOperationException)
         {
@@ -81,8 +94,8 @@ public static class TrueShapeNesting
         {
             cancellationToken.ThrowIfCancellationRequested();
             CutPartSpec spec = part.Spec;
-            RegionValidation valid = GeometryValidator.Validate(spec.Id, spec.Geometry, options.ToleranceMm,
-                cancellationToken: cancellationToken);
+            RegionValidation valid = cache?.Validation(spec.Id, () => ValidateRegion(spec.Id, spec.Geometry))
+                ?? ValidateRegion(spec.Id, spec.Geometry);
             if (!valid.IsValid || !double.IsFinite(spec.ToolRadiusMm) ||
                 spec.ToolRadiusMm < 0 || spec.ToolRadiusMm > PointMm.CoordinateLimit)
             {
@@ -92,6 +105,8 @@ public static class TrueShapeNesting
             }
 
             double[] angles = AllowedAngles(spec, sheet.GrainDegrees);
+            if (forcedAngles is not null && forcedAngles.TryGetValue(spec.Id, out double forced))
+                angles = angles.Contains(forced) ? [forced] : [];
             if (angles.Length == 0)
             {
                 ledger.Add(spec.Id, new(spec.Id, UnplacedReason.Rotation, []));
@@ -106,19 +121,18 @@ public static class TrueShapeNesting
                 try
                 {
                     var rotation = new RigidTransform(default, angle, part.RotationPivot);
-                    Footprint moved = NestingPolygons.Prepare(spec.Geometry, rotation, options.ToleranceMm,
-                        cancellationToken, spec);
+                    RotatedFootprint prepared = cache?.Rotation(part, angle,
+                        () => PrepareRotation(part, rotation, options, cancellationToken))
+                        ?? PrepareRotation(part, rotation, options, cancellationToken);
+                    var (moved, collision, solidMaterial) = prepared;
                     long edge = NestingPolygons.Margin(options.EdgePaddingMm + material.ErrorMm + moved.ErrorMm);
                     if (ConfigurationKernel.Domain(material, moved, edge) is not GridBounds domain)
                         continue;
                     hasDomain = true;
-                    Footprint collision = options.AllowInside ? moved : moved.FillHoles(cancellationToken);
-                    Footprint? solidMaterial = options.AllowInside ? null
-                        : (spec.Toolpaths.IsDefaultOrEmpty ? collision : NestingPolygons.Prepare(spec.Geometry,
-                            rotation, options.ToleranceMm, cancellationToken).FillHoles(cancellationToken));
                     var candidates = new TranslationCandidates(domain, options.MaximumCandidatesPerRotation,
                         options.ToleranceMm, cancellationToken);
-                    Candidate? candidate = Find(spec, rotation, moved, collision, solidMaterial, domain, edge, candidates);
+                    RotationKey key = cache?.Key(part, angle) ?? default;
+                    Candidate? candidate = Find(spec, rotation, key, moved, collision, solidMaterial, domain, edge, candidates);
                     limited |= candidates.Truncated;
                     if (candidate is not null && (best is null || candidate.Score.CompareTo(best.Score) < 0))
                         best = candidate;
@@ -136,7 +150,8 @@ public static class TrueShapeNesting
                 continue;
             }
 
-            accepted.Add(new AcceptedPart(spec, best.Placement, best.Translation, best.Occupied, best.Collision, best.SolidMaterial));
+            accepted.Add(new AcceptedPart(spec, best.Placement, best.Translation, best.Occupied, best.Collision,
+                best.SolidMaterial, best.Key));
         }
 
         var placements = accepted.Select(a => a.Placement).ToImmutableArray();
@@ -150,16 +165,29 @@ public static class TrueShapeNesting
                 ledger.Add(part.Spec.Id, new(part.Spec.Id, UnplacedReason.InvalidGeometry, final.Findings));
             return Finish([], final);
         }
-        return Finish(placements, final);
+        GridBounds? occupied = null;
+        foreach (AcceptedPart part in accepted)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            GridBounds bounds = NestingPolygons.Translate(part.Occupied.Bounds, part.Translation);
+            occupied = occupied?.Union(bounds) ?? bounds;
+        }
+        return Finish(placements, final, occupied, material.Bounds);
 
-        TrueShapeResult Finish(ImmutableArray<CutPlacement> output, RegionValidation validation) =>
-            new(sheet.Id, output, requested.Where(part => ledger.ContainsKey(part.Spec.Id))
-                .Select(part => ledger[part.Spec.Id]).ToImmutableArray(), validation);
+        PlacementRun Finish(ImmutableArray<CutPlacement> output, RegionValidation validation,
+            GridBounds? occupied = null, GridBounds? sheetBounds = null) =>
+            new(new TrueShapeResult(sheet.Id, output, requested.Where(part => ledger.ContainsKey(part.Spec.Id))
+                .Select(part => ledger[part.Spec.Id]).ToImmutableArray(), validation), occupied, sheetBounds);
 
-        Candidate? Find(CutPartSpec spec, RigidTransform rotation, Footprint moved, Footprint collision,
+        RegionValidation ValidateRegion(Guid id, PartGeometry geometry) => GeometryValidator.Validate(id, geometry,
+            options.ToleranceMm, cancellationToken: cancellationToken);
+
+        Candidate? Find(CutPartSpec spec, RigidTransform rotation, RotationKey key, Footprint moved, Footprint collision,
             Footprint? solidMaterial, GridBounds domain, long edge, TranslationCandidates candidates)
         {
-            var forbidden = new List<Paths64> { kernel.InnerExclusions(voids, moved, edge) };
+            Paths64 exclusions = cache?.InnerFit(key, edge, () => kernel.InnerExclusions(voids, moved, edge))
+                ?? kernel.InnerExclusions(voids, moved, edge);
+            var forbidden = new List<Paths64> { exclusions };
             var blockers = new List<(AcceptedPart Part, long Margin)>();
             foreach (AcceptedPart other in accepted)
             {
@@ -171,7 +199,9 @@ public static class TrueShapeNesting
                     bounds.Top - collision.Bounds.Bottom + gap);
                 if (!search.IsNear(domain, 0))
                     continue;
-                forbidden.Add(NestingPolygons.Translate(kernel.NoFit(other.Collision, collision, gap), other.Translation));
+                Paths64 noFit = cache?.NoFit(other.Key, key, gap, () => kernel.NoFit(other.Collision, collision, gap))
+                    ?? kernel.NoFit(other.Collision, collision, gap);
+                forbidden.Add(NestingPolygons.Translate(noFit, other.Translation));
                 blockers.Add((other, gap));
             }
 
@@ -227,7 +257,7 @@ public static class TrueShapeNesting
                         continue;
 
                     // Same bottom-left order in world coordinates across rotations.
-                    return new Candidate(placement, anchor, moved, collision, solidMaterial,
+                    return new Candidate(placement, anchor, moved, collision, solidMaterial, key,
                         (translated.Bottom, translated.Left, rotation.RotationDegrees));
                 }
                 return null;
@@ -254,7 +284,25 @@ public static class TrueShapeNesting
         }
     }
 
-    private static double[] AllowedAngles(CutPartSpec spec, double? sheetGrain)
+    internal static (Footprint Material, Footprint? Voids) PrepareSheet(NestingSheet sheet, TrueShapeOptions options,
+        ConfigurationKernel kernel, CancellationToken token)
+    {
+        Footprint material = NestingPolygons.Prepare(sheet.Material, default, options.ToleranceMm, token);
+        return (material, kernel.SheetVoids(material));
+    }
+
+    internal static RotatedFootprint PrepareRotation(NestingPart part, RigidTransform rotation, TrueShapeOptions options,
+        CancellationToken token)
+    {
+        CutPartSpec spec = part.Spec;
+        Footprint moved = NestingPolygons.Prepare(spec.Geometry, rotation, options.ToleranceMm, token, spec);
+        Footprint collision = options.AllowInside ? moved : moved.FillHoles(token);
+        Footprint? solidMaterial = options.AllowInside ? null : spec.Toolpaths.IsDefaultOrEmpty ? collision
+            : NestingPolygons.Prepare(spec.Geometry, rotation, options.ToleranceMm, token).FillHoles(token);
+        return new(moved, collision, solidMaterial);
+    }
+
+    internal static double[] AllowedAngles(CutPartSpec spec, double? sheetGrain)
     {
         IEnumerable<double> configured = spec.AllowedAngles.IsDefaultOrEmpty ? [0d] : spec.AllowedAngles;
         if (spec.GrainDegrees is double grain)
@@ -289,8 +337,11 @@ public static class TrueShapeNesting
     }
 
     private sealed record Candidate(CutPlacement Placement, Point64 Translation, Footprint Occupied,
-        Footprint Collision, Footprint? SolidMaterial, (long Y, long X, double Angle) Score);
+        Footprint Collision, Footprint? SolidMaterial, RotationKey Key, (long Y, long X, double Angle) Score);
 
     private sealed record AcceptedPart(CutPartSpec Spec, CutPlacement Placement, Point64 Translation,
-        Footprint Occupied, Footprint Collision, Footprint? SolidMaterial);
+        Footprint Occupied, Footprint Collision, Footprint? SolidMaterial, RotationKey Key);
 }
+
+internal sealed record RotatedFootprint(Footprint Occupied, Footprint Collision, Footprint? SolidMaterial);
+internal readonly record struct PlacementRun(TrueShapeResult Layout, GridBounds? Occupied, GridBounds? Sheet);

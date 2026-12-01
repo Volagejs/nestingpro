@@ -22,7 +22,8 @@
 | GMS, araç çubuğu ve kurulum | 5, 48–49 | Planned | Yerel uygulama doğrulaması bekliyor. |
 | True Shape NFP/IFP ve temel yerleştirme | 7–9, 45 | Tested | Tek levhada gerçek kontur, delikler, konkav girinti, tam sığma, minimum mesafe, kenar boşluğu ve nihai doğrulama. |
 | Açılı yerleştirme ve malzeme yönü | 9, 45 | Tested | Belirtilen açılar, gerçek dönüş merkezi, 90° ve 180° denemeleri, malzeme yönü filtresi. |
-| Nesting optimizasyonu ve gelişmiş arama | 8–9, 45 | Planned | Çoklu başlangıç, genetik ve yerel arama, zaman ve adet sınırları Aşama 7'de. |
+| Nesting optimizasyonu ve gelişmiş arama | 8–9, 45 | Tested | Tek levhada çoklu başlangıç, genetik ve yerel arama, izinli dönüşler, uzunluk ve alan hedefleri, paralel ve seed ile tekrarlanabilir adet araması. |
+| Arama bütçesi ve önbellek | 7–9, 41, 45 | Tested | Süre, adet, ikisinin birlikte kullanımı ve iptalde tamamlanan en iyi aday. Dönmüş geometri, NFP ve IFP önbellekleri. |
 | Düzensiz ve delikli tek levha | 10–14, 45 | Tested | Gerçek eğri sınırları, delikler ve ayrık dolu bölgeler geometri API'sinde. |
 | Çoklu levha, container yönetimi ve artık stok | 10–14 | Planned | Birden fazla levha, adet ve stok onayı Aşama 8'de. |
 | Rectangle Nesting, Multiply ve manuel nesting | 12–16 | Planned | Bağımsız motorlar ve manuel doğrulama bekliyor. |

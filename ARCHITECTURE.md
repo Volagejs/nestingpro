@@ -7,13 +7,13 @@
 | Core | Milimetre koordinatları, orijinal eğriler, üretim parçası, levha ve yerleştirme sözleşmeleri | .NET |
 | Geometry | Bézier parçalama, grid dönüşümü, Boolean, offset | Core, Clipper2 |
 | Geometry.Topology | Sınır temas taraması, doğrudan ebeveyn ve dolgu analizi | Geometry içinde ad alanı |
-| Geometry.Nesting | NFP/IFP ve tek levhada başlangıç yerleştirme motoru | Core, Geometry.Topology, Geometry.Validation, Clipper2 |
+| Geometry.Nesting | NFP/IFP, tek levhada yerleştirme, bütçeli arama ve geometri önbelleği | Core, Geometry.Topology, Geometry.Validation, Clipper2 |
 | Geometry.Validation | Topoloji, levha ve parça kısıtları ile üretim doğrulaması | Geometry içinde ad alanı |
 | SmartDivide | Fiziksel ayırma, verilmiş karakter ilişkileri ve kırık kontur onarım adayları | Geometry |
 | CorelBridge | CorelDRAW 2021 x64 için STA okuma, Smart Divide ön izlemesi ve belge işlemi | Core, SmartDivide, Windows COM |
 | Geometry.CornerDetection, Geometry.CornerRelief | Yerel teğetler, malzeme tarafı ve kapalı kontur köşe işlemleri | Geometry içinde ad alanları |
 | Geometry.Kerf, Geometry.NodeExtension | Takım yarıçapı telafisi, takım merkezi, açık giriş ve çıkış yolları | Geometry içinde ad alanları |
-| Engine, Optimization, RectangleNesting, Multiply, CadTools | Üretim ve yerleştirme işlemleri | Core, Geometry, uygun araç modülleri |
+| Engine, RectangleNesting, Multiply, CadTools | Üretim ve yerleştirme işlemleri | Core, Geometry, uygun araç modülleri |
 | Desktop, Presets, Installer, Benchmarks | WPF/MVVM, JSON, paketleme ve ölçüm | İlgili üst düzey modüller |
 
 İlk beş çalışır bileşen derleme kapsamındadır. Yeni bileşenler işlevleri geldikçe solution'a eklenir.
@@ -52,6 +52,15 @@
 - IFP, olası öteleme aralığından levha dışı bölgelerin ve levha deliklerinin NFP'sini çıkarır. Sınırlayıcı dikdörtgen yalnızca öteleme aralığını ve dış sınır boşluğunu belirler. Tam sığmanın nokta veya çizgi olarak kaldığı durumlarda, poligon alanından bağımsız sınır kesişimleri ve temas hizaları da denenir.
 - `AllowInside` parçalar arasındaki delik kullanımını belirler. Kapalı delikler kullanım dışı tutulduğunda her iki parçanın dolu dış silueti kontrol edilir. Dışarıya açılan konkav girintiler kullanılabilir. Levhanın kendi delikleri her durumda malzeme dışıdır.
 - Başlangıç politikası parçaları giriş sırasıyla işler ve izinli açılardaki adayları sol-alt konuma göre karşılaştırır. Açı verilmediğinde 0° kullanılır. Sonuç için `PlacementValidation` levha, mesafe, çakışma ve takım yollarını bağımsız denetler. Sıfır mesafede nokta teması kabul edilebilir. Ortak kesim kenarı varsayılan olarak reddedilir. Aday veya Minkowski bütçesi tükendiğinde `SearchLimit` bildirilebilir.
+
+## Yerleşim optimizasyonu
+
+- `NestingOptimizer.Search` tek levhada önce giriş sırasını ve otomatik açı seçimini dener. Çoklu başlangıç, sınır kutusu alanı ve dolu alan için artan ve azalan sıraların yanı sıra genişlik, yükseklik, çevre, köşe sayısı ve seed ile karıştırılmış sıra kullanır. Birbirinin aynısı olan ölçü sıraları atlanır.
+- Genetik aday parça kimliklerinin permütasyonunu ve her parça için otomatik veya belirli bir izinli açıyı taşır. Turnuva seçimi, sıralı çaprazlama, sırada taşıma ve açı mutasyonu kullanılır. En iyi 12 farklı aday korunur. Yerel arama elit adaydan izinli açıyı değiştirme, komşu parça takası veya yerleşmeyen parçayı öne alma ile komşu çözümler üretir. [Genetik seçim ve operatörler](https://github.com/DEAP/deap/blob/master/deap/algorithms.py)
+- Her aday gerçek kontur motorunda baştan kurulur ve nihai üretim doğrulamasından geçer. Puan önce yerleşen parça sayısını karşılaştırır. Eşitlikte hedefe göre Y ekseninde kullanılan uzunluk veya levhanın alt-solundan yerleşim zarfına uzanan alan küçültülür. Kesim sırası ve çoklu levha hedefleri daha sonraki aşamalara bağlıdır.
+- Adaylar en fazla dört işçiyle değerlendirilebilir. Sabit dört adaylık grupta sonuçlar üretilme sırasıyla işlenir. Yalnız adet sınırı kullanıldığında aynı girdi, seed ve yazılım sürümü işçi sayısından bağımsız olarak aynı yerleşimi döndürür. Zaman sınırı tamamlanabilen aday kümesini çalışma süresine bağlar.
+- Adet sınırına ilk geçiş de dahildir. Süre sınırı girdi hazırlığında başlar ve iptal sinyali geometri döngülerine taşınır. Tek bir Clipper2 çağrısı döndüğünde yeniden kontrol edilir. Süre dolduğunda veya iptal edildiğinde yalnızca bitmiş ve doğrulanmış adaylar sonuç olabilir. Bunlardan hiçbiri hazır değilse sonuç alanı boştur. [Zaman sınırlı iptal kaynağı](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtokensource.-ctor?view=net-10.0)
+- Önbellek tek arama yaşar ve dönmüş geometriyi, NFP'leri ve levhanın IFP dışlama bölgelerini tutar. Kaynak çizgi/Bézier koordinatları, kontur rolleri ve dolgu biçimi, takım yolu ve yarıçapı, dönme merkezi, açı ve etkin boşluk anahtarı belirler. Levha, tolerans ve yerleştirme seçenekleri bu arama boyunca sabittir. Her tablo giriş ve toplam poligon köşesi sınırıyla çalışır. Yeni arama güncel girdiden başlar.
 
 ## Teknik kaynaklar
 

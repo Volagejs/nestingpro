@@ -12,7 +12,7 @@
 ## Bağımsız xUnit testleri
 
 - Release build 0 hata, 0 uyarı. Paket kilitleriyle yerel geri yükleme başarılı.
-- 131 geçti, 0 başarısız, 0 atlandı. Birimler, kenar boşluğu, Bézier hata sınırı, Boolean ve offset, küçük delik, açık yol çakışması, gerçek parça mesafesi, parça ve levha boşlukları, kimlik/adet, dönüş/yön, takım yarıçapı ve değiştirilmiş kontrol noktası doğrulandı.
+- 150 geçti, 0 başarısız, 0 atlandı. Birimler, kenar boşluğu, Bézier hata sınırı, Boolean ve offset, küçük delik, açık yol çakışması, gerçek parça mesafesi, parça ve levha boşlukları, kimlik/adet, dönüş/yön, takım yarıçapı, değiştirilmiş kontrol noktası ve optimizasyon doğrulandı.
 - Smart Divide testleri yedi konturlu ABO, dokuz konturlu 888, iç içe dört seviye, Even-Odd ve Non-Zero, açık konturlar, konkav oyuk, uzamsal indeks, Türkçe karakter ilişkileri, kırık eğri adayları ve 2.000 konturlu bölmeyi kapsıyor.
 - İlk çalıştırmada üç test koleksiyon kimliği karşılaştırması nedeniyle başarısız oldu. Kontrol, ayırıcının koruduğu özgün kontur örneklerinin kimliğine ve beklenen adede taşındı.
 
@@ -38,6 +38,14 @@ T-bone testleri 60°, 90° ve 120° köşelerde merkez, yay, karşı kenar ve y�
 
 Tam sığmada alanı kalmayan öteleme bölgeleri için sınır ve temas adayları yeniden doğrulanır. İlk test turunda noktasal sığmaların devre dışı kalması ve çizgi üzerindeki adayların sıralanması düzeltildi. Her kabul testi, son yerleşim listesini ayrı `PlacementValidation` çağrısıyla yeniden kontrol eder.
 
+### Aşama 7 optimizasyon testleri
+
+19 senaryo tek geçiş, çoklu başlangıç, genetik ve yerel arama, izinli açı seçimi, malzeme yönü ve dönüşü kapalı parçaları kapsar. 6 × 4 mm levhada tek geçişte iki, aramada üç parça yerleşti. Başka bir işte bir parçanın 90° dönüşü toplam kullanılan uzunluğu 5 mm'den 3 mm'ye düşürdü. Uzunluk ve alan hedeflerinin 75° ve 0° seçtiği ayrı örnek doğrulandı.
+
+Adet sınırı ilk geçiş dahil 1, 2, 7 ve 19 adayla sınandı. Denetimli saat, süre ve adet birlikte açıkken her iki sınırın önce dolduğu durumları doğruladı. Gerçek sistem zamanlayıcısı paralel aramada sınandı. Süre girdi okunurken dolduğunda yerleşim yoktur. İlk geçişten sonra iptalde tamamlanan doğrulanmış yerleşim korunur.
+
+Aynı seed ile seri ve paralel arama eşit yerleşim üretti. Geometri, NFP ve IFP önbellek vuruşları ölçüldü. Önbellek açık ve kapalıyken yerleşimler eşleşti. Değişen levha, parça geometrisi, tolerans, boşluk ve takım yolları yeni işte tekrar doğrulandı. Kabul edilen yerleşimler orijinal parça kısıtlarıyla bağımsız olarak yeniden denetlendi.
+
 ## Gerçek CorelDRAW 2021 testi
 
 ```powershell
@@ -56,5 +64,7 @@ CorelDRAW 2021'de düzenlenebilir metindeki boş `DisplayCurve` sonucu geçici b
 Aşama 5 Release derlemesiyle CorelDRAW 23.1.0.389 üzerinde okuma ve Smart Divide regresyon paketleri tekrar geçti. CAD Tools işlemleri için CorelDRAW belge yazma senaryoları entegrasyon aşamasında çalıştırılacak.
 
 Aşama 6 doğrulamasında yerel okuma testi geçti. Smart Divide ilk çalıştırmada `ÖA` çıktısındaki bir kapalı konturun uç noktalarını eşleyemedi. Hata sonraki iki çalıştırmada tekrarlanmadı. Bu paketler mevcut COM iş akışlarını sınar. Aşama 6 yerleştirme motoru bağımsız geometri testlerinde doğrulandı.
+
+Aşama 7 Release derlemesiyle CorelDRAW 23.1.0.389 okuma ve Smart Divide regresyon paketleri geçti. Optimizasyon motoru bağımsız xUnit paketinde sınandı.
 
 GMS, araç çubuğu, WPF, çok oturum, Windows 10, kurulum ve kaldırma için ürün testleri ileriki aşamalarda. [GitHub Actions](https://github.com/Volagejs/nestingpro/actions)
