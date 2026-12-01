@@ -252,6 +252,8 @@ internal sealed class SmartDivideSession
             double originY, double scale)
     {
         dynamic source = shape;
+        dynamic sourceDocument = document;
+        dynamic sourceWindow = sourceDocument.ActiveWindow;
         dynamic scratch = source.CreateDocumentFrom(true);
         try
         {
@@ -275,8 +277,15 @@ internal sealed class SmartDivideSession
         {
             scratch.Dirty = false;
             scratch.Close();
-            if (!(bool)((dynamic)document).Active)
-                ((dynamic)document).Activate();
+            // Closing the scratch window can leave the previous tab selected
+            // before the original window is active again in CorelDRAW 2021.
+            for (int attempt = 0; (!(bool)sourceDocument.Active || !(bool)sourceWindow.Active) && attempt < 4; attempt++)
+            {
+                sourceDocument.Activate();
+                sourceWindow.Activate();
+                if (!(bool)sourceDocument.Active || !(bool)sourceWindow.Active)
+                    Thread.Sleep(10);
+            }
         }
     }
 

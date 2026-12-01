@@ -86,6 +86,8 @@ Entegrasyon commit'i `ba5f12c` için Windows CI kilitli geri yükleme, Release, 
 
 Release paketindeki 210 xUnit testi geçti. Yeni senaryolar 1.024 konkav, çift delikli parçanın çoklu levha yerleşimini bağımsız doğrulayıcıyla kontrol eder. Veri seti özgün kübik Bézier segmentleri de içerir. Smart Divide testinde 10.000 özgün konturun ebeveynleri, koordinatları, kimlikleri ve toplam dolu alanı doğrulanır. Bağımsız adanın kendi kaynak deliğine yerleşmesi Allow Inside ayarına göre sınanır. Diğer regresyonlar tam 2 mm açıklığı kabul ederken bir ızgara adımı eksiğini reddetmeyi, önbellek varken levha kimliği ve malzeme yönünü korumayı ve eski manuel ön izlemenin yeni sonucu geçersiz kılamamasını sınar.
 
+`3cd3055` için Windows CI kilitli geri yükleme, Release, xUnit, benchmark smoke ve WPF smoke adımlarının tamamını geçti. [GitHub Actions](https://github.com/Volagejs/nestingpro/actions/runs/46649124378)
+
 ### Aşama 13 performans ölçümü
 
 AMD Ryzen 5 5600, 12 mantıksal işlemci, Windows yapı 26200, .NET 10.0.15 x64 ve Release derlemesi kullanıldı. Her senaryo önce ısıtıldı ve üç örneğin ortanca duvar saati süresi raporlandı. JSON çıktısı tüm örnekleri, işlemci zamanını, toplam yönetilen bellek tahsisini ve sürecin zirve çalışma kümesini içerir. Sabit süre eşiği uygulanmaz. CI kısa senaryolarda geometri çıktısının doğrulanmasını denetler.
@@ -150,4 +152,19 @@ WPF belge testi MVVM ön izleme, elle taşıma, stok güncelleme ve Uygula akı�
 ```powershell
 dotnet run --project src/NestingPro.CorelBridge -c Release --no-build -- --write-fixture
 dotnet src/NestingPro.Desktop/bin/Release/net10.0-windows/NestingPro.Desktop.dll --corel-smoke artifacts/corel-wpf-smoke.txt
+```
+
+### Aşama 13 yerel CorelDRAW kabulü
+
+CorelDRAW 23.1.0.389'da okuma, Smart Divide, vektör yazımı ve WPF belge iş akışları yeniden sınandı. Yeni kabul testi Türkçe ondalık değerlerle 80,5 × 60,25 mm levha oluşturdu. Ön izleme sırasında Cancel çizimi ve kirli durumunu korudu, Apply özgün 25 × 15 mm vektör boyutunu korudu. Sıfırdan farklı bir dönme merkeziyle yazım ve geri okuma, tek Undo ve kapatılmış kaynak belgenin sonucunun başka belgeye uygulanmasının engellenmesi doğrulandı.
+
+Geçici belgedeki 1.000 gerçek eğri belgeye bağlı COM nesneleri üzerinden 86.114,56 ms'de okundu. Süre, eğrilerin oluşturulmasını ve ölçü denetimini içermez. Benzersiz kimlik, 2 × 3 mm boyut ve dört doğru segment doğrulandı. Uzun etkin seçim denemesinde CorelDRAW pencere bağlamı değiştiğinde okuma güvenle reddedildi. 1.000 öğelik karşılaştırma belgeye bağlı nesnelerle, etkin seçim ise ayrı yerel testle yapıldı.
+
+CorelDRAW, 20 komut içeren geçici GMS'yi yeniden yükledi ve kabul makrosunu çalıştırdı. VBA ile hesaplanan pencere, belge, sayfa ve seçim kimlikleri yönetilen köprüyle eşleşti. Test makrosu ayrı geçici projededir. Sanatsal metin analizinde geçici belge kapatıldıktan sonra özgün CorelDRAW penceresini yeniden etkinleştirme düzeltildi. [CorelDRAW 2021 VBA makro yürütme API'si](https://community.coreldraw.com/sdk/api/draw/23/c/gmsmacro?lang=vb)
+
+Fiziksel araç çubuğu tıklaması, ikinci CorelDRAW oturumu ve uygulamanın tümüyle kapanması bu ortamda açık kabul maddeleridir. Kurulum ve kaldırma Aşama 14 kapsamındadır.
+
+```powershell
+dotnet run --project src/NestingPro.CorelBridge -c Release --no-build -- --acceptance-fixture artifacts/stage13-corel
+dotnet run --project src/NestingPro.CorelBridge -c Release --no-build -- --accept-gms integration/coreldraw/NestingProCommands.bas artifacts/stage13-corel/Stage13Acceptance.gms
 ```

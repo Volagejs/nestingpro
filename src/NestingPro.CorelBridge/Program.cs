@@ -11,17 +11,20 @@ internal static class Program
         bool fixture = args is ["--fixture"];
         bool smartFixture = args is ["--smart-fixture"];
         bool writeFixture = args is ["--write-fixture"];
-        bool macroFixture = args is ["--build-gms", _, _];
+        bool acceptance = args is ["--acceptance-fixture", _];
+        bool macroFixture = args is ["--build-gms" or "--accept-gms", _, _];
         bool smartDivide = args.Length > 0 && args[0] == "--smart-divide";
         bool activate = args is ["--probe", "--activate"];
         bool write = args.Length > 0 && args[0] == "--write";
-        if (!fixture && !smartFixture && !writeFixture && !macroFixture && !smartDivide && !write && !activate && args is not ["--probe"])
+        if (!fixture && !smartFixture && !writeFixture && !acceptance && !macroFixture && !smartDivide && !write && !activate && args is not ["--probe"])
         {
             Console.WriteLine("NestingPro.CorelBridge --probe [--activate] | --fixture | --smart-fixture");
             Console.WriteLine("NestingPro.CorelBridge --smart-divide [--activate] [--quick | --apply] [--svg new-file.svg]");
             Console.WriteLine("  [--characters --group shape:group:path,path | --repair --pair outer:hole] [--tolerance mm]");
             Console.WriteLine("NestingPro.CorelBridge --write-fixture | --write true|rectangle|multiply|validate|cad [options]");
             Console.WriteLine("NestingPro.CorelBridge --build-gms module.bas output.gms");
+            Console.WriteLine("NestingPro.CorelBridge --accept-gms module.bas fixture-output.gms");
+            Console.WriteLine("NestingPro.CorelBridge --acceptance-fixture output-directory");
             return 2;
         }
 
@@ -36,9 +39,14 @@ internal static class Program
                 WriteFixture.Run();
                 return 0;
             }
+            if (acceptance)
+            {
+                CorelAcceptanceFixture.Run(args[1]);
+                return 0;
+            }
             if (macroFixture)
             {
-                MacroProjectFixture.Run(args[1], args[2]);
+                MacroProjectFixture.Run(args[1], args[2], verifyExecution: args[0] == "--accept-gms");
                 return 0;
             }
             if (smartFixture)
@@ -71,7 +79,7 @@ internal static class Program
             or FormatException or OverflowException or System.Reflection.TargetInvocationException)
         {
             Console.Error.WriteLine($"CorelDRAW: {error.Message} (0x{error.HResult:X8})");
-            if (fixture || smartFixture || writeFixture)
+            if (fixture || smartFixture || writeFixture || acceptance)
                 Console.Error.WriteLine(error);
             return 1;
         }

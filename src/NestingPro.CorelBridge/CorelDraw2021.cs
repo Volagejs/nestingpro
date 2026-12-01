@@ -77,16 +77,20 @@ public static class CorelDraw2021
         for (int index = 1; index <= count; index++)
             shapes.Add(ReadShape((object)selection[index], scale));
 
-        // CorelDRAW can return separate COM wrappers for the same page or document.
-        if (!(bool)document.Active || documentIndex != (int)app.ActiveDocument.Index ||
-            windowHandle != (int)document.ActiveWindow.Handle ||
-            pageIndex != (int)document.ActivePage.Index || unit != (int)document.Unit)
-            throw new InvalidOperationException("The active document, page or unit changed during the read.");
+        // Reacquire the active document; the cached Automation wrapper can
+        // report a stale Active flag while its identity is still current.
+        dynamic current = app.ActiveDocument;
+        if (current is null)
+            throw new InvalidOperationException("The active document closed during the read.");
+        if (documentIndex != (int)current.Index || windowHandle != (int)current.ActiveWindow.Handle)
+            throw new InvalidOperationException("The active document or window changed during the read.");
+        if (pageIndex != (int)current.ActivePage.Index || unit != (int)current.Unit)
+            throw new InvalidOperationException("The active page or unit changed during the read.");
 
         return new SelectionSnapshot(version, size, shapes.MoveToImmutable());
     }
 
-    private static ShapeSnapshot ReadShape(object source, double scale)
+    internal static ShapeSnapshot ReadShape(object source, double scale)
     {
         dynamic shape = source;
         uint id = unchecked((uint)(int)shape.StaticID);
