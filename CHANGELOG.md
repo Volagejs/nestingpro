@@ -2,6 +2,9 @@
 
 ## Geliştirme sürümü
 
+- CorelDRAW 2021 köprüsü sekiz ana makroyu yüklü VBA projesinden çözerek yerel **Nesting Pro** araç çubuğunu oluşturuyor. Geometry Validation sonucu kendi penceresinde açık kalıyor.
+- MSI kabul betiği Windows 10 x64 doğrulaması için `-RequireWindows10` seçeneğini ve işletim sistemi kaydını içeriyor.
+
 - Kullanıcı bazlı Windows x64 MSI, çalışma zamanı ve DLL'leri, Başlat menüsü kısayollarını, kılavuzları, SVG örneğini ve preseti kuruyor.
 - Tam MSI, CorelDRAW 2021 ve x64 VBA bulunduğunda gerçek GMS'yi kullanıcı profiline kuruyor. Nesting, Multiply, Smart Divide ve CAD makroları kurulu WPF aracını seçili belge bağlamıyla açıyor.
 - Kurulum ve kaldırma testleri özel kurulum dizini, 0.14.0 → 0.14.1 yükseltmesi, preset koruması, aynı adlı yabancı makronun korunması ve gerçek CorelDRAW yazımını kapsıyor.

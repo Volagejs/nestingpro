@@ -12,13 +12,14 @@ internal static class Program
         bool smartFixture = args is ["--smart-fixture"];
         bool writeFixture = args is ["--write-fixture"];
         bool acceptance = args is ["--acceptance-fixture", _];
+        bool toolbar = args is ["--show-toolbar"] or ["--show-toolbar", _] or ["--toolbar-fixture", _];
         bool macroFixture = args is ["--build-gms" or "--accept-gms", _, _];
         bool integration = args is ["--integration-probe"] or ["--verify-installed-gms", _];
         bool studio = args.Length > 0 && args[0] == "--studio";
         bool smartDivide = args.Length > 0 && args[0] == "--smart-divide";
         bool activate = args is ["--probe", "--activate"];
         bool write = args.Length > 0 && args[0] == "--write";
-        if (!fixture && !smartFixture && !writeFixture && !acceptance && !macroFixture && !integration &&
+        if (!fixture && !smartFixture && !writeFixture && !acceptance && !toolbar && !macroFixture && !integration &&
             !studio && !smartDivide && !write && !activate && args is not ["--probe"])
         {
             Console.WriteLine("NestingPro.CorelBridge --probe [--activate] | --fixture | --smart-fixture");
@@ -28,12 +29,21 @@ internal static class Program
             Console.WriteLine("NestingPro.CorelBridge --build-gms module.bas output.gms");
             Console.WriteLine("NestingPro.CorelBridge --accept-gms module.bas fixture-output.gms");
             Console.WriteLine("NestingPro.CorelBridge --acceptance-fixture output-directory");
+            Console.WriteLine("NestingPro.CorelBridge --show-toolbar [loaded-project.gms] | --toolbar-fixture output-file");
             Console.WriteLine("NestingPro.CorelBridge --integration-probe | --verify-installed-gms file.gms");
             return 2;
         }
 
         try
         {
+            if (toolbar)
+            {
+                if (args[0] == "--toolbar-fixture")
+                    CorelToolbar.RunFixture(args[1]);
+                else
+                    CorelToolbar.Show(args.Length == 2 ? args[1] : null);
+                return 0;
+            }
             if (studio)
             {
                 StudioLaunch.Run(args);
@@ -96,7 +106,7 @@ internal static class Program
             or FormatException or OverflowException or System.Reflection.TargetInvocationException)
         {
             Console.Error.WriteLine($"CorelDRAW: {error.Message} (0x{error.HResult:X8})");
-            if (fixture || smartFixture || writeFixture || acceptance)
+            if (fixture || smartFixture || writeFixture || acceptance || toolbar)
                 Console.Error.WriteLine(error);
             return 1;
         }

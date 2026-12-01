@@ -77,7 +77,7 @@ Public Sub StartEndNodeExtension()
 End Sub
 
 Public Sub GeometryValidation()
-    Launch "--write validate"
+    Launch "--write validate --interactive", vbHide
 End Sub
 
 Public Sub Settings()

@@ -35,6 +35,15 @@ CorelDRAW 2021'in VBA bileşeni ve x64 köprü uygulaması gerekir. Tam MSI kuru
 
 VBA düzenleyicisine programlı erişim sağlanamıyorsa **Tools → Scripts → Scripts** penceresinde **Visual Basic for Applications → New → New macro project** seçin. `NestingPro.gms` için yeni bir yol seçin. **Tools → Scripts → Script Editor** penceresinde Nesting Pro projesini seçip **File → Import File** ile `integration/coreldraw/NestingProCommands.bas` dosyasını aktarın. **Debug → Compile** ve **File → Save** komutlarını kullanın. CorelDRAW'un mevcut makro güvenliği ve güvenilen yayıncı politikası geçerlidir. [CorelDRAW 2021 VBA ve GMS kılavuzu](https://product.corel.com/help/CorelDRAW/540111147/CorelDRAW-en/CorelDRAW-Macros.html)
 
+GMS'yi yükleyip CorelDRAW'da bir belge açın. Tam MSI ile kurulan köprüden sekiz ana komutu etkin çalışma alanında oluşturmak veya yeniden göstermek için şu komutu çalıştırın.
+
+```powershell
+$bridge = (Get-ItemProperty 'HKCU:\Software\NestingPro\Installer').BridgePath
+& $bridge --show-toolbar
+```
+
+Elle yüklenen bir GMS için `--show-toolbar` komutuna GMS dosyasının tam yolunu ekleyin. **Window → Toolbars → Nesting Pro** ile çubuğu yeniden gösterebilirsiniz. Aynı adlı farklı bir araç çubuğu varsa CorelDRAW'daki **Command Bars** bölümünden adını değiştirin. Aşağıdaki adımlar düğmeleri elle eklemek ve özgün ikonları atamak için de kullanılabilir.
+
 1. **Tools → Scripts → Scripts** içinde **Visual Basic for Applications → Load** ile kendi `NestingPro.gms` dosyanızı yükleyin.
 2. **Tools → Options → Customization → Command Bars → New** ile `Nesting Pro` adlı bir araç çubuğu oluşturun.
 3. **Commands → Macros** altında `NestingProCommands` komutlarını yeni çubuğa sürükleyin. **General → Icon → Browse** ile `integration/coreldraw/icons` altındaki ilgili `.ico` dosyasını seçin. [CorelDRAW 2021 araç çubuğu ve simge ekleme](https://product.corel.com/help/CorelDRAW/540111147/CorelDRAW-en/CorelDRAW-Customize-toolbars-and-other-command-bars.html)

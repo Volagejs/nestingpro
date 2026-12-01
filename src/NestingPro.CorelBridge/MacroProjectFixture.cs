@@ -61,6 +61,9 @@ internal static class MacroProjectFixture
         string name = Path.GetFileNameWithoutExtension(path);
         if (name.Length == 0 || !char.IsAsciiLetter(name[0]) || name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
             throw new ArgumentException("Use a VBA project name such as NestingPro.gms.");
+        for (int index = 1; index <= (int)vbProjects.Count; index++)
+            if (string.Equals((string)vbProjects.Item(index).Name, name, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"The VBA project {name} is already loaded. Unload it or choose another output name.");
         dynamic project = manager.Projects.Create(name, false, path);
         if (project is null)
             throw new InvalidOperationException("CorelDRAW could not create the GMS project.");

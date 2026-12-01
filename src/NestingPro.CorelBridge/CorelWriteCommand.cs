@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using NestingPro.Geometry.Nesting;
 
 namespace NestingPro.CorelBridge;
@@ -41,16 +42,25 @@ internal static class CorelWriteCommand
             string Next() => ++i < args.Length ? args[i] : throw new ArgumentException("Missing option value.");
         }
 
+        if (tool == "validate" && interactive)
+        {
+            try
+            {
+                var selection = new CorelWriteSession(CorelDraw2021.Connect(activate), context);
+                Validate(selection, showDialog: true);
+                return 0;
+            }
+            catch (Exception error) when (error is COMException or InvalidOperationException or ArgumentException)
+            {
+                ShowValidationDialog(error.Message, warning: true);
+                return 1;
+            }
+        }
+
         var session = new CorelWriteSession(CorelDraw2021.Connect(activate), context);
         if (tool == "validate")
         {
-            if (session.Sources.IsEmpty)
-                throw new InvalidOperationException("Select at least one closed shape.");
-            foreach (WriteSource source in session.Sources)
-            {
-                var geometry = CorelWriteSession.Geometry(source, 0.001);
-                Console.WriteLine($"Shape {source.Id}: {geometry.OuterContours.Length} outer / {geometry.InnerContours.Length} hole(s).");
-            }
+            Validate(session, showDialog: false);
             return 0;
         }
 
@@ -111,6 +121,28 @@ internal static class CorelWriteCommand
         Console.WriteLine($"Wrote {session.Apply(plan, plan.Partial)} native vectors. Use Ctrl+Z to undo.");
         return 0;
     }
+
+    private static void Validate(CorelWriteSession session, bool showDialog)
+    {
+        if (session.Sources.IsEmpty)
+            throw new InvalidOperationException("Select at least one closed shape.");
+        int outerContours = 0, holes = 0;
+        foreach (WriteSource source in session.Sources)
+        {
+            var geometry = CorelWriteSession.Geometry(source, 0.001);
+            outerContours += geometry.OuterContours.Length;
+            holes += geometry.InnerContours.Length;
+            Console.WriteLine($"Shape {source.Id}: {geometry.OuterContours.Length} outer / {geometry.InnerContours.Length} hole(s).");
+        }
+        if (showDialog)
+            ShowValidationDialog($"Shapes: {session.Sources.Length}\nOuter contours: {outerContours}\nHoles: {holes}", warning: false);
+    }
+
+    private static void ShowValidationDialog(string message, bool warning) =>
+        MessageBoxW(IntPtr.Zero, message, "Nesting Pro — Geometry Validation", 0x00010000u | (warning ? 0x30u : 0x40u));
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int MessageBoxW(IntPtr owner, string text, string caption, uint type);
 
     private static double Number(string value)
     {

@@ -175,7 +175,7 @@ Kilitli geri yükleme, Release derlemesi ve 210 otomatik test geçti. Windows 11
 
 Özel kurulum ve preset yolları belirtilerek 0.14.0 kuruldu. 0.14.1 test MSI'sına aynı yollar yeniden girilmeden yükseltildi. Kaldırma kayıtlı özel yolu kullandı. Windows Installer'ın uyumluluk sürüm bilgisini 6.3 döndürdüğü saptanınca Windows 10 ve sonrası için gerçek çekirdek sürümü kayıt defterinden algılandı.
 
-CorelDRAW 23.1.0.389, paketle kurulan yerel GMS'yi yükledi ve 20 komutu doğruladı. Yüklü VBA kaynağından türetilen geçici kabul makrosu seçim bağlamını ve MSI'nın kaydettiği köprü yolunu doğruladı. Kurulu WPF geçici CorelDRAW belgesine vektör yazdı ve tek Undo sonucu kaldırdı. Aynı isimde mevcut gerçek bir test makrosu varken kurulum reddedildi. Kaldırma paketin GMS dosyasını sildi ve diğer makroları korudu. Fiziksel araç çubuğu tıklaması ve ayrı Windows 10 ortamı açık kabul maddeleridir.
+CorelDRAW 23.1.0.389, paketle kurulan yerel GMS'yi yükledi ve 20 komutu doğruladı. Yüklü VBA kaynağından türetilen geçici kabul makrosu seçim bağlamını ve MSI'nın kaydettiği köprü yolunu doğruladı. Kurulu WPF geçici CorelDRAW belgesine vektör yazdı ve tek Undo sonucu kaldırdı. Aynı isimde mevcut gerçek bir test makrosu varken kurulum reddedildi. Kaldırma paketin GMS dosyasını sildi ve diğer makroları korudu.
 
 ```powershell
 dotnet run --project src/NestingPro.CorelBridge -c Release --no-build -- --build-gms integration/coreldraw/NestingProCommands.bas artifacts/gms-release/NestingProCorel2021.gms
@@ -184,3 +184,13 @@ dotnet run --project src/NestingPro.CorelBridge -c Release --no-build -- --build
 ```
 
 Windows CI, yerel CorelDRAW gerektirmeyen MSI'yı oluşturur, kurar, çalıştırır ve kaldırır. MSI ile SHA-256 dosyası çalışma çıktısı olarak saklanır. [GitHub Actions](https://github.com/Volagejs/nestingpro/actions)
+
+### CorelDRAW araç çubuğu tıklama kabulü
+
+Windows 11 x64 yapı 26200 ve CorelDRAW 23.1.0.389 üzerinde MSI ile kurulan GMS, seçili 70 × 45 mm kapalı eğriyle sınandı. True Shape Nesting, Rectangle Nesting, Multiply, Smart Divide ve CAD Tools düğmeleri kurulu WPF'yi beklenen araç ve aynı CorelDRAW seçim kimliğiyle açtı. Quick Extend Nodes köprüyü `--operation extend` ile başlattı ve onay vermeden kapatıldı. Settings, Windows Installer'ın kaydettiği köprü yolunu gösterdi. Güncel MSI ile Geometry Validation 1 şekil, 1 dış kontur ve 0 delik gösterdi. Geçici çizim ve seçim korundu.
+
+Tam MSI'yı kurun, GMS'yi Scripts penceresinde yükleyin ve CorelDRAW'da bir belge açın. Köprüde `--toolbar-fixture artifacts/toolbar-clicks.json` komutunu kullanın. Sekiz düğmeyi sırasıyla tıklayın ve açılan pencereleri onay vermeden kapatın. Ardından `artifacts/toolbar-clicks.json.finish` dosyasını oluşturun. Köprü, geçici çubuğu ve belgeyi kaldırıp önceki etkin belgeyi geri getirir.
+
+Windows 10 x64 kabulü için `Test-Installer.ps1` komutuna `-RequireWindows10` ekleyin. Betik istemci mimarisini ve gerçek Windows yapı numarasını kontrol eder. Windows 11 yapı 26200 bu modda kurulumdan önce reddedildi. Erişilebilir Windows 10 x64 test makinesi bulunmadı.
+
+Kurulu `--show-toolbar` komutu iki kez çalıştırıldı ve CorelDRAW bir adet sekiz düğmeli Nesting Pro çubuğu bildirdi. Güncel tam MSI ile Windows 11 x64 üzerinde WPF testi, gerçek GMS ve belgeye yazım, tek Undo, preset koruması ve kaldırma tekrar geçti.

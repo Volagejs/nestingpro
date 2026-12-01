@@ -21,8 +21,7 @@
 | Smart Divide Undo ve rollback | 43, 46, 48 | Tested | Kontrollü ara hata, eski ön izlemenin reddi ve tek adımda geri alma. |
 | CorelDRAW belge yazma, tek Undo ve rollback | 43, 48 | Tested | CorelDRAW 2021'de gerçek çizgi ve Bézier, delik, renk, katman, grup kopyası, CAD, özel levha, eski kaynak kontrolü ve kontrollü hata. |
 | VBA ve GMS | 5, 48–49 | Tested | VBA kaynak modülü CorelDRAW 2021'de yeni GMS'ye aktarıldı, dosya yeniden yüklenip makrolar listelendi. |
-| Nesting Pro araç çubuğu | 5, 48–49 | Implemented | Makro eşlemesi, özgün ikonlar ve CorelDRAW'un manuel bağlama adımları hazır. Yerel kalıcı düğme bağlama ve tıklama testi bekliyor. |
-| Windows dağıtım ve kaldırma | 49 | Planned | Installer ve dağıtım kabul testleri ileriki aşamalarda. |
+| Nesting Pro araç çubuğu | 5, 48–49 | Tested | CorelDRAW 2021'de sekiz ana düğme fareyle tıklandı. Beş WPF aracı, Quick Extend Nodes, Geometry Validation ve Settings doğrulandı. Özgün ikonlar elle atanabilir. |
 | True Shape NFP/IFP ve temel yerleştirme | 7–9, 45 | Tested | Tek levhada gerçek kontur, delikler, konkav girinti, tam sığma, minimum mesafe, kenar boşluğu ve nihai doğrulama. |
 | Açılı yerleştirme ve malzeme yönü | 9, 45 | Tested | Belirtilen açılar, gerçek dönüş merkezi, 90° ve 180° denemeleri, malzeme yönü filtresi. |
 | Nesting optimizasyonu ve gelişmiş arama | 8–9, 45 | Tested | Tek levhada çoklu başlangıç, genetik ve yerel arama, izinli dönüşler, uzunluk ve alan hedefleri, paralel ve seed ile tekrarlanabilir adet araması. |
@@ -44,5 +43,5 @@
 | Ortak hazırlık ve nihai yazım | 40–41 | Tested | Onaylı kontur onarımı, fiziksel ayırma, karakter koruma, seçmeli köşe işleme, başlangıç/bitiş uzatması ve kerf üç yerleşim aracına bağlı. Geçersiz parçalar isteğe bağlı atlanır ve kısmi çıktı ayrıca onaylanır. CorelDRAW yazımı gerçek konturları, takım yollarını ve tek Undo'yu doğrular. |
 | WPF stok istatistikleri | 37 | Tested | Toplam ve kullanılabilir alan, delikler düşüldükten sonraki net parça alanı, yerleşim zarfı, kesim uzunluğu, kullanım oranları, kullanılabilir artık ve fire tahmini. Son iki değer doğrulanmış stok artığı hesabı mevcutsa gösterilir. |
 | Büyük çizim benchmark ve regresyonları | 44–47 | Tested | Rectangle ve True Shape 2.000, Smart Divide 10.000, CAD 2.000 girdiye kadar ölçüldü. 1.024 karmaşık parça doğrulaması, 10.000 kontur testi ve benchmark smoke CI kapsamındadır. |
-| CorelDRAW 2021 yerel kabul | 48 | Tested | Geçici belgelerde Türkçe ölçü, dönme merkezi, Apply/Cancel, tek Undo, geri okuma, kapalı ve değişen kaynak, WPF belge akışı ve yeniden yüklenen GMS makrosu sınandı. Fiziksel araç çubuğu, uygulama kapanışı ve ikinci oturum ayrı kabul maddeleridir. |
-| Windows x64 MSI | 49, 53–54 | Tested | Kullanıcı bazlı ve çalışma zamanı dâhil kurulum, Windows Installer ile yükseltme ve kaldırma. Gerçek CorelDRAW 2021 ve VBA algılandığında GMS kurulur. Presetler ve mevcut makrolar korunur. Türkçe ve İngilizce kılavuzlar, SVG ve preset pakettedir. |
+| CorelDRAW 2021 yerel kabul | 48 | Tested | Geçici belgelerde Türkçe ölçü, dönme merkezi, Apply/Cancel, tek Undo, geri okuma, kapalı ve değişen kaynak, WPF belge akışı, GMS ve sekiz ana araç çubuğu düğmesi sınandı. Uygulama kapanışı ve ikinci oturum ayrı kabul maddeleridir. |
+| Windows x64 MSI | 49, 53–54 | Tested | Windows 11 x64'te kullanıcı bazlı kurulum, yükseltme ve kaldırma sınandı. CorelDRAW 2021 ve VBA algılandığında GMS kurulur. Presetler ve mevcut makrolar korunur. Windows 10 x64 kabulü bekliyor. |

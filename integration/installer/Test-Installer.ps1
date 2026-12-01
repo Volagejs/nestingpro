@@ -4,10 +4,18 @@ param(
     [string]$UpgradePackage,
     [string]$OutputDirectory = 'artifacts/installer-smoke',
     [string]$CollisionProbeGms,
-    [switch]$RequireCorel
+    [switch]$RequireCorel,
+    [switch]$RequireWindows10
 )
 
 $ErrorActionPreference = 'Stop'
+$hostVersion = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+$hostBuild = [int]$hostVersion.CurrentBuildNumber
+$architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+if ($RequireWindows10 -and ($architecture -ne 'X64' -or $hostVersion.InstallationType -ne 'Client' -or
+    $hostBuild -lt 10240 -or $hostBuild -ge 22000)) {
+    throw "Windows 10 x64 client is required for this acceptance test. Found $architecture $($hostVersion.InstallationType) build $hostBuild."
+}
 $registration = 'HKCU:\Software\NestingPro\Installer'
 if (Test-Path -LiteralPath $registration) {
     throw 'A Nesting Pro MSI installation already exists for this user. Use a disposable Windows user to run the smoke test.'
@@ -18,6 +26,13 @@ $output = Join-Path ([IO.Path]::GetFullPath($OutputDirectory)) ([Guid]::NewGuid(
 $install = Join-Path $output 'Installed Nesting Pro'
 $presets = Join-Path $output 'Preset data'
 [IO.Directory]::CreateDirectory($output) | Out-Null
+[pscustomobject]@{
+    Architecture = $architecture
+    InstallationType = $hostVersion.InstallationType
+    Build = $hostBuild
+    DisplayVersion = $hostVersion.DisplayVersion
+    RequireWindows10 = [bool]$RequireWindows10
+} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $output 'environment.json') -Encoding utf8
 $msiexec = Join-Path $env:SystemRoot 'System32/msiexec.exe'
 $corelGmsFolder = Join-Path $env:APPDATA 'Corel/CorelDRAW Graphics Suite 2021/Draw/GMS'
 $ourGms = Join-Path $corelGmsFolder 'NestingProCorel2021.gms'
