@@ -11,6 +11,8 @@ jobs:
       - run: dotnet restore NestingPro.sln --locked-mode
       - run: dotnet build NestingPro.sln --configuration Release --no-restore
       - run: dotnet test NestingPro.sln --configuration Release --no-build --no-restore
+      - name: Verified benchmark workload smoke test
+        run: dotnet run --project tests/NestingPro.Benchmarks --configuration Release --no-build -- --quick artifacts/benchmark-smoke.json
       - name: WPF preview and accessibility smoke test
         timeout-minutes: 3
         shell: pwsh

@@ -128,6 +128,24 @@ public sealed class StudioPresentationTests
         Assert.False(coordinator.CanApply);
     }
 
+    [Fact]
+    public async Task AManualEditFromAnotherRevisionCannotReplaceOrApplyOverTheNewPreview()
+    {
+        using var coordinator = new PreviewCoordinator(new Backend((request, _) => Result(request.Preset.Count)));
+        var settings = new StudioRequest(StudioTool.TrueShape, StudioPreset.Default);
+        Assert.True(await coordinator.RefreshAsync(settings, TimeSpan.Zero));
+        var first = coordinator.Frame!;
+        var draft = first with { Placed = 3 };
+        Assert.True(coordinator.Replace(first, draft));
+        Assert.False(coordinator.Replace(first, first));
+        coordinator.Invalidate();
+        Assert.False(coordinator.Replace(draft, draft with { Placed = 30 }));
+        Assert.Throws<InvalidOperationException>(() => coordinator.Apply(false));
+        Assert.True(await coordinator.RefreshAsync(settings with { Preset = settings.Preset with { Count = 2 } }, TimeSpan.Zero));
+        Assert.False(coordinator.Replace(draft, draft with { Placed = 200 }));
+        Assert.Equal(2, coordinator.Apply(false));
+    }
+
     private static PreviewFrame Result(int placed, bool partial = false) =>
         new([], [], [], placed, partial ? 1 : 0, 1, default, true, partial, new object());
 

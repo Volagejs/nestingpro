@@ -81,6 +81,8 @@ public static class MultiSheetNesting
         var remnants = ImmutableArray.CreateBuilder<GeneratedRemnant>();
         var remnantFindings = ImmutableArray.CreateBuilder<ValidationFinding>();
         int? evaluations = null;
+        PartGeometry? cachedMaterial = null;
+        NestingCache? directCache = null;
 
         foreach (MultiSheetPart source in objects)
         {
@@ -253,8 +255,17 @@ public static class MultiSheetNesting
         {
             if (options.Mode == NestingMode.Rectangle)
                 return RectangleNesting.Place(sheet, input, placement, options.Rectangle, token);
-            if (!optimize || options.SearchPerSheet is not NestingSearchOptions search)
+            if (!optimize)
                 return TrueShapeNesting.Place(sheet, input, placement, token);
+            if (options.SearchPerSheet is not NestingSearchOptions search)
+            {
+                if (!ReferenceEquals(cachedMaterial, sheet.Material))
+                {
+                    directCache = new NestingCache(sheet, TrueShapeNesting.ReadParts(parts.Values, token), placement, 1024, token);
+                    cachedMaterial = sheet.Material;
+                }
+                return TrueShapeNesting.PlaceCore(sheet, input, placement, null, directCache, token).Layout;
+            }
             var result = NestingOptimizer.Search(sheet, input, placement, search, token);
             evaluations = (evaluations ?? 0) + result.Evaluations;
             return result.BestLayout;

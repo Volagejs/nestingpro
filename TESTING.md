@@ -82,6 +82,34 @@ WPF smoke testi geçersiz konumun reddini, doğrulanmış ön izlemenin korunmas
 
 Entegrasyon commit'i `ba5f12c` için Windows CI kilitli geri yükleme, Release, xUnit ve WPF smoke adımlarının tamamını geçti. [GitHub Actions](https://github.com/Volagejs/nestingpro/actions/runs/46644339631)
 
+### Aşama 13 entegrasyon ve regresyon
+
+Release paketindeki 210 xUnit testi geçti. Yeni senaryolar 1.024 konkav, çift delikli parçanın çoklu levha yerleşimini bağımsız doğrulayıcıyla kontrol eder. Veri seti özgün kübik Bézier segmentleri de içerir. Smart Divide testinde 10.000 özgün konturun ebeveynleri, koordinatları, kimlikleri ve toplam dolu alanı doğrulanır. Bağımsız adanın kendi kaynak deliğine yerleşmesi Allow Inside ayarına göre sınanır. Diğer regresyonlar tam 2 mm açıklığı kabul ederken bir ızgara adımı eksiğini reddetmeyi, önbellek varken levha kimliği ve malzeme yönünü korumayı ve eski manuel ön izlemenin yeni sonucu geçersiz kılamamasını sınar.
+
+### Aşama 13 performans ölçümü
+
+AMD Ryzen 5 5600, 12 mantıksal işlemci, Windows yapı 26200, .NET 10.0.15 x64 ve Release derlemesi kullanıldı. Her senaryo önce ısıtıldı ve üç örneğin ortanca duvar saati süresi raporlandı. JSON çıktısı tüm örnekleri, işlemci zamanını, toplam yönetilen bellek tahsisini ve sürecin zirve çalışma kümesini içerir. Sabit süre eşiği uygulanmaz. CI kısa senaryolarda geometri çıktısının doğrulanmasını denetler.
+
+| Girdi adedi | Rectangle (ms) | True Shape (ms) | Smart Divide (ms) | CAD pah (ms) |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 3,03 | 14,00 | 0,01 | 1,08 |
+| 50 | 16,15 | 124,93 | — | — |
+| 100 | 29,46 | 239,03 | 0,17 | 13,58 |
+| 250 | 95,34 | 534,37 | — | — |
+| 500 | 132,76 | 1.035,09 | 0,97 | 57,01 |
+| 1.000 | 178,83 | 2.057,20 | 2,19 | 75,77 |
+| 2.000 | 166,91 | 4.098,51 | — | 102,42 |
+| 5.000 | — | — | 26,70 | — |
+| 10.000 | — | — | 63,89 | — |
+
+Rectangle, üç farklı konkav geometriyi, iç delikleri ve kübik eğriyi kullanarak 2.000 parçayı dört levhaya yerleştirdi. True Shape veri seti sabit açılı, tekrarlanan konkav parçaları, 60 × 29 mm levhaları ve dönüş başına 256 aday sınırını kullanır. 2.000 parça 334 levhaya yerleşti. İlk karma eğri denemesi varsayılan aday bütçesiyle 50 parça koşusunu tamamlayamadı ve durduruldu. Tablo tekrarlı kontur profilinin ölçümüdür.
+
+2.000 parçada Rectangle toplam yaklaşık 341 MiB, True Shape yaklaşık 9,93 GiB yönetilen bellek tahsis etti. Tüm ölçüm sürecinin zirve çalışma kümesi yaklaşık 117 MiB oldu. Smart Divide 10.000 konturdan 3.334 parça çıkardı. CAD 2.000 parçada iki iç boşluğu koruyarak 28.000 köşeyi pahladı.
+
+```powershell
+dotnet run --project tests/NestingPro.Benchmarks -c Release --no-build -- artifacts/stage13-benchmark.json
+```
+
 ## Gerçek CorelDRAW 2021 testi
 
 ```powershell

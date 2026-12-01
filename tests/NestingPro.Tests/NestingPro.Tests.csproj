@@ -4,6 +4,7 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Shared/SyntheticDrawings.cs" Link="SyntheticDrawings.cs" />
     <ProjectReference Include="../../src/NestingPro.Presentation/NestingPro.Presentation.csproj" />
     <ProjectReference Include="../../src/NestingPro.SmartDivide/NestingPro.SmartDivide.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />

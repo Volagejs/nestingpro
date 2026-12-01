@@ -198,10 +198,7 @@ public static class PlacementValidation
             PointMm[] polygon = BezierFlattener.Flatten(contour, tolerance, token)
                 .Select(transform.Apply).ToArray();
             foreach (PointMm point in polygon)
-            {
-                PointMm snapped = PolygonGrid.FromGrid(PolygonGrid.ToGrid(point));
-                rounding = Math.Max(rounding, double.Hypot(snapped.X - point.X, snapped.Y - point.Y));
-            }
+                rounding = Math.Max(rounding, PolygonGrid.QuantizationError(point, PolygonGrid.ToGrid(point)));
 
             error = Math.Max(error, rounding + (contour.Segments.Any(segment => segment is CubicBezier) ? tolerance : 0));
             raw.Add(polygon);
@@ -309,12 +306,24 @@ public static class PlacementValidation
         if (a.Bounds.IsNear(b.Bounds, 0) && a.Contact(b) != EdgeContact.None)
             return 0;
 
-        PointMm p = PolygonGrid.FromGrid(a.A);
-        PointMm q = PolygonGrid.FromGrid(a.B);
-        PointMm r = PolygonGrid.FromGrid(b.A);
-        PointMm s = PolygonGrid.FromGrid(b.B);
-        return Math.Min(Math.Min(BezierFlattener.DistanceSquared(p, r, s), BezierFlattener.DistanceSquared(q, r, s)),
-            Math.Min(BezierFlattener.DistanceSquared(r, p, q), BezierFlattener.DistanceSquared(s, p, q)));
+        // Subtract grid points before converting to doubles, so the measured gap
+        // does not change with the absolute position of the two edges.
+        double gridDistance = Math.Min(Math.Min(PointDistance(a.A, b), PointDistance(a.B, b)),
+            Math.Min(PointDistance(b.A, a), PointDistance(b.B, a)));
+        return gridDistance / ((double)PolygonGrid.Scale * PolygonGrid.Scale);
+
+        static double PointDistance(Point64 point, GridEdge edge)
+        {
+            double x = point.X - edge.A.X, y = point.Y - edge.A.Y;
+            double dx = edge.B.X - edge.A.X, dy = edge.B.Y - edge.A.Y;
+            double lengthSquared = dx * dx + dy * dy;
+            if (lengthSquared == 0)
+                return x * x + y * y;
+            double t = Math.Clamp((x * dx + y * dy) / lengthSquared, 0, 1);
+            x -= t * dx;
+            y -= t * dy;
+            return x * x + y * y;
+        }
     }
 
     private static bool NearAngle(double first, double second, double modulus) =>

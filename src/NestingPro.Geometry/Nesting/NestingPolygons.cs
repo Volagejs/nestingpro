@@ -195,8 +195,7 @@ internal static class NestingPolygons
             token.ThrowIfCancellationRequested();
             PointMm transformed = rotation.Apply(points[i]);
             Point64 rounded = PolygonGrid.ToGrid(transformed);
-            PointMm snapped = PolygonGrid.FromGrid(rounded);
-            quantization = Math.Max(quantization, double.Hypot(snapped.X - transformed.X, snapped.Y - transformed.Y));
+            quantization = Math.Max(quantization, PolygonGrid.QuantizationError(transformed, rounded));
             if (path.Count == 0 || rounded != path[^1])
                 path.Add(rounded);
         }

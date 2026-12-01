@@ -43,4 +43,5 @@
 | WPF, preset, canlı ön izleme, TR/EN | 9–10, 22, 35–39 | Tested | Çözümün beş aracı, vektör, cetvel, zoom/pan, JSON ve son ayarlar. Yerel WPF örnek testinde tema, dil, erişilebilir adlar ve DPI render doğrulandı. |
 | Ortak hazırlık ve nihai yazım | 40–41 | Tested | Onaylı kontur onarımı, fiziksel ayırma, karakter koruma, seçmeli köşe işleme, başlangıç/bitiş uzatması ve kerf üç yerleşim aracına bağlı. Geçersiz parçalar isteğe bağlı atlanır ve kısmi çıktı ayrıca onaylanır. CorelDRAW yazımı gerçek konturları, takım yollarını ve tek Undo'yu doğrular. |
 | WPF stok istatistikleri | 37 | Tested | Toplam ve kullanılabilir alan, delikler düşüldükten sonraki net parça alanı, yerleşim zarfı, kesim uzunluğu, kullanım oranları, kullanılabilir artık ve fire tahmini. Son iki değer doğrulanmış stok artığı hesabı mevcutsa gösterilir. |
-| Benchmark ve dağıtım | 44, 49, 53–54 | Planned | Ölçüm, üretim kabulü ve installer bekliyor. |
+| Büyük çizim benchmark ve regresyonları | 44–47 | Tested | Rectangle ve True Shape 2.000, Smart Divide 10.000, CAD 2.000 girdiye kadar ölçüldü. 1.024 karmaşık parça doğrulaması, 10.000 kontur testi ve benchmark smoke CI kapsamındadır. |
+| Dağıtım | 49, 53–54 | Planned | Windows x64 kurulum ve kaldırma paketi Aşama 14 kapsamındadır. |

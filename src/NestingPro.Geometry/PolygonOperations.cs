@@ -14,6 +14,15 @@ internal static class PolygonGrid
     internal static Point64 ToGrid(PointMm point) => new(point.X * Scale, point.Y * Scale);
     internal static PointMm FromGrid(Point64 point) => new(point.X / Scale, point.Y / Scale);
 
+    internal static double QuantizationError(PointMm point, Point64 grid)
+    {
+        PointMm snapped = FromGrid(grid);
+        double distance = double.Hypot(snapped.X - point.X, snapped.Y - point.Y);
+        double extent = Math.Max(1, Math.Max(Math.Abs(point.X), Math.Abs(point.Y)));
+        double roundoff = 4 * (Math.BitIncrement(extent) - extent);
+        return distance > roundoff ? distance : 0;
+    }
+
     internal static Path64 ToPath(IReadOnlyList<PointMm> points)
     {
         int count = points.Count;

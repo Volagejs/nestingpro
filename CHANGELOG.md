@@ -2,6 +2,9 @@
 
 ## Geliştirme sürümü
 
+- Aşama 13 benchmark çalıştırıcısı duvar saati, işlemci zamanı, toplam bellek tahsisi ve geometrik sonuçları raporluyor. Büyük veri ve eski ön izleme regresyonları CI kapsamına alındı.
+- Izgara hizalı vektörlerde kayan nokta yuvarlamasının tam aralıkları reddetmesine neden olan doğrulama hatası giderildi. True Shape aynı stok geometrisinde hesaplama önbelleğini ve dolu levhadaki eşdeğer aday sonuçlarını yeniden kullanıyor.
+
 - True Shape, Rectangle ve Multiply aynı kontur doğrulama, Smart Divide, onaylı onarım, köşe işleme, düğüm uzatması ve kerf hazırlığını kullanıyor. Varsayılan preset üretim eğrilerini değiştirmiyor.
 - WPF'de sürükleme, sayısal konum ve açı, levha seçimi, hizalama, kilit ve Undo/Redo doğrulanmış yerleşimi güncelliyor. Stok paneli delikleri düşen net alanı, kesim uzunluğunu, levha kullanımını ve hesaplanabilen artık ile fireyi gösteriyor.
 - CorelDRAW yazımı nominal parçayı ve gerçek takım yollarını son kontrolde birlikte denetliyor. Yerel testler elle düzenlenen kesim vektörlerini, karakter kaynağının korunmasını, ara hata sonrası rollback'i ve tek Undo'yu kapsıyor.

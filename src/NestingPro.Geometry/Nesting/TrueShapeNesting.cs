@@ -75,7 +75,8 @@ public static class TrueShapeNesting
         IReadOnlyDictionary<Guid, double>? forcedAngles, NestingCache? cache, CancellationToken cancellationToken)
     {
         var ledger = new Dictionary<Guid, UnnestedPart>();
-        RegionValidation sheetValidation = cache?.SheetValidation ?? ValidateRegion(sheet.Id, sheet.Material);
+        RegionValidation sheetValidation = cache?.SheetValidation is { IsValid: true } verifiedSheet
+            ? verifiedSheet : ValidateRegion(sheet.Id, sheet.Material);
         if (!sheetValidation.IsValid)
         {
             foreach (NestingPart part in requested)
@@ -124,6 +125,7 @@ public static class TrueShapeNesting
             }
         }
 
+        var failedOrientations = new Dictionary<RotationKey, (bool HasDomain, bool Limited)>();
         foreach (NestingPart part in requested.Where(part => !part.LockedTransform.HasValue))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -153,6 +155,15 @@ public static class TrueShapeNesting
             foreach (double angle in angles)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                RotationKey key = cache?.Key(part, angle) ?? default;
+                if (cache is not null && failedOrientations.TryGetValue(key, out var failed))
+                {
+                    hasDomain |= failed.HasDomain;
+                    limited |= failed.Limited;
+                    continue;
+                }
+                bool foundDomain = false, reachedLimit = false;
+                Candidate? candidate = null;
                 try
                 {
                     var rotation = new RigidTransform(default, angle, part.RotationPivot);
@@ -161,21 +172,25 @@ public static class TrueShapeNesting
                         ?? PrepareRotation(part, rotation, options, cancellationToken);
                     var (moved, collision, solidMaterial) = prepared;
                     long edge = NestingPolygons.Margin(options.EdgePaddingMm + material.ErrorMm + moved.ErrorMm);
-                    if (ConfigurationKernel.Domain(material, moved, edge) is not GridBounds domain)
-                        continue;
-                    hasDomain = true;
-                    var candidates = new TranslationCandidates(domain, options.MaximumCandidatesPerRotation,
-                        tolerance, cancellationToken);
-                    RotationKey key = cache?.Key(part, angle) ?? default;
-                    Candidate? candidate = Find(spec, rotation, key, moved, collision, solidMaterial, domain, edge, candidates);
-                    limited |= candidates.Truncated;
-                    if (candidate is not null && (best is null || candidate.Score.CompareTo(best.Score) < 0))
-                        best = candidate;
+                    if (ConfigurationKernel.Domain(material, moved, edge) is GridBounds domain)
+                    {
+                        foundDomain = true;
+                        var candidates = new TranslationCandidates(domain, options.MaximumCandidatesPerRotation,
+                            tolerance, cancellationToken);
+                        candidate = Find(spec, rotation, key, moved, collision, solidMaterial, domain, edge, candidates);
+                        reachedLimit = candidates.Truncated;
+                    }
                 }
                 catch (Exception error) when (error is InvalidOperationException or ArgumentOutOfRangeException or OverflowException)
                 {
-                    limited = true;
+                    reachedLimit = true;
                 }
+                hasDomain |= foundDomain;
+                limited |= reachedLimit;
+                if (candidate is not null && (best is null || candidate.Score.CompareTo(best.Score) < 0))
+                    best = candidate;
+                else if (candidate is null && cache is not null)
+                    failedOrientations.Add(key, (foundDomain, reachedLimit));
             }
 
             if (best is null)
@@ -187,6 +202,9 @@ public static class TrueShapeNesting
 
             accepted.Add(new AcceptedPart(spec, best.Placement, best.Translation, best.Occupied, best.Collision,
                 best.SolidMaterial, best.Key, false));
+            // Candidate witnesses depend on the placed geometry. Reuse failed
+            // work only until the next accepted part changes that geometry.
+            failedOrientations.Clear();
         }
 
         var placements = accepted.Select(a => a.Placement).ToImmutableArray();
