@@ -1,5 +1,7 @@
 # Nesting Pro kullanım kılavuzu
 
+Seçim tek levhaya sığıyorsa Nesting hızlı yerleşimi otomatik gösterir. **Tamam** ekrandaki sonucu uygular. Daha sıkı bir dizilim aramak için **Kontura göre iyileştir** düğmesini kullanın.
+
 CorelDRAW araç çubuğunda **Smart Divide** seçili sanatsal yazıyı tek tıklamada harflere ayırır. Sonuç seçili kalır. Ctrl+Z ile düzenlenebilir yazıya dönebilirsiniz. **True Shape Nesting** penceresinde solda ön izleme, sağda preset, Ana ve Düzen sekmeleri vardır. Levha ölçülerini girin veya etkin sayfa ölçüsünü kullanın. ⚙ gelişmiş ayarları açar. Tamam sonucu belgeye yazar ve pencereyi kapatır.
 
 Nesting Pro, lazer ve CNC için CorelDRAW eğrilerinden yerleşim ön izlemesi ve gerçek vektör çıktısı üretir. Ölçüler milimetredir. Kurulum ve makro düğmeleri için [Kurulum kılavuzu](INSTALLATION.md) dosyasına bakın.

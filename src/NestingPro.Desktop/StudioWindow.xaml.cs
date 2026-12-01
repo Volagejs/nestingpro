@@ -141,6 +141,9 @@ internal partial class StudioWindow : Window
         MoreSettings.Visibility = OkButton.Visibility = CompactNesting ? Visibility.Visible : Visibility.Collapsed;
         MoreSettings.ToolTip = model.T("Advanced");
         AutomationProperties.SetName(MoreSettings, model.T("Advanced"));
+        ApplyButton.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
+        CalculateButton.Content = model.T(CompactNesting && model.Tool == StudioTool.TrueShape ? "OptimizeLayout" : "Calculate");
+        OkButton.IsDefault = simple;
         OkButton.Content = model.Language == StudioLanguage.Turkish ? "Tamam" : "OK";
         DismissButton.Content = model.T(CompactNesting ? "Cancel" : "Close");
         Title = CompactNesting ? "Nesting Pro — Nesting" : "Nesting Pro";

@@ -136,6 +136,7 @@ internal static class StudioStrings
         ["Relations"] = ("Contour relations", "Kontur ilişkileri"),
         ["RelationsHint"] = ("Use shape:group:path,path for characters or outer:hole for repair. Separate entries with ;.", "Karakter için şekil:grup:kontur,kontur. Onarım için dış:delik. Çiftleri ; ile ayırın."),
         ["Reset"] = ("Reset", "Sıfırla"),
+        ["OptimizeLayout"] = ("Optimize contours", "Kontura göre iyileştir"),
         ["Calculate"] = ("Recalculate", "Yeniden hesapla"),
         ["Stop"] = ("Stop", "Durdur"),
         ["Apply"] = ("Apply", "Uygula"),

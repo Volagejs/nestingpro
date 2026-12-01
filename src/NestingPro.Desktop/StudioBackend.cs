@@ -183,13 +183,20 @@ internal sealed class StudioBackend : IStudioBackend
         var preparation = new LayoutPreparationOptions(divide, repair, relief, chamfer, p.LeadInMm, p.LeadOutMm,
             p.KerfWidthMm > 0 ? new(new KerfTool.Laser(p.KerfWidthMm), ToleranceMm: p.ToolTolerance) : null,
             p.SkipInvalid, p.ToolTolerance, p.ConvertText);
-        return CorelWritePlanner.PreviewLayout(session, sources, page, new(
+        var options = new WriteLayoutOptions(
             Mode: request.Tool == StudioTool.Rectangle ? NestingMode.Rectangle : NestingMode.TrueShape,
             Width: p.UsePage ? null : p.Width, Height: p.UsePage ? null : p.Height,
             Gap: p.Gap, Padding: p.EdgePadding, Sheets: p.Sheets, Rotate: p.Rotate,
             Containers: containers, AllowInside: p.AllowInside, Tolerance: p.Tolerance, Search: Search(request),
             Multiply: request.Tool == StudioTool.Multiply ? Multiply(p) : null, Preparation: preparation,
-            MultiplyFirstSource: session is null), token);
+            MultiplyFirstSource: session is null);
+        if (session is not null && request.Tool == StudioTool.TrueShape && !request.Optimize && containers.Count == 0)
+        {
+            var quick = CorelWritePlanner.PreviewLayout(session, sources, page, options with { Mode = NestingMode.Rectangle }, token);
+            if (quick.Unplaced == 0 && quick.Plan.Sheets.Length == 1)
+                return quick;
+        }
+        return CorelWritePlanner.PreviewLayout(session, sources, page, options, token);
 
         string SelectRelations(int length) => string.Join(';', request.Relations
             .Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)

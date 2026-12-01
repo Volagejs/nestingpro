@@ -1,5 +1,7 @@
 # Test ve doğrulama
 
+0.16.1 canlı kontrolü: Arial Bold KUTU HARF seçimi, 5 mm aralık ve 10 mm kenar payı. CorelDRAW 2026 üzerinde gerçek kontur sonucu 6/8’den 8/8’e, dikdörtgen sonucu 0/8’den 8/8’e çıktı. Her iki önizleme ayrı test sayfalarına uygulandı.
+
 ## CorelDRAW 2026 kabulü
 
 2026 hedefinde ilk olarak kilitli Release derlemesini, xUnit, WPF, tam benchmark ve standalone MSI testini çalıştırın. Windows x64 üzerinde CorelDRAW 2026 ve VBA kurulduğunda köprü ile sırasıyla `--integration-probe`, `--fixture`, `--smart-fixture`, `--write-fixture` ve `--acceptance-fixture <yeni-klasör>` çalıştırın. GMS kabulünü yeni bir `NestingProCorel2026.gms` dosyasıyla uygulayın. Tam MSI için `-RequireCorel` ile kurulum testini, ardından sekiz araç düğmesini ve iki oturum/kapanış adımlarını doğrulayın.

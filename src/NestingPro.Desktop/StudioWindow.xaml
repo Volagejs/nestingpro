@@ -221,9 +221,9 @@
    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
     <Button x:Name="ResetButton" Content="{Binding [Reset]}" Command="{Binding ResetCommand}" Margin="4,0"/>
     <Button Content="{Binding [Stop]}" Command="{Binding StopCommand}" Margin="4,0"/>
-    <Button Content="{Binding [Calculate]}" Command="{Binding CalculateCommand}" Margin="4,0" ToolTip="Ctrl+Enter"/>
+    <Button x:Name="CalculateButton" Content="{Binding [Calculate]}" Command="{Binding CalculateCommand}" Margin="4,0" ToolTip="Ctrl+Enter"/>
     <Button x:Name="ApplyButton" Style="{StaticResource Primary}" Content="{Binding [Apply]}" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}" Margin="4,0"/>
-    <Button x:Name="OkButton" Content="OK" IsEnabled="{Binding CanApply}" Click="AcceptAndClose" Visibility="Collapsed" Margin="4,0"/><Button x:Name="DismissButton" Content="{Binding [Close]}" Click="CloseWindow" Margin="4,0,0,0"/>
+    <Button x:Name="OkButton" Style="{StaticResource Primary}" Content="OK" IsEnabled="{Binding CanApply}" Click="AcceptAndClose" Visibility="Collapsed" Margin="4,0"/><Button x:Name="DismissButton" Content="{Binding [Close]}" Click="CloseWindow" Margin="4,0,0,0"/>
    </StackPanel>
    <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
     <CheckBox Content="{Binding [Original]}" IsChecked="{Binding ShowOriginal}" Margin="0,0,0,4"/>

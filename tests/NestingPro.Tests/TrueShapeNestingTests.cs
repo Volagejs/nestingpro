@@ -293,7 +293,7 @@ public sealed class TrueShapeNestingTests
     }
 
     [Fact]
-    public void ReportsSourceErrorsTooLargeAndComputationalBudgetsWithoutLosingIds()
+    public void FallsBackToValidatedAnchorsAfterPairLimitAndRetainsSourceErrors()
     {
         var sheet = Sheet(Box(0, 0, 25, 20));
         var open = new Contour(Guid.NewGuid(), false, [new LineSegment(new(0, 0), new(4, 4))]);
@@ -306,8 +306,8 @@ public sealed class TrueShapeNestingTests
         var result = TrueShapeNesting.Place(sheet, [invalid, tooLarge, l, other], options);
 
         AssertValid(sheet, [invalid, tooLarge, l, other], result, options);
-        Assert.Equal(l.Spec.Id, Assert.Single(result.Placements).Id);
-        Assert.Equal(new[] { UnplacedReason.InvalidGeometry, UnplacedReason.TooLarge, UnplacedReason.SearchLimit },
+        Assert.Equal(new[] { l.Spec.Id, other.Spec.Id }, result.Placements.Select(item => item.Id));
+        Assert.Equal(new[] { UnplacedReason.InvalidGeometry, UnplacedReason.TooLarge },
             result.Unplaced.Select(item => item.Reason));
         Assert.NotEmpty(result.Unplaced[0].Findings);
         Assert.Throws<ArgumentException>(() => TrueShapeNesting.Place(sheet, [l, l]));

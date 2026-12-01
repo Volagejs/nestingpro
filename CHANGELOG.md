@@ -1,5 +1,9 @@
 # Değişiklik günlüğü
 
+## 0.16.1
+
+Tek levhaya sığan seçimlerde hızlı önizleme açılır. Kontura göre iyileştir gerçek şekil aramasını çalıştırır. Karmaşık harflerde arama sınırı ve dikdörtgen modunda kenar yuvarlaması düzeltildi.
+
 ## 0.16.0
 
 Nesting penceresi Ana ve Düzen sekmeleriyle açılır. Smart Divide harfleri doğrudan ayırır ve seçili bırakır.

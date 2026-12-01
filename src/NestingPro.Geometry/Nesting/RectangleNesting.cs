@@ -26,8 +26,14 @@ public static class RectangleNesting
         List<NestingPart> requested = TrueShapeNesting.ReadParts(parts, token);
         RegionValidation validSheet = GeometryValidator.Validate(sheet.Id, sheet.Material, options.ToleranceMm, cancellationToken: token);
         if (!validSheet.IsValid)
-            return Reject(validSheet, UnplacedReason.InvalidGeometry);
+            return new(sheet.Id, [], requested.Select(p => new UnnestedPart(p.Spec.Id, UnplacedReason.InvalidGeometry, validSheet.Findings)).ToImmutableArray(), validSheet);
 
+        return Pack(sheet, requested, options, packing, token, guardClearance: false);
+    }
+
+    private static TrueShapeResult Pack(NestingSheet sheet, List<NestingPart> requested, TrueShapeOptions options,
+        RectangleOptions packing, CancellationToken token, bool guardClearance)
+    {
         var accepted = new List<(NestingPart Part, CutPlacement Placement, GridBounds Box)>();
         var waiting = ImmutableArray.CreateBuilder<UnnestedPart>();
         var validation = new SheetValidationOptions(options.MinimumGapMm, options.EdgePaddingMm, options.ToleranceMm,
@@ -91,7 +97,16 @@ public static class RectangleNesting
                             if (domain.Right < domain.Left || domain.Top < domain.Bottom)
                                 continue;
 
-                            Point64? anchor = mask.FindAnchor(domain, width, height, ref limited);
+                            // Leave one grid step for translated coordinates at positive clearances,
+                            // but keep exact-width and exact-height slots available.
+                            long inset = guardClearance ? 1 : 0;
+                            var interior = new GridBounds(
+                                domain.Left + Math.Min(inset, (domain.Right - domain.Left) / 2),
+                                domain.Bottom + Math.Min(inset, (domain.Top - domain.Bottom) / 2),
+                                domain.Right, domain.Top);
+                            Point64? anchor = mask.FindAnchor(interior, width, height, ref limited);
+                            if (anchor is null && interior != domain)
+                                anchor = mask.FindAnchor(domain, width, height, ref limited);
                             if (anchor is not Point64 point)
                                 continue;
                             var box = new GridBounds(point.X, point.Y, point.X + width, point.Y + height);
@@ -127,6 +142,8 @@ public static class RectangleNesting
         }
 
         RegionValidation final = Verify();
+        if (!guardClearance && final.Findings.Any(f => f.Code is ValidationCode.EdgeClearance or ValidationCode.PartClearance))
+            return Pack(sheet, requested, options, packing, token, guardClearance: true);
         if (!final.IsValid)
             return Reject(final, UnplacedReason.InvalidGeometry);
         return new TrueShapeResult(sheet.Id, accepted.Where(a => !a.Part.Spec.IsObstacle).Select(a => a.Placement).ToImmutableArray(),

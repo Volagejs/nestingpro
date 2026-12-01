@@ -251,12 +251,11 @@ public static class TrueShapeNesting
             var forbidden = new List<Paths64>();
             try
             {
-                return FindInConfigurationSpace();
+                return (accepted.Count == 0 ? Try([new Point64(domain.Left, domain.Bottom)], true) : null) ?? FindInConfigurationSpace();
             }
-            catch (NestingLimitException) when (!spec.Toolpaths.IsDefaultOrEmpty ||
-                accepted.Any(part => !part.Spec.Toolpaths.IsDefaultOrEmpty))
+            catch (NestingLimitException)
             {
-                // With complex swept toolpaths, convex decomposition can exceed its budget.
+                // Detailed glyphs and swept toolpaths can exceed the convex decomposition budget.
                 // These sparse anchors still go through the same exact placement validator.
                 Candidate? fallback = Try(EnvelopeAnchors().Distinct().Where(point => point.X >= domain.Left &&
                     point.X <= domain.Right && point.Y >= domain.Bottom && point.Y <= domain.Top)
