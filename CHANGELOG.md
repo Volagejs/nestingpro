@@ -2,6 +2,8 @@
 
 ## Geliştirme sürümü
 
+- CorelDRAW seçiminden başlatılan komutların kaynak kapandıktan sonra yeni bir uygulama başlatması engellendi. Yazma köprüsü seçim bağlamını geometri okumadan önce de doğruluyor.
+
 - CorelDRAW 2021 köprüsü sekiz ana makroyu yüklü VBA projesinden çözerek yerel **Nesting Pro** araç çubuğunu oluşturuyor. Geometry Validation sonucu kendi penceresinde açık kalıyor.
 - MSI kabul betiği Windows 10 x64 doğrulaması için `-RequireWindows10` seçeneğini ve işletim sistemi kaydını içeriyor.
 

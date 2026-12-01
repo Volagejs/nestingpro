@@ -194,3 +194,14 @@ Tam MSI'yı kurun, GMS'yi Scripts penceresinde yükleyin ve CorelDRAW'da bir bel
 Windows 10 x64 kabulü için `Test-Installer.ps1` komutuna `-RequireWindows10` ekleyin. Betik istemci mimarisini ve gerçek Windows yapı numarasını kontrol eder. Windows 11 yapı 26200 bu modda kurulumdan önce reddedildi. Erişilebilir Windows 10 x64 test makinesi bulunmadı.
 
 Kurulu `--show-toolbar` komutu iki kez çalıştırıldı ve CorelDRAW bir adet sekiz düğmeli Nesting Pro çubuğu bildirdi. Güncel tam MSI ile Windows 11 x64 üzerinde WPF testi, gerçek GMS ve belgeye yazım, tek Undo, preset koruması ve kaldırma tekrar geçti.
+
+### İkinci oturum ve kaynak uygulamanın kapanması
+
+CorelDRAW 2021 x64 üzerinde yalnızca boş test oturumları ve geçici çizimler kullanın. İki ayrı CorelDRW işlem kimliğini kaydedin. Her işlemde bir belge açıp farklı boyda birer dikdörtgen seçin. Belge, sayfa ve seçim sırasını aynı tutarak pencere kimliği denetimini sınayın.
+
+1. Her iki araç çubuğundan ayrı ayrı Rectangle Nesting açın. Ön izleme yalnızca başlatan belgenin ölçüsünü göstermeli. COM diğer oturumu döndürürse köprü bağlam hatası vermeli. Bu durumda iki belgede de sayfa, şekil ve değişiklik durumu korunmalı.
+2. Geçerli ön izlemeyi açık bırakıp diğer oturuma geçin. Uygulandığında yalnızca kaynak belgede çıktı oluşmalı veya işlem güvenle reddedilmeli. Çıktı oluştuysa kaynak belgede tek Undo ile geri alın.
+3. Geçerli bir ön izleme açıkken kaynak CorelDRAW işlemini normal yoldan kapatın. Diğer oturum açıkken Apply komutunu deneyin. Hata kullanıcıya bildirilmeli, diğer çizim değişmemeli ve yeni CorelDRAW işlemi başlamamalı.
+4. İki işlem kimliğini, CorelDRAW sürümünü, kaynak ve diğer belge için önceki/sonraki sayfa ve şekil sayılarını, varsa hata metnini kaydedin. Bu adımların gerçek CorelDRAW ile doğrulaması bekleniyor.
+
+Windows 11 Pro yapı 26300, .NET SDK 10.0.404 ile kilitli restore ve Release derlemesi geçti (0 uyarı, 0 hata). 210/210 test, dört hızlı benchmark ve WPF smoke geçti. Gerçek köprü probu CorelDRAW 2021 COM kaydını bulamadı.

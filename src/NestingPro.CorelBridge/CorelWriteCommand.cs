@@ -46,7 +46,7 @@ internal static class CorelWriteCommand
         {
             try
             {
-                var selection = new CorelWriteSession(CorelDraw2021.Connect(activate), context);
+                var selection = new CorelWriteSession(CorelDraw2021.Connect(activate && context is null), context);
                 Validate(selection, showDialog: true);
                 return 0;
             }
@@ -57,7 +57,7 @@ internal static class CorelWriteCommand
             }
         }
 
-        var session = new CorelWriteSession(CorelDraw2021.Connect(activate), context);
+        var session = new CorelWriteSession(CorelDraw2021.Connect(activate && context is null), context);
         if (tool == "validate")
         {
             Validate(session, showDialog: false);

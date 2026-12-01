@@ -49,6 +49,8 @@ internal sealed class CorelWriteSession
             throw new InvalidOperationException("CorelDRAW returned an invalid unit conversion.");
         if (((dynamic)document).ActivePowerClip is not null)
             throw new InvalidOperationException("Finish editing the active PowerClip before running Nesting Pro.");
+        if (expectedContext is not null)
+            CorelDraw2021.VerifyLaunchContext(application, expectedContext);
         Sources = ReadSelection(native);
         if (expectedContext is not null && !string.Equals(expectedContext, Context, StringComparison.Ordinal))
             throw new InvalidOperationException("The launcher does not match this active window, page and selection.");

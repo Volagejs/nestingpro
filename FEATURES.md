@@ -45,3 +45,5 @@
 | Büyük çizim benchmark ve regresyonları | 44–47 | Tested | Rectangle ve True Shape 2.000, Smart Divide 10.000, CAD 2.000 girdiye kadar ölçüldü. 1.024 karmaşık parça doğrulaması, 10.000 kontur testi ve benchmark smoke CI kapsamındadır. |
 | CorelDRAW 2021 yerel kabul | 48 | Tested | Geçici belgelerde Türkçe ölçü, dönme merkezi, Apply/Cancel, tek Undo, geri okuma, kapalı ve değişen kaynak, WPF belge akışı, GMS ve sekiz ana araç çubuğu düğmesi sınandı. Uygulama kapanışı ve ikinci oturum ayrı kabul maddeleridir. |
 | Windows x64 MSI | 49, 53–54 | Tested | Windows 11 x64'te kullanıcı bazlı kurulum, yükseltme ve kaldırma sınandı. CorelDRAW 2021 ve VBA algılandığında GMS kurulur. Presetler ve mevcut makrolar korunur. Windows 10 x64 kabulü bekliyor. |
+
+Başlatıcı seçim bağlamı taşıdığında köprü çalışan CorelDRAW oturumunu arar. İki gerçek oturumla kabul bekleniyor.

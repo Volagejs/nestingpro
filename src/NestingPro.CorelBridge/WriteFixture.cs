@@ -41,7 +41,7 @@ internal static class WriteFixture
             try
             {
                 _ = new CorelWriteSession((object)app, "-1:0:0:0");
-                throw new InvalidOperationException("An unrelated launcher context was accepted.");
+                throw new InvalidOperationException("An unrelated window was accepted.");
             }
             catch (InvalidOperationException error) when (error.Message.Contains("launcher", StringComparison.Ordinal)) { }
             var plan = CorelWritePlanner.Layout(session, new(Mode: NestingMode.TrueShape, Width: 70, Height: 50));

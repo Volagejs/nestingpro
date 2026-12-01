@@ -18,3 +18,5 @@ Aşama 1 ve 2 tamamlandı. Aşama 3 bağımsız üretim ve yerleşim doğrulamas
 14. Dağıtım. Windows x64 MSI, Türkçe ve İngilizce kılavuzlar, örnekler ve Release çıktısı hazır. Kurulum, yükseltme, gerçek GMS ve kaldırma doğrulandı.
 
 İkinci CorelDRAW oturumu, uygulama kapanışı ve Windows 10 x64 üzerinde kurulum ve kaldırma kabulü açık. Referanstaki CAD ölçüsü 2,750, ölçekli SVG veya CDR ile kalibre edilecek. [Özellik durumu](FEATURES.md)
+
+Sıradaki ikinci oturum ve kapanış kabulünün adımları TESTING.md içinde. Windows 11 yapı 26300 üzerinde CorelDRAW 2021 COM kaydı bulunamadığı için gerçek oturum kabulü açık.
