@@ -7,13 +7,13 @@
 | Core | Milimetre koordinatları, orijinal eğriler, üretim parçası, levha ve yerleştirme sözleşmeleri | .NET |
 | Geometry | Bézier parçalama, grid dönüşümü, Boolean, offset | Core, Clipper2 |
 | Geometry.Topology | Sınır temas taraması, doğrudan ebeveyn ve dolgu analizi | Geometry içinde ad alanı |
-| Geometry.Nesting | NFP/IFP, tek ve çoklu levha, bütçeli arama ve artık levha stoğu | Core, Geometry.Topology, Geometry.Validation, Clipper2 |
+| Geometry.Nesting | NFP/IFP, MaxRects, Multiply, manuel yerleşim, bütçeli arama ve artık levha stoğu | Core, Geometry.Topology, Geometry.Validation, Clipper2 |
 | Geometry.Validation | Topoloji, levha ve parça kısıtları ile üretim doğrulaması | Geometry içinde ad alanı |
 | SmartDivide | Fiziksel ayırma, verilmiş karakter ilişkileri ve kırık kontur onarım adayları | Geometry |
 | CorelBridge | CorelDRAW 2021 x64 için STA okuma, Smart Divide ön izlemesi ve belge işlemi | Core, SmartDivide, Windows COM |
 | Geometry.CornerDetection, Geometry.CornerRelief | Yerel teğetler, malzeme tarafı ve kapalı kontur köşe işlemleri | Geometry içinde ad alanları |
 | Geometry.Kerf, Geometry.NodeExtension | Takım yarıçapı telafisi, takım merkezi, açık giriş ve çıkış yolları | Geometry içinde ad alanları |
-| Engine, RectangleNesting, Multiply, CadTools | Üretim ve yerleştirme işlemleri | Core, Geometry, uygun araç modülleri |
+| Engine, CadTools | Üretim iş akışı ve belge entegrasyonu | Core, Geometry, uygun araç modülleri |
 | Desktop, Presets, Installer, Benchmarks | WPF/MVVM, JSON, paketleme ve ölçüm | İlgili üst düzey modüller |
 
 İlk beş çalışır bileşen derleme kapsamındadır. Yeni bileşenler işlevleri geldikçe solution'a eklenir.
@@ -68,6 +68,13 @@
 - Seçim sırası ayarlanır. Yalnız artık, artık ardından standart veya yalnız standart stok kullanılabilir. Artık kullanımında seçili levhalar kayıtlı artıklardan önce denenir. Her dolu sonuç benzersiz bir levha kimliği ve sıra numarası alır. Uyumlu malzeme, kalınlık, renk, katman ve yön kısıtları korunur. Stok adedi ile maksimum levha sayısı ayrı denetlenir. İstenirse Aşama 7 araması her aday levha için etkinleştirilebilir.
 - Kullanılmış stok geometrisinden parça ve takım yolu zarfı çıkarılır. Eğri ve grid toleranslarında eski malzeme içeri, kesim bölgeleri dışarı ofsetlenir. Kontur ağacı delikleri korur ve ayrılmış dış bölgelerin her biri bir fiziksel stok adayı olur. Yeni artıklar doğrulanmış grid vektörleri olarak saklanır. En küçük artık alanı varsayılan olarak 1 mm² ve ayarlanabilir. Geometri doğrulamasını geçemeyen artık kaydedilmez. Kütüphaneye kayıtlı levhalardan üretilen artıklar otomatik işlenir. Seçili kaynak vektörlerin fiziksel takibi belge entegrasyonuna bağlıdır. [Clipper2 kontur ağacı](https://angusj.com/clipper2/Docs/Units/Clipper.Engine/Classes/PolyTree64/_Body.htm)
 - `SheetStockLibrary` bellek içinde veya sürümlü JSON ile çalışır. Kayıtlar kaynak doğru ve Bézier segmentlerini, delikleri, stok kodunu, ölçü ve alanı, malzeme bilgilerini ve adedi taşır. Ön izleme salt okunur bir stok anlık görüntüsüyle çalışır. Onay, anlık görüntü sürümünü doğrular ve tüketimle yeni artıkları tek işlemde yayımlar. Kısmi yerleşim açıkça onaylanmalıdır. JSON yazımı aynı dizindeki geçici dosyanın yer değiştirmesiyle yapılır. [Dosya değiştirme API'si](https://learn.microsoft.com/en-us/dotnet/api/system.io.file.move)
+
+## Dikdörtgen, çoğaltma ve manuel yerleşim
+
+- `RectangleNesting` MaxRects boş dikdörtgenlerini parçanın döndürülmüş sınır kutusu ve tek seferlik minimum aralıkla böler. Kısa kenar uyumu ve sol-alt seçenekleri `RectanglePreset` içinde saklanabilir. Düzensiz levhada aday kutunun tamamı gerçek kullanılabilir alana sığmalıdır. İzinli açılar, malzeme yönü ve takım yolu zarfı korunur. Başarılı yerleşim ayrıca özgün parça konturlarıyla yeniden doğrulanır. True Shape konkav girintileri ve izinli parça deliklerini kullanabilir. Rectangle her parçanın sınır kutusunu rezerve eder. [MaxRects araştırması](https://github.com/juj/RectangleBinPack)
+- `MultiplyNesting.Preview` her kaynak veya birleşik grup için yeni kopya kimlikleri ve rijit dönüşümler üretir. Kaynak eğrileri paylaşılır ve değişmez. Paketleme ve satır/sütun modları True Shape, Rectangle, özel levha ve çoklu stokla çalışır. Dizilimde yatay ve dikey aralıklar bağımsızdır. Paketleme modunda iki istekten büyük olan aralık alt sınır olur. Dönüşümlü dizilim uygun açılar arasından 180° farkı tercih eder. Maksimum adet araması stok alanı, aday sınırı ve levha adediyle sınırlı sezgisel aramadır.
+- `ManualNestingSession` kesin koordinat, çoklu taşıma, döndürme, hizalama, başka levhaya geçiş ve Undo/Redo için doğrulanabilir taslak döndürür. Geçersiz ve eski taslaklar uygulanamaz. Otomatik yeniden yerleştirme kilitli parçaları aynen taşır ve kalanları etraflarına dizer. Stok planından açılan oturum doğrulama ayarlarını devralır ve düzenleme sonrası artıkları yeniden hesaplar.
+- `NestingObjects` açık nesne ayarlarını genel ayarlardan önce uygular. Geometri toleransı, ayrık açı listesi, renk üzerinden toplu ayar, kaynak levha, tamamen hariç tutma ve sabit engel seçenekleri vardır. Sabit engel doğrulamaya katılır ve kesim listesine eklenmez. Yaklaşım profilleri High için 0,0005 mm, Middle için 0,001 mm ve Low için 0,01 mm kullanır. Auto yerleştirme toleransını alır ve Custom açık bir mm değeri alır. Etkileşim olayları ve belgeye uygulama Aşama 10 ve 11'e bağlıdır.
 
 ## Teknik kaynaklar
 

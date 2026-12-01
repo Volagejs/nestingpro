@@ -10,11 +10,11 @@ Aşama 1 ve 2 tamamlandı. Aşama 3 bağımsız üretim ve yerleşim doğrulamas
 6. True Shape Nesting. Kontur tabanlı NFP/IFP, tek levhada yerleştirme, delik kullanımı, dönme kısıtları ve nihai parça/levha mesafe denetimi tamamlandı ve test edildi.
 7. Optimizasyon. Çoklu başlangıç, genetik ve yerel arama, izinli dönüş optimizasyonu, seed, paralel değerlendirme, süre/adet bütçeleri, iptal ve geometri önbellekleri tamamlandı ve test edildi.
 8. Artık malzeme. Düzensiz ve delikli levhalar, çoklu levha yerleşimi, fiziksel stok adedi ve onaylı artık kaydı geometri API'sinde tamamlandı ve test edildi.
-9. Ek araçlar. Rectangle Nesting, Multiply, nesne/konum kısıtları ve manuel yerleştirme.
+9. Ek araçlar. MaxRects, Multiply, doğrulamalı manuel yerleştirme, konum kilidi ve nesne ayarları yönetilen API'de tamamlandı ve test edildi.
 10. CorelDRAW yazma köprüsü. VBA/GMS, toolbar, kaynak kimliği, gerçek vektör, tek Undo ve rollback.
 11. WPF. Özgün arayüz, canlı ön izleme, preset, TR/EN, tema, DPI ve erişilebilirlik.
 12. Entegrasyon. Ortak iş akışı, doğrulama ve istatistik.
 13. Test ve performans. Büyük veri, ölçüm ve gerçek CorelDRAW kabul senaryoları.
 14. Dağıtım. Windows x64 installer, kılavuzlar, örnekler ve release.
 
-Sıradaki Aşama 9 işi Rectangle Nesting, Multiply, manuel yerleşim, konum kilidi ve nesne bazlı ayarlar. Her yeni yerleşim aynı bağımsız üretim doğrulamasından geçer. Levha seçim arayüzü, sayfaya yazma ve etkileşimli ön izleme Aşama 10 ve 11 kapsamında. Referanstaki CAD ölçüsü 2,750, ölçekli SVG veya CDR ile kalibre edilecek. [Özellik durumu](FEATURES.md)
+Sıradaki Aşama 10 işi CorelDRAW yazma köprüsü, kaynak kimliği, gerçek vektörleri uygulama, tek Undo ve rollback. Levha seçim arayüzü ve etkileşimli ön izleme Aşama 11 kapsamında. Referanstaki CAD ölçüsü 2,750, ölçekli SVG veya CDR ile kalibre edilecek. [Özellik durumu](FEATURES.md)

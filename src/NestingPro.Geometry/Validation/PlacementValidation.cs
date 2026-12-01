@@ -6,11 +6,13 @@ using NestingPro.Geometry.Topology;
 namespace NestingPro.Geometry.Validation;
 
 public sealed record CutPartSpec(Guid Id, PartGeometry Geometry, ImmutableArray<double> AllowedAngles,
-    double? GrainDegrees = null, ImmutableArray<Contour> Toolpaths = default, double ToolRadiusMm = 0);
+    double? GrainDegrees = null, ImmutableArray<Contour> Toolpaths = default, double ToolRadiusMm = 0,
+    double? ApproximationMm = null, bool IsObstacle = false);
 
 public sealed record CutPlacement(Guid Id, RigidTransform Transform, PartGeometry? ReportedGeometry = null);
 public sealed record SheetValidationOptions(double MinimumPartGapMm, double EdgePaddingMm,
-    double FlatteningToleranceMm = 0.001, double? SheetGrainDegrees = null, bool AllowCommonLine = false);
+    double FlatteningToleranceMm = 0.001, double? SheetGrainDegrees = null, bool AllowCommonLine = false,
+    bool AllowInside = true);
 
 public static class PlacementValidation
 {
@@ -51,13 +53,26 @@ public static class PlacementValidation
                 findings.Add(new(ValidationCode.Rotation, placement.Id));
                 continue;
             }
-            if (!spec.AllowedAngles.IsDefaultOrEmpty && !spec.AllowedAngles.Any(angle => NearAngle(angle, degrees, 360)))
+            if (spec.AllowedAngles.IsDefaultOrEmpty ? !NearAngle(0, degrees, 360)
+                : !spec.AllowedAngles.Any(angle => NearAngle(angle, degrees, 360)))
                 findings.Add(new(ValidationCode.Rotation, placement.Id));
             if (spec.GrainDegrees is double grain && (options.SheetGrainDegrees is not double sheetGrain ||
                 !NearAngle(grain + degrees, sheetGrain, 180)))
                 findings.Add(new(ValidationCode.Grain, placement.Id));
 
-            RegionValidation validation = GeometryValidator.Validate(spec.Id, spec.Geometry, tolerance, cancellationToken: token);
+            if (!spec.Toolpaths.IsDefaultOrEmpty && (!double.IsFinite(spec.ToolRadiusMm) ||
+                spec.ToolRadiusMm is < 0 or > PointMm.CoordinateLimit))
+            {
+                findings.Add(new(ValidationCode.UnsafeToolpath, spec.Id));
+                continue;
+            }
+            double partTolerance = Math.Min(tolerance, spec.ApproximationMm ?? tolerance);
+            if (!double.IsFinite(partTolerance) || partTolerance < BezierFlattener.MinimumToleranceMm)
+            {
+                findings.Add(new(ValidationCode.Precision, spec.Id));
+                continue;
+            }
+            RegionValidation validation = GeometryValidator.Validate(spec.Id, spec.Geometry, partTolerance, cancellationToken: token);
             findings.AddRange(validation.Findings);
             if (!validation.IsValid)
                 continue;
@@ -66,7 +81,7 @@ public static class PlacementValidation
                 if (placement.ReportedGeometry is PartGeometry observed &&
                     !SameGeometry(spec.Geometry, observed, placement.Transform))
                     findings.Add(new(ValidationCode.GeometryChanged, spec.Id));
-                Region region = CreateRegion(spec.Geometry, placement.Transform, tolerance, token);
+                Region region = CreateRegion(spec.Geometry, placement.Transform, partTolerance, token);
                 if (HasArea(PolygonOperation.Difference, region, container))
                     findings.Add(new(ValidationCode.OutsideSheet, spec.Id));
                 else if (TooClose(region, container, options.EdgePaddingMm, token))
@@ -96,6 +111,10 @@ public static class PlacementValidation
                     continue;
                 if (HasArea(PolygonOperation.Intersection, a.Shape, b.Shape))
                     findings.Add(new(ValidationCode.Overlap, a.Spec.Id, b.Spec.Id));
+                else if (!options.AllowInside && (!a.Spec.Geometry.InnerContours.IsEmpty || !b.Spec.Geometry.InnerContours.IsEmpty) &&
+                    !PolygonOperations.Combine(PolygonOperation.Intersection, a.Shape.Exteriors, b.Shape.Exteriors,
+                        ContourFillRule.NonZero).IsEmpty)
+                    findings.Add(new(ValidationCode.Overlap, a.Spec.Id, b.Spec.Id));
                 else if (TooClose(a.Shape, b.Shape, options.MinimumPartGapMm, token))
                     findings.Add(new(ValidationCode.PartClearance, a.Spec.Id, b.Spec.Id));
                 if (!options.AllowCommonLine && a.Shape.ErrorMm == 0 && b.Shape.ErrorMm == 0 &&
@@ -111,10 +130,11 @@ public static class PlacementValidation
                 token.ThrowIfCancellationRequested();
                 try
                 {
-                    PointMm[] line = BezierFlattener.Flatten(path, tolerance, token)
+                    double pathTolerance = Math.Min(tolerance, a.Spec.ApproximationMm ?? tolerance);
+                    PointMm[] line = BezierFlattener.Flatten(path, pathTolerance, token)
                         .Select(a.Transform.Apply).ToArray();
                     GridEdge[] edges = Edges(line).ToArray();
-                    double margin = a.Spec.ToolRadiusMm + (path.Segments.Any(s => s is CubicBezier) ? tolerance : 0);
+                    double margin = a.Spec.ToolRadiusMm + (path.Segments.Any(s => s is CubicBezier) ? pathTolerance : 0);
                     double padding = options.EdgePaddingMm + margin + container.ErrorMm;
                     bool unsafePath = !InMaterial(container, line[0]) || !InMaterial(container, line[^1]) ||
                         PathsTooClose(edges, container.Edges, padding + 2 / PolygonGrid.Scale, token);
@@ -306,6 +326,9 @@ public static class PlacementValidation
             throw new ArgumentOutOfRangeException(nameof(value));
     }
 
-    private sealed record Region(IReadOnlyList<PointMm>[] Boundaries, GridEdge[] Edges, GridBounds Bounds, double ErrorMm);
+    private sealed record Region(IReadOnlyList<PointMm>[] Boundaries, GridEdge[] Edges, GridBounds Bounds, double ErrorMm)
+    {
+        public IEnumerable<IReadOnlyList<PointMm>> Exteriors => Boundaries.Where(path => PolygonOperations.SignedArea(path) > 0);
+    }
     private sealed record ToolTrace(Guid PartId, Guid PathId, GridEdge[] Edges, GridBounds Bounds, double MarginMm);
 }

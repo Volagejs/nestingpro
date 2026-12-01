@@ -5,23 +5,28 @@ using NestingPro.Geometry.Validation;
 namespace NestingPro.Geometry.Nesting;
 
 public sealed record MultiSheetPart(NestingPart Part, StockMaterial? Material = null,
-    NestingObjectRole Role = NestingObjectRole.Part);
+    NestingObjectRole Role = NestingObjectRole.Part, NestingObjectSettings? Settings = null, Guid? FixedStockId = null);
+
+public enum NestingMode { TrueShape, Rectangle }
 
 public sealed record MultiSheetOptions(StockSelection Selection = StockSelection.RemnantsThenStandard,
     int MaximumSheets = int.MaxValue, bool RetainRemnants = true, double MinimumRemnantAreaMm2 = 1,
-    TrueShapeOptions? Placement = null, NestingSearchOptions? SearchPerSheet = null);
+    TrueShapeOptions? Placement = null, NestingSearchOptions? SearchPerSheet = null,
+    NestingMode Mode = NestingMode.TrueShape, RectangleOptions? Rectangle = null, NestingObjectSettings? ObjectDefaults = null);
 
 public sealed record MultiSheetLayout(int Number, NestingSheet Sheet, Guid? StockId, Guid? ContainerObjectId,
     StockMaterial? Material, ImmutableArray<CutPlacement> Placements, RegionValidation Validation)
 {
     public string Name => $"Sheet {Number}";
+    public ImmutableArray<CutPlacement> Obstacles { get; init; } = [];
 }
 
 public sealed class MultiSheetPlan
 {
     internal MultiSheetPlan(StockSnapshot snapshot, ImmutableArray<MultiSheetLayout> sheets,
         ImmutableArray<UnnestedPart> unplaced, ImmutableArray<Guid> containers, ImmutableArray<Guid> excluded,
-        ImmutableArray<GeneratedRemnant> remnants, ImmutableArray<ValidationFinding> remnantFindings)
+        ImmutableArray<GeneratedRemnant> remnants, ImmutableArray<ValidationFinding> remnantFindings,
+        MultiSheetOptions options)
     {
         InventoryId = snapshot.InventoryId;
         StockRevision = snapshot.Revision;
@@ -31,6 +36,7 @@ public sealed class MultiSheetPlan
         ExcludedObjectIds = excluded;
         Remnants = remnants;
         RemnantFindings = remnantFindings;
+        Options = options;
     }
 
     public Guid InventoryId { get; }
@@ -41,18 +47,22 @@ public sealed class MultiSheetPlan
     public ImmutableArray<Guid> ExcludedObjectIds { get; }
     public ImmutableArray<GeneratedRemnant> Remnants { get; }
     public ImmutableArray<ValidationFinding> RemnantFindings { get; }
+    public MultiSheetOptions Options { get; }
 }
 
 public static class MultiSheetNesting
 {
     /// <summary>Builds a stock-independent preview. The preview does not reserve or consume physical sheets.</summary>
     public static MultiSheetPlan Preview(StockSnapshot stock, IEnumerable<MultiSheetPart> objects,
-        MultiSheetOptions? options = null, CancellationToken cancellationToken = default)
+        MultiSheetOptions? options = null, CancellationToken cancellationToken = default) =>
+        PreviewCore(stock, objects, options ?? new(), null, cancellationToken);
+
+    internal static MultiSheetPlan PreviewCore(StockSnapshot stock, IEnumerable<MultiSheetPart> objects,
+        MultiSheetOptions options, Func<NestingSheet, NestingPart[], TrueShapeResult>? pack, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(stock);
         ArgumentNullException.ThrowIfNull(objects);
-        options ??= new();
-        if (!Enum.IsDefined(options.Selection) || options.MaximumSheets < 0 ||
+        if (!Enum.IsDefined(options.Selection) || !Enum.IsDefined(options.Mode) || options.MaximumSheets < 0 ||
             !double.IsFinite(options.MinimumRemnantAreaMm2) || options.MinimumRemnantAreaMm2 < 0)
             throw new ArgumentOutOfRangeException(nameof(options));
 
@@ -70,10 +80,10 @@ public static class MultiSheetNesting
         var remnants = ImmutableArray.CreateBuilder<GeneratedRemnant>();
         var remnantFindings = ImmutableArray.CreateBuilder<ValidationFinding>();
 
-        foreach (MultiSheetPart item in objects)
+        foreach (MultiSheetPart source in objects)
         {
             token.ThrowIfCancellationRequested();
-            ArgumentNullException.ThrowIfNull(item);
+            MultiSheetPart item = NestingObjects.Resolve(source, options.ObjectDefaults);
             Guid id = item.Part.Spec.Id;
             if (id == Guid.Empty || !identities.Add(id) || !Enum.IsDefined(item.Role))
                 throw new ArgumentException("Object identifiers must be nonempty and unique and roles must be valid.", nameof(objects));
@@ -94,6 +104,8 @@ public static class MultiSheetNesting
                     excluded.Add(id);
                     break;
                 default:
+                    if (item.Part.LockedTransform.HasValue != item.FixedStockId.HasValue || item.FixedStockId == Guid.Empty)
+                        throw new ArgumentException("A fixed transform requires the source stock or container identity.", nameof(objects));
                     remaining.Add(item);
                     parts.Add(id, item.Part);
                     break;
@@ -106,6 +118,8 @@ public static class MultiSheetNesting
         if (options.Selection != StockSelection.RemnantsOnly)
             offers.AddRange(stock.Entries.Where(entry => entry.Sheet.Kind == StockSheetKind.Standard)
                 .Select(entry => new Offer(entry.Sheet, null)));
+        if (offers.Select(offer => offer.Stock.Id).Distinct().Count() != offers.Count)
+            throw new ArgumentException("A physical sheet cannot be supplied as both selected geometry and stock.", nameof(objects));
 
         foreach (Offer offer in offers)
         {
@@ -113,25 +127,44 @@ public static class MultiSheetNesting
             while (offer.Available && remaining.Count > 0 && layouts.Count < options.MaximumSheets)
             {
                 token.ThrowIfCancellationRequested();
-                var eligible = remaining.Where(part => Compatible(part.Material, offer.Stock.Material) is null)
+                MultiSheetPart[] reservations = offer.IsFirstUnit
+                    ? remaining.Where(part => part.FixedStockId == offer.Stock.Id).ToArray() : [];
+                if (reservations.Any(part => !part.Part.Spec.IsObstacle && Compatible(part.Material, offer.Stock.Material) is not null))
+                {
+                    offer.SkipFirstUnit = true;
+                    continue;
+                }
+                var eligible = reservations.Concat(remaining.Where(part => part.FixedStockId is null &&
+                        Compatible(part.Material, offer.Stock.Material) is null))
                     .Select(part => part.Part).ToArray();
                 if (eligible.Length == 0)
                     break;
 
                 NestingSheet sheet = offer.NewInstance();
-                TrueShapeResult? result = options.SearchPerSheet is NestingSearchOptions search
-                    ? NestingOptimizer.Search(sheet, eligible, placement, search, token).BestLayout
-                    : TrueShapeNesting.Place(sheet, eligible, placement, token);
+                TrueShapeResult? result = pack is not null ? pack(sheet, eligible) : Place(sheet, eligible, optimize: true);
                 token.ThrowIfCancellationRequested();
                 if (result is null || !result.Validation.IsValid || result.Placements.IsEmpty)
-                    break;
+                {
+                    if (reservations.Length == 0)
+                        break;
+                    if (result is { Validation.IsValid: true })
+                    {
+                        var obstacleIds = result.Obstacles.Select(obstacle => obstacle.Id).ToHashSet();
+                        excluded.AddRange(result.Obstacles.Select(obstacle => obstacle.Id));
+                        remaining.RemoveAll(part => obstacleIds.Contains(part.Part.Spec.Id));
+                    }
+                    // This physical unit still exists in stock. It is unavailable to
+                    // automatic packing in this preview, while other units remain eligible.
+                    offer.SkipFirstUnit = true;
+                    continue;
+                }
 
                 var layout = new MultiSheetLayout(layouts.Count + 1, sheet,
                     offer.SourceObjectId is null ? offer.Stock.Id : null, offer.SourceObjectId, offer.Stock.Material,
-                    result.Placements, result.Validation);
+                    result.Placements, result.Validation) { Obstacles = result.Obstacles };
                 layouts.Add(layout);
                 offer.Used++;
-                var placedHere = result.Placements.Select(item => item.Id).ToHashSet();
+                var placedHere = result.Placements.Concat(result.Obstacles).Select(item => item.Id).ToHashSet();
                 remaining.RemoveAll(item => placedHere.Contains(item.Part.Spec.Id));
 
                 if (layout.StockId.HasValue && options.RetainRemnants)
@@ -150,12 +183,16 @@ public static class MultiSheetNesting
             unplaced.Add(Diagnose(item));
         }
         return new MultiSheetPlan(stock, layouts.ToImmutable(), unplaced.MoveToImmutable(),
-            containers.ToImmutable(), excluded.ToImmutable(), remnants.ToImmutable(), remnantFindings.ToImmutable());
+            containers.ToImmutable(), excluded.ToImmutable(), remnants.ToImmutable(), remnantFindings.ToImmutable(),
+            options with { Placement = placement });
 
         UnnestedPart Diagnose(MultiSheetPart item)
         {
             CutPartSpec spec = item.Part.Spec;
-            RegionValidation valid = GeometryValidator.Validate(spec.Id, spec.Geometry, placement.ToleranceMm, cancellationToken: token);
+            if (item.FixedStockId.HasValue)
+                return new(spec.Id, UnplacedReason.FixedPosition, [new(ValidationCode.LockedPosition, spec.Id)]);
+            RegionValidation valid = GeometryValidator.Validate(spec.Id, spec.Geometry,
+                NestingObjects.Tolerance(spec, placement.ToleranceMm), cancellationToken: token);
             if (!valid.IsValid)
                 return new(spec.Id, UnplacedReason.InvalidGeometry, valid.Findings);
             if (!double.IsFinite(spec.ToolRadiusMm) || spec.ToolRadiusMm < 0 || spec.ToolRadiusMm > PointMm.CoordinateLimit)
@@ -179,7 +216,7 @@ public static class MultiSheetNesting
                 mismatch = null;
 
                 NestingSheet sheet = offer.NewInstance();
-                TrueShapeResult single = TrueShapeNesting.Place(sheet, [item.Part], placement, token);
+                TrueShapeResult single = Place(sheet, [item.Part], optimize: false)!;
                 if (single.Placements.Length > 0)
                 {
                     if (offer.Available)
@@ -206,9 +243,15 @@ public static class MultiSheetNesting
         {
             double[] allowed = TrueShapeNesting.AllowedAngles(part.Spec, sheet.GrainDegrees);
             ImmutableArray<double> alternatives = new[] { 0d, 90d, 180d, 270d }.Except(allowed).ToImmutableArray();
-            return !alternatives.IsEmpty && TrueShapeNesting.Place(sheet,
-                [part with { Spec = part.Spec with { AllowedAngles = alternatives } }], placement, token).Placements.Length > 0;
+            return !alternatives.IsEmpty && Place(sheet,
+                [part with { Spec = part.Spec with { AllowedAngles = alternatives } }], optimize: false)!.Placements.Length > 0;
         }
+
+        TrueShapeResult? Place(NestingSheet sheet, NestingPart[] input, bool optimize) => options.Mode == NestingMode.Rectangle
+            ? RectangleNesting.Place(sheet, input, placement, options.Rectangle, token)
+            : optimize && options.SearchPerSheet is NestingSearchOptions search
+                ? NestingOptimizer.Search(sheet, input, placement, search, token).BestLayout
+                : TrueShapeNesting.Place(sheet, input, placement, token);
     }
 
     private static int DiagnosticPriority(UnplacedReason reason) => reason switch
@@ -227,7 +270,7 @@ public static class MultiSheetNesting
         _ => 0
     };
 
-    private static UnplacedReason? Compatible(StockMaterial? required, StockMaterial? available)
+    internal static UnplacedReason? Compatible(StockMaterial? required, StockMaterial? available)
     {
         if (!Matches(required?.MaterialType, available?.MaterialType) ||
             required?.ThicknessMm is double thickness && (available?.ThicknessMm is not double inStock ||
@@ -248,7 +291,9 @@ public static class MultiSheetNesting
         public StockSheet Stock { get; } = stock;
         public Guid? SourceObjectId { get; } = sourceObjectId;
         public int Used { get; set; }
-        public bool Available => Used < Stock.Quantity;
+        public bool SkipFirstUnit { get; set; }
+        public bool IsFirstUnit => Used == 0 && !SkipFirstUnit;
+        public bool Available => Used < Stock.Quantity - (SkipFirstUnit ? 1 : 0);
 
         public NestingSheet NewInstance() => new(Guid.NewGuid(), Stock.Geometry, Stock.GrainDegrees);
     }

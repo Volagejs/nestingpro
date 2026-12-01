@@ -155,7 +155,7 @@ public static class NestingOptimizer
                 {
                     CutPartSpec spec = part.Spec;
                     RegionValidation valid = cache.Validation(spec.Id, () => GeometryValidator.Validate(spec.Id, spec.Geometry,
-                        placementOptions.ToleranceMm, cancellationToken: token));
+                        NestingObjects.Tolerance(spec, placementOptions.ToleranceMm), cancellationToken: token));
                     if (!valid.IsValid || !double.IsFinite(spec.ToolRadiusMm) ||
                         spec.ToolRadiusMm < 0 || spec.ToolRadiusMm > PointMm.CoordinateLimit)
                         return default;

@@ -2,6 +2,10 @@
 
 ## Geliştirme sürümü
 
+- MaxRects Rectangle Nesting, gerçek levha konturuna göre kutu doğrulaması ve çoklu levha desteği eklendi.
+- Multiply için istenen ve kapasiteye göre adetler, satır/sütun, ayrı boşluklar, dönüşümlü dizilim ve kaynak grup kimliği eklendi.
+- Manuel düzenleme için doğrulanan taslaklar, taşıma, açı, hizalama, levha değişimi, konum kilidi ve Undo/Redo eklendi. Nesne ayarları yaklaşım toleransını, açıları, renk gruplarını, işleme durumunu ve sabit engelleri kapsıyor.
+
 - Düzensiz ve delikli vektör levhalarda çoklu yerleşim, stok türü seçimi, adet ve levha sınırı eklendi.
 - Onaylı yerleşim için sürümlü stok kaydı eklendi. Gerçek kesim bölgelerinden doğrulanmış artıklar üretiliyor, yeniden kullanılan veya eski ön izlemeler reddediliyor.
 - Kavisli levhanın dış boşluğunu üretmek için kullanılan hesaplama çerçevesi, tek noktada birleşen geçersiz boşluk konturlarını önlüyor.

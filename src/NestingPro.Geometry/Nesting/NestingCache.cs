@@ -65,6 +65,7 @@ internal sealed class NestingCache
     {
         public bool Equals(NestingPart? a, NestingPart? b) => ReferenceEquals(a, b) ||
             (a is not null && b is not null && a.RotationPivot == b.RotationPivot &&
+             a.Spec.ApproximationMm == b.Spec.ApproximationMm &&
              a.Spec.Geometry.FillRule == b.Spec.Geometry.FillRule && a.Spec.ToolRadiusMm.Equals(b.Spec.ToolRadiusMm) &&
              Match(a.Spec.Geometry.OuterContours, b.Spec.Geometry.OuterContours) &&
              Match(a.Spec.Geometry.InnerContours, b.Spec.Geometry.InnerContours) &&
@@ -74,6 +75,7 @@ internal sealed class NestingCache
         {
             var hash = new System.HashCode();
             hash.Add(part.RotationPivot);
+            hash.Add(part.Spec.ApproximationMm);
             hash.Add(part.Spec.Geometry.FillRule);
             hash.Add(part.Spec.ToolRadiusMm);
             Add(part.Spec.Geometry.OuterContours);

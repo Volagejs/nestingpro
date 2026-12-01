@@ -7,7 +7,7 @@ using NestingPro.Geometry.Validation;
 namespace NestingPro.Geometry.Nesting;
 
 public sealed record NestingSheet(Guid Id, PartGeometry Material, double? GrainDegrees = null);
-public sealed record NestingPart(CutPartSpec Spec, PointMm RotationPivot = default);
+public sealed record NestingPart(CutPartSpec Spec, PointMm RotationPivot = default, RigidTransform? LockedTransform = null);
 
 public sealed record TrueShapeOptions(
     double MinimumGapMm = 0, double EdgePaddingMm = 0, bool AllowInside = true,
@@ -18,7 +18,10 @@ public sealed record UnnestedPart(Guid PartId, UnplacedReason Reason, ImmutableA
 
 public sealed record TrueShapeResult(
     Guid SheetId, ImmutableArray<CutPlacement> Placements, ImmutableArray<UnnestedPart> Unplaced,
-    RegionValidation Validation);
+    RegionValidation Validation)
+{
+    public ImmutableArray<CutPlacement> Obstacles { get; init; } = [];
+}
 
 public static class TrueShapeNesting
 {
@@ -60,6 +63,9 @@ public static class TrueShapeNesting
             cancellationToken.ThrowIfCancellationRequested();
             if (part.Spec.Id == Guid.Empty || !identities.Add(part.Spec.Id))
                 throw new ArgumentException("Part identifiers must be nonempty and unique within a nesting job.", nameof(parts));
+            FitPolygons.ValidateArguments(0, NestingObjects.Tolerance(part.Spec, 0.001));
+            if (part.Spec.IsObstacle && part.LockedTransform is null)
+                throw new ArgumentException("An obstacle requires a fixed transform.", nameof(parts));
             requested.Add(part);
         }
         return requested;
@@ -94,13 +100,37 @@ public static class TrueShapeNesting
 
         var accepted = new List<AcceptedPart>();
         var validationOptions = new SheetValidationOptions(options.MinimumGapMm, options.EdgePaddingMm,
-            options.ToleranceMm, sheet.GrainDegrees, options.AllowCommonLine);
-        foreach (NestingPart part in requested)
+            options.ToleranceMm, sheet.GrainDegrees, options.AllowCommonLine, options.AllowInside);
+        NestingPart[] fixedParts = requested.Where(part => part.LockedTransform.HasValue).ToArray();
+        var fixedPlacements = fixedParts.Select(part => new CutPlacement(part.Spec.Id, part.LockedTransform!.Value)).ToArray();
+        if (fixedParts.Length != 0)
+        {
+            RegionValidation fixedValidation = PlacementValidation.Validate(sheet.Material, fixedParts.Select(part => part.Spec),
+                fixedPlacements, validationOptions, cancellationToken);
+            if (!fixedValidation.IsValid)
+                return RejectFixed(fixedValidation);
+            try
+            {
+                foreach (NestingPart part in fixedParts)
+                {
+                    var (fixedFootprint, collision, solid) = PrepareRotation(part, part.LockedTransform!.Value, options, cancellationToken);
+                    accepted.Add(new(part.Spec, new CutPlacement(part.Spec.Id, part.LockedTransform.Value), default,
+                        fixedFootprint, collision, solid, default, true));
+                }
+            }
+            catch (Exception error) when (error is InvalidOperationException or ArgumentException or OverflowException)
+            {
+                return RejectFixed(new RegionValidation([new(ValidationCode.Precision, sheet.Id)]));
+            }
+        }
+
+        foreach (NestingPart part in requested.Where(part => !part.LockedTransform.HasValue))
         {
             cancellationToken.ThrowIfCancellationRequested();
             CutPartSpec spec = part.Spec;
-            RegionValidation valid = cache?.Validation(spec.Id, () => ValidateRegion(spec.Id, spec.Geometry))
-                ?? ValidateRegion(spec.Id, spec.Geometry);
+            double tolerance = NestingObjects.Tolerance(spec, options.ToleranceMm);
+            RegionValidation valid = cache?.Validation(spec.Id, () => ValidateRegion(spec.Id, spec.Geometry, tolerance))
+                ?? ValidateRegion(spec.Id, spec.Geometry, tolerance);
             if (!valid.IsValid || !double.IsFinite(spec.ToolRadiusMm) ||
                 spec.ToolRadiusMm < 0 || spec.ToolRadiusMm > PointMm.CoordinateLimit)
             {
@@ -135,7 +165,7 @@ public static class TrueShapeNesting
                         continue;
                     hasDomain = true;
                     var candidates = new TranslationCandidates(domain, options.MaximumCandidatesPerRotation,
-                        options.ToleranceMm, cancellationToken);
+                        tolerance, cancellationToken);
                     RotationKey key = cache?.Key(part, angle) ?? default;
                     Candidate? candidate = Find(spec, rotation, key, moved, collision, solidMaterial, domain, edge, candidates);
                     limited |= candidates.Truncated;
@@ -156,7 +186,7 @@ public static class TrueShapeNesting
             }
 
             accepted.Add(new AcceptedPart(spec, best.Placement, best.Translation, best.Occupied, best.Collision,
-                best.SolidMaterial, best.Key));
+                best.SolidMaterial, best.Key, false));
         }
 
         var placements = accepted.Select(a => a.Placement).ToImmutableArray();
@@ -177,15 +207,24 @@ public static class TrueShapeNesting
             GridBounds bounds = NestingPolygons.Translate(part.Occupied.Bounds, part.Translation);
             occupied = occupied?.Union(bounds) ?? bounds;
         }
-        return Finish(placements, final, occupied, material.Bounds);
+        return Finish(accepted.Where(part => !part.Spec.IsObstacle).Select(part => part.Placement).ToImmutableArray(),
+            final, occupied, material.Bounds, accepted.Where(part => part.Spec.IsObstacle).Select(part => part.Placement).ToImmutableArray());
 
         PlacementRun Finish(ImmutableArray<CutPlacement> output, RegionValidation validation,
-            GridBounds? occupied = null, GridBounds? sheetBounds = null) =>
+            GridBounds? occupied = null, GridBounds? sheetBounds = null, ImmutableArray<CutPlacement> obstacles = default) =>
             new(new TrueShapeResult(sheet.Id, output, requested.Where(part => ledger.ContainsKey(part.Spec.Id))
-                .Select(part => ledger[part.Spec.Id]).ToImmutableArray(), validation), occupied, sheetBounds);
+                .Select(part => ledger[part.Spec.Id]).ToImmutableArray(), validation)
+                { Obstacles = obstacles.IsDefault ? [] : obstacles }, occupied, sheetBounds);
 
-        RegionValidation ValidateRegion(Guid id, PartGeometry geometry) => GeometryValidator.Validate(id, geometry,
-            options.ToleranceMm, cancellationToken: cancellationToken);
+        PlacementRun RejectFixed(RegionValidation validation)
+        {
+            foreach (NestingPart part in requested)
+                ledger.Add(part.Spec.Id, new(part.Spec.Id, UnplacedReason.FixedPosition, validation.Findings));
+            return Finish([], validation);
+        }
+
+        RegionValidation ValidateRegion(Guid id, PartGeometry geometry, double? tolerance = null) => GeometryValidator.Validate(id, geometry,
+            tolerance ?? options.ToleranceMm, cancellationToken: cancellationToken);
 
         Candidate? Find(CutPartSpec spec, RigidTransform rotation, RotationKey key, Footprint moved, Footprint collision,
             Footprint? solidMaterial, GridBounds domain, long edge, TranslationCandidates candidates)
@@ -204,7 +243,7 @@ public static class TrueShapeNesting
                     bounds.Top - collision.Bounds.Bottom + gap);
                 if (!search.IsNear(domain, 0))
                     continue;
-                Paths64 noFit = cache?.NoFit(other.Key, key, gap, () => kernel.NoFit(other.Collision, collision, gap))
+                Paths64 noFit = (other.Fixed ? null : cache?.NoFit(other.Key, key, gap, () => kernel.NoFit(other.Collision, collision, gap)))
                     ?? kernel.NoFit(other.Collision, collision, gap);
                 forbidden.Add(NestingPolygons.Translate(noFit, other.Translation));
                 blockers.Add((other, gap));
@@ -300,10 +339,11 @@ public static class TrueShapeNesting
         CancellationToken token)
     {
         CutPartSpec spec = part.Spec;
-        Footprint moved = NestingPolygons.Prepare(spec.Geometry, rotation, options.ToleranceMm, token, spec);
+        double tolerance = NestingObjects.Tolerance(spec, options.ToleranceMm);
+        Footprint moved = NestingPolygons.Prepare(spec.Geometry, rotation, tolerance, token, spec);
         Footprint collision = options.AllowInside ? moved : moved.FillHoles(token);
         Footprint? solidMaterial = options.AllowInside ? null : spec.Toolpaths.IsDefaultOrEmpty ? collision
-            : NestingPolygons.Prepare(spec.Geometry, rotation, options.ToleranceMm, token).FillHoles(token);
+            : NestingPolygons.Prepare(spec.Geometry, rotation, tolerance, token).FillHoles(token);
         return new(moved, collision, solidMaterial);
     }
 
@@ -345,7 +385,7 @@ public static class TrueShapeNesting
         Footprint Collision, Footprint? SolidMaterial, RotationKey Key, (long Y, long X, double Angle) Score);
 
     private sealed record AcceptedPart(CutPartSpec Spec, CutPlacement Placement, Point64 Translation,
-        Footprint Occupied, Footprint Collision, Footprint? SolidMaterial, RotationKey Key);
+        Footprint Occupied, Footprint Collision, Footprint? SolidMaterial, RotationKey Key, bool Fixed);
 }
 
 internal sealed record RotatedFootprint(Footprint Occupied, Footprint Collision, Footprint? SolidMaterial);

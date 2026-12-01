@@ -12,7 +12,7 @@
 ## Bağımsız xUnit testleri
 
 - Release build 0 hata, 0 uyarı. Paket kilitleriyle yerel geri yükleme başarılı.
-- 169 geçti, 0 başarısız, 0 atlandı. Birimler, kenar boşluğu, Bézier hata sınırı, Boolean ve offset, küçük delik, açık yol çakışması, gerçek parça mesafesi, parça ve levha boşlukları, kimlik/adet, dönüş/yön, takım yarıçapı, optimizasyon ve fiziksel stok doğrulandı.
+- 193 geçti, 0 başarısız, 0 atlandı. Geometri, CAD araçları, optimizasyon, fiziksel stok, Rectangle Nesting, Multiply ve manuel yerleşim doğrulandı.
 - Smart Divide testleri yedi konturlu ABO, dokuz konturlu 888, iç içe dört seviye, Even-Odd ve Non-Zero, açık konturlar, konkav oyuk, uzamsal indeks, Türkçe karakter ilişkileri, kırık eğri adayları ve 2.000 konturlu bölmeyi kapsıyor.
 - İlk çalıştırmada üç test koleksiyon kimliği karşılaştırması nedeniyle başarısız oldu. Kontrol, ayırıcının koruduğu özgün kontur örneklerinin kimliğine ve beklenen adede taşındı.
 
@@ -54,6 +54,14 @@ Fiziksel adet ve maksimum levha sınırının nedenleri ayrıştırıldı. Ön i
 
 6 × 6 mm artık bir sonraki işte kullanıldı. Köprü biçimli levha kesildiğinde üç artık ayrı stok kayıtlarına dönüştü. Delik ve takım süpürmesi artık alana eklenmedi. İlk turda kavisli levhanın gerçek konturu yapay dış çerçeveye tek noktada temas ettiğinde oluşan boşluk topolojisi düzeltildi.
 
+### Aşama 9 ek yerleşim araçları testleri
+
+24 senaryo MaxRects ölçütlerini, 2 mm aralığı ve 1 mm kenar boşluğunu, malzeme yönünü, dönme merkezini, özel levha deliğini ve çoklu stok adedini sınar. Bir L parçası True Shape ile aynı L levhaya sığdı. Rectangle modunda sınır kutusu reddedildi ve bağımsız doğrulama küçük parçanın güvenli yerleşimini kabul etti.
+
+Multiply testleri 2 × 3 düzende 1 mm yatay ve 2 mm dikey aralığı, 180° dönüşümlü düzeni, otomatik dönüşle dört kopyanın sığmasını, orijinal grup konturlarını, iki levhada sekiz kopyayı, güvenli aday tavanını ve kısmi onayı kapsar.
+
+Manuel testler çakışmayı, yetersiz açıklığı, izinsiz açıyı, eski taslağı, renk uyumsuzluğunu, hassas taşıma ve hizalamayı, Undo/Redo ve başka levhaya taşımayı kapsar. İki otomatik motorda da sabit parçaların rijit dönüşümleri korunur. Engelli levhanın stoğu tüketilmeden aynı türdeki bir sonraki fiziksel levha kullanılabilir. Manuel hareketten sonra artık stok geometrisi yeniden üretildi. Nesne yaklaşımı, açı ve renk grubu öncelikleri de doğrulandı.
+
 ## Gerçek CorelDRAW 2021 testi
 
 ```powershell
@@ -76,5 +84,7 @@ Aşama 6 doğrulamasında yerel okuma testi geçti. Smart Divide ilk çalıştı
 Aşama 7 Release derlemesiyle CorelDRAW 23.1.0.389 okuma ve Smart Divide regresyon paketleri geçti. Optimizasyon motoru bağımsız xUnit paketinde sınandı.
 
 Aşama 8 Release derlemesiyle CorelDRAW 23.1.0.389 okuma ve Smart Divide regresyon paketleri tekrar geçti. Çoklu levha ve stok onayı bağımsız xUnit paketlerinde doğrulandı.
+
+Aşama 9 Release derlemesiyle CorelDRAW 23.1.0.389 okuma ve Smart Divide regresyon paketleri geçti. Yeni yerleşim araçları bağımsız xUnit testlerinde doğrulandı.
 
 GMS, araç çubuğu, WPF, çok oturum, Windows 10, kurulum ve kaldırma için ürün testleri ileriki aşamalarda. [GitHub Actions](https://github.com/Volagejs/nestingpro/actions)

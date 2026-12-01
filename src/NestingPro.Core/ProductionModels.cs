@@ -56,7 +56,8 @@ public sealed record PlacedPart(Guid ObjectId, Guid PartId, Guid SheetId, RigidT
 
 public enum UnplacedReason
 {
-    TooLarge, Rotation, InsufficientSpace, InvalidGeometry, SheetLimit, Color, Material, Layer, SearchLimit, StockUnavailable
+    TooLarge, Rotation, InsufficientSpace, InvalidGeometry, SheetLimit, Color, Material, Layer, SearchLimit, StockUnavailable,
+    FixedPosition
 }
 
 public sealed record UnplacedPart(Guid ObjectId, Guid PartId, UnplacedReason Reason)

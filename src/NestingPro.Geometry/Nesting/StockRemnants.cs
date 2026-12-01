@@ -24,11 +24,12 @@ internal static class StockRemnants
 
             var cuts = new Paths64();
             long vertices = 0;
-            foreach (CutPlacement placement in layout.Placements)
+            foreach (CutPlacement placement in layout.Placements.Concat(layout.Obstacles))
             {
                 token.ThrowIfCancellationRequested();
                 CutPartSpec spec = parts[placement.Id].Spec;
-                Footprint used = NestingPolygons.Prepare(spec.Geometry, placement.Transform, tolerance, token, spec);
+                Footprint used = NestingPolygons.Prepare(spec.Geometry, placement.Transform,
+                    Math.Min(tolerance, NestingObjects.Tolerance(spec, tolerance)), token, spec);
                 // The nominal perimeter can still be cut when explicit toolpaths only describe lead-ins.
                 Paths64 removed = NestingPolygons.Offset(used.Paths,
                     Clearance(used.ErrorMm + spec.ToolRadiusMm), arcTolerance, token);
