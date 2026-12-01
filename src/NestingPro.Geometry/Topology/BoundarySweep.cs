@@ -16,6 +16,13 @@ internal readonly record struct GridBounds(long Left, long Bottom, long Right, l
     public GridBounds Union(GridBounds other) =>
         new(Math.Min(Left, other.Left), Math.Min(Bottom, other.Bottom),
             Math.Max(Right, other.Right), Math.Max(Top, other.Top));
+
+    public bool IsNear(GridBounds other, double marginMm)
+    {
+        double margin = marginMm * PolygonGrid.Scale;
+        return Left <= other.Right + margin && other.Left <= Right + margin &&
+            Bottom <= other.Top + margin && other.Bottom <= Top + margin;
+    }
 }
 
 internal enum EdgeContact { None, Touch, Cross, Overlap }

@@ -1,0 +1,249 @@
+using System.Collections.Immutable;
+using Clipper2Lib;
+using NestingPro.Core;
+using NestingPro.Geometry.Topology;
+
+namespace NestingPro.Geometry.Validation;
+
+public sealed record CutPartSpec(Guid Id, PartGeometry Geometry, ImmutableArray<double> AllowedAngles,
+    double? GrainDegrees = null, ImmutableArray<Contour> Toolpaths = default, double ToolRadiusMm = 0);
+
+public sealed record CutPlacement(Guid Id, RigidTransform Transform);
+public sealed record SheetValidationOptions(double MinimumPartGapMm, double EdgePaddingMm,
+    double FlatteningToleranceMm = 0.001, double? SheetGrainDegrees = null, bool AllowCommonLine = false);
+
+public static class PlacementValidation
+{
+    public static RegionValidation Validate(PartGeometry sheet, IEnumerable<CutPartSpec> expected,
+        IEnumerable<CutPlacement> placements, SheetValidationOptions options, CancellationToken token = default)
+    {
+        RequireDistance(options.MinimumPartGapMm);
+        RequireDistance(options.EdgePaddingMm);
+        var findings = ImmutableArray.CreateBuilder<ValidationFinding>();
+        RegionValidation sheetValidation = GeometryValidator.Validate(Guid.Empty, sheet, options.FlatteningToleranceMm,
+            cancellationToken: token);
+        findings.AddRange(sheetValidation.Findings);
+        if (!sheetValidation.IsValid)
+            return new RegionValidation(findings.ToImmutable());
+
+        double tolerance = options.FlatteningToleranceMm;
+        Region container = CreateRegion(sheet, default, tolerance, token);
+        var expectedParts = expected.ToDictionary(part => part.Id);
+        var seen = new HashSet<Guid>();
+        var parts = new List<(CutPartSpec Spec, Region Shape, RigidTransform Transform)>();
+        foreach (CutPlacement placement in placements)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!seen.Add(placement.Id))
+            {
+                findings.Add(new(ValidationCode.DuplicatePart, placement.Id));
+                continue;
+            }
+            if (!expectedParts.TryGetValue(placement.Id, out CutPartSpec? spec))
+            {
+                findings.Add(new(ValidationCode.UnknownPart, placement.Id));
+                continue;
+            }
+
+            double degrees = placement.Transform.RotationDegrees;
+            if (!double.IsFinite(degrees))
+            {
+                findings.Add(new(ValidationCode.Rotation, placement.Id));
+                continue;
+            }
+            if (!spec.AllowedAngles.IsDefaultOrEmpty && !spec.AllowedAngles.Any(angle => NearAngle(angle, degrees, 360)))
+                findings.Add(new(ValidationCode.Rotation, placement.Id));
+            if (spec.GrainDegrees is double grain && (options.SheetGrainDegrees is not double sheetGrain ||
+                !NearAngle(grain + degrees, sheetGrain, 180)))
+                findings.Add(new(ValidationCode.Grain, placement.Id));
+
+            RegionValidation validation = GeometryValidator.Validate(spec.Id, spec.Geometry, tolerance, cancellationToken: token);
+            findings.AddRange(validation.Findings);
+            if (!validation.IsValid)
+                continue;
+            try
+            {
+                Region region = CreateRegion(spec.Geometry, placement.Transform, tolerance, token);
+                if (HasArea(PolygonOperation.Difference, region, container))
+                    findings.Add(new(ValidationCode.OutsideSheet, spec.Id));
+                else if (TooClose(region, container, options.EdgePaddingMm, token))
+                    findings.Add(new(ValidationCode.EdgeClearance, spec.Id));
+                parts.Add((spec, region, placement.Transform));
+            }
+            catch (Exception error) when (error is ArgumentOutOfRangeException or InvalidOperationException or OverflowException)
+            {
+                findings.Add(new(ValidationCode.Precision, spec.Id));
+            }
+        }
+
+        foreach (Guid missing in expectedParts.Keys.Where(id => !seen.Contains(id)))
+            findings.Add(new(ValidationCode.MissingPart, missing));
+
+        for (int i = 0; i < parts.Count; i++)
+        {
+            token.ThrowIfCancellationRequested();
+            var a = parts[i];
+            for (int j = i + 1; j < parts.Count; j++)
+            {
+                token.ThrowIfCancellationRequested();
+                var b = parts[j];
+                double gap = options.MinimumPartGapMm + a.Shape.ErrorMm + b.Shape.ErrorMm;
+                if (!a.Shape.Bounds.IsNear(b.Shape.Bounds, gap))
+                    continue;
+                if (HasArea(PolygonOperation.Intersection, a.Shape, b.Shape))
+                    findings.Add(new(ValidationCode.Overlap, a.Spec.Id, b.Spec.Id));
+                else if (TooClose(a.Shape, b.Shape, options.MinimumPartGapMm, token))
+                    findings.Add(new(ValidationCode.PartClearance, a.Spec.Id, b.Spec.Id));
+                if (!options.AllowCommonLine && a.Shape.ErrorMm == 0 && b.Shape.ErrorMm == 0 &&
+                    SharesCut(a.Shape, b.Shape, token))
+                    findings.Add(new(ValidationCode.DuplicateCut, a.Spec.Id, b.Spec.Id));
+            }
+
+            if (a.Spec.Toolpaths.IsDefaultOrEmpty)
+                continue;
+            RequireDistance(a.Spec.ToolRadiusMm);
+            foreach (Contour path in a.Spec.Toolpaths)
+            {
+                token.ThrowIfCancellationRequested();
+                try
+                {
+                    PointMm[] line = BezierFlattener.Flatten(path, tolerance, token)
+                        .Select(point => Transform(point, a.Transform)).ToArray();
+                    double margin = a.Spec.ToolRadiusMm + (path.Segments.Any(s => s is CubicBezier) ? tolerance : 0);
+                    double padding = options.EdgePaddingMm + margin + container.ErrorMm;
+                    bool unsafePath = !InMaterial(container, line[0]) || !InMaterial(container, line[^1]) ||
+                        TouchesRegion(line, container, padding, token);
+                    unsafePath |= parts.Where(other => other.Spec.Id != a.Spec.Id).Any(other =>
+                        InMaterial(other.Shape, line[0]) || InMaterial(other.Shape, line[^1]) ||
+                        TouchesRegion(line, other.Shape, margin + options.MinimumPartGapMm + other.Shape.ErrorMm, token));
+                    if (unsafePath)
+                        findings.Add(new(ValidationCode.UnsafeToolpath, a.Spec.Id, path.Id));
+                }
+                catch (Exception error) when (error is ArgumentOutOfRangeException or InvalidOperationException or OverflowException)
+                {
+                    findings.Add(new(ValidationCode.Precision, a.Spec.Id, path.Id));
+                }
+            }
+        }
+
+        return new RegionValidation(findings.ToImmutable());
+    }
+
+    private static Region CreateRegion(PartGeometry geometry, RigidTransform transform, double tolerance,
+        CancellationToken token)
+    {
+        Contour[] contours = geometry.OuterContours.Concat(geometry.InnerContours).ToArray();
+        double error = 0;
+        var raw = new List<IReadOnlyList<PointMm>>();
+        foreach (Contour contour in contours)
+        {
+            double rounding = 0;
+            PointMm[] polygon = BezierFlattener.Flatten(contour, tolerance, token)
+                .Select(point => Transform(point, transform)).ToArray();
+            foreach (PointMm point in polygon)
+            {
+                PointMm snapped = PolygonGrid.FromGrid(PolygonGrid.ToGrid(point));
+                rounding = Math.Max(rounding, double.Hypot(snapped.X - point.X, snapped.Y - point.Y));
+            }
+
+            error = Math.Max(error, rounding + (contour.Segments.Any(segment => segment is CubicBezier) ? tolerance : 0));
+            raw.Add(polygon);
+        }
+
+        var normalized = PolygonOperations.Combine(PolygonOperation.Union, raw, [], geometry.FillRule);
+        if (normalized.IsEmpty)
+            throw new InvalidOperationException("Region disappeared on the calculation grid.");
+
+        IReadOnlyList<PointMm>[] boundaries = normalized.Select(path => (IReadOnlyList<PointMm>)path).ToArray();
+        GridEdge[] edges = boundaries.SelectMany(path => Edges(path.Append(path[0]))).ToArray();
+        GridBounds bounds = edges.Select(edge => edge.Bounds).Aggregate((a, b) => a.Union(b));
+        return new Region(boundaries, edges, bounds, error);
+    }
+
+    private static PointMm Transform(PointMm point, RigidTransform transform)
+    {
+        double degrees = transform.RotationDegrees % 360;
+        (double sin, double cos) = degrees switch
+        {
+            0 => (0, 1), 90 or -270 => (1, 0), 180 or -180 => (0, -1), 270 or -90 => (-1, 0),
+            _ => Math.SinCos(degrees * Math.PI / 180)
+        };
+        double x = point.X - transform.Pivot.X;
+        double y = point.Y - transform.Pivot.Y;
+        return new PointMm(transform.Pivot.X + cos * x - sin * y + transform.Translation.X,
+            transform.Pivot.Y + sin * x + cos * y + transform.Translation.Y);
+    }
+
+    private static IEnumerable<GridEdge> Edges(IEnumerable<PointMm> points)
+    {
+        using var iterator = points.GetEnumerator();
+        if (!iterator.MoveNext())
+            yield break;
+        Point64 previous = PolygonGrid.ToGrid(iterator.Current);
+        while (iterator.MoveNext())
+        {
+            Point64 next = PolygonGrid.ToGrid(iterator.Current);
+            yield return new GridEdge(0, 0, int.MaxValue, previous, next);
+            previous = next;
+        }
+    }
+
+    private static bool HasArea(PolygonOperation operation, Region subject, Region clip) =>
+        PolygonOperations.Combine(operation, subject.Boundaries, clip.Boundaries, ContourFillRule.NonZero)
+            .Any(path => PolygonOperations.SignedArea(path) != 0);
+
+    private static bool InMaterial(Region region, PointMm point) =>
+        region.Boundaries.Count(path => PolygonOperations.Locate(point, path) != PolygonLocation.Outside) % 2 == 1;
+
+    private static bool SharesCut(Region a, Region b, CancellationToken token) =>
+        AnyEdge(a.Edges, b.Edges, 0, (left, right) => left.Contact(right) == EdgeContact.Overlap, token);
+
+    private static bool TooClose(Region a, Region b, double margin, CancellationToken token)
+    {
+        double required = margin + a.ErrorMm + b.ErrorMm;
+        return required > 0 && AnyEdge(a.Edges, b.Edges, required,
+            (left, right) => DistanceSquared(left, right) + 1e-18 < required * required, token);
+    }
+
+    private static bool TouchesRegion(PointMm[] line, Region region, double margin, CancellationToken token) =>
+        AnyEdge(Edges(line), region.Edges, margin + 2 / PolygonGrid.Scale,
+            (left, right) => DistanceSquared(left, right) <= Math.Pow(margin + 2 / PolygonGrid.Scale, 2), token);
+
+    private static bool AnyEdge(IEnumerable<GridEdge> left, GridEdge[] right, double margin,
+        Func<GridEdge, GridEdge, bool> predicate, CancellationToken token)
+    {
+        foreach (GridEdge a in left)
+        foreach (GridEdge b in right)
+        {
+            token.ThrowIfCancellationRequested();
+            if (a.Bounds.IsNear(b.Bounds, margin) && predicate(a, b))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static double DistanceSquared(GridEdge a, GridEdge b)
+    {
+        if (a.Bounds.IsNear(b.Bounds, 0) && a.Contact(b) != EdgeContact.None)
+            return 0;
+
+        PointMm p = PolygonGrid.FromGrid(a.A);
+        PointMm q = PolygonGrid.FromGrid(a.B);
+        PointMm r = PolygonGrid.FromGrid(b.A);
+        PointMm s = PolygonGrid.FromGrid(b.B);
+        return Math.Min(Math.Min(BezierFlattener.DistanceSquared(p, r, s), BezierFlattener.DistanceSquared(q, r, s)),
+            Math.Min(BezierFlattener.DistanceSquared(r, p, q), BezierFlattener.DistanceSquared(s, p, q)));
+    }
+
+    private static bool NearAngle(double first, double second, double modulus) =>
+        Math.Abs(Math.IEEERemainder(first - second, modulus)) <= 1e-8;
+
+    private static void RequireDistance(double value)
+    {
+        if (!double.IsFinite(value) || value < 0 || value > PointMm.CoordinateLimit)
+            throw new ArgumentOutOfRangeException(nameof(value));
+    }
+
+    private sealed record Region(IReadOnlyList<PointMm>[] Boundaries, GridEdge[] Edges, GridBounds Bounds, double ErrorMm);
+}
