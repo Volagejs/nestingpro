@@ -25,7 +25,11 @@
 | Rectangle Nesting, Multiply ve manuel nesting | 12–16 | Planned | Bağımsız motorlar ve manuel doğrulama bekliyor. |
 | Köşe algılama ve seçili düğüm | 23–30, 47 | Tested | Bézier teğeti, malzeme tarafı, kontur hiyerarşisi ve açı filtresi. |
 | Dog-bone Inner/Outer ve Extend Nodes | 23–30, 47 | Tested | Bağımsız vektör motoru, boyut türleri, yerel yay, minimum köprü ve tekrar koruması. CorelDRAW yazma ve arayüz bağlantısı bekliyor. |
-| T-bone, Fillet, Inverted Fillet, Chamfer, Kerf ve Lead-in/out | 31–35, 39, 47 | Planned | Ayrı geometri yöntemleri bekliyor. |
+| T-bone | 31, 47 | Tested | İlk/ikinci, kısa/uzun, otomatik ve elle hizalanmış yönler. Kapalı kontur ve yeniden uygulama denetimi. |
+| Fillet, Inverted Fillet ve Chamfer | 32, 47 | Tested | Teğet yuvarlatma, ters kavis, mesafeli ve açılı pah, seçili düğüm, izinli yarıçap azaltma. |
+| Kerf Compensation | 34, 47 | Tested | Lazer/CNC ölçüleri, iç/dış/merkez/otomatik telafi, dar delik/topoloji uyarıları ve takım süpürme zarfı. |
+| Start/End Node Extension | 33, 47 | Tested | Açık teğet, düz ve dairesel yollar. Nominal veya kerf takım merkezi bağlantısı, levha ve parça boşluğu doğrulaması. |
+| CAD Tools CorelDRAW yazma ve WPF | 28, 35, 47–48 | Planned | Belgeye uygulama, Leave Original, araç çubuğu ve kullanıcı ön izlemesi Aşama 10/11'de. |
 | Referans CAD Size parametresini kalibre etme | 27, 39 | Blocked | Ölçekli, öncesi ve sonrası CDR ya da SVG örneği gerekli. |
 | WPF, preset, canlı istatistikler, TR/EN | 9–10, 22, 35–39 | Planned | Arayüz, gerçek ayarlar ve ön izleme bekliyor. |
 | Benchmark ve dağıtım | 44, 49, 53–54 | Planned | Ölçüm, üretim kabulü ve installer bekliyor. |

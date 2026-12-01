@@ -9,7 +9,7 @@ internal static class SegmentTrim
     private static readonly int[] SquaredCoefficients = [1, 6, 15, 20, 15, 6, 1];
 
     public static bool TryExitCircle(CurveSegment segment, bool fromStart, PointMm center, double radius,
-        out double parameter, out PointMm intersection)
+        out double parameter, out PointMm intersection, bool allowNode = false)
     {
         parameter = 0;
         intersection = default;
@@ -21,6 +21,7 @@ internal static class SegmentTrim
         double extent = Math.Max(Math.Abs(origin.X), Math.Abs(origin.Y));
         double epsilon = Math.Max(Math.Max(1e-10, radius * 1e-10), 4 * (Math.BitIncrement(extent) - extent));
         Direction2 fromCenter = Direction2.Between(center, origin);
+        bool atCircle = Math.Abs(fromCenter.Length - radius) <= epsilon;
         if (fromCenter.Length > radius + epsilon ||
             Direction2.Between(center, end).Length <= radius + epsilon)
             return false;
@@ -30,6 +31,12 @@ internal static class SegmentTrim
         {
             Direction2 chord = Direction2.Between(origin, end);
             double projection = fromCenter.Dot(chord.Unit);
+            if (allowNode && atCircle && projection >= -epsilon)
+            {
+                parameter = fromStart ? 0 : 1;
+                intersection = origin;
+                return true;
+            }
             double delta = projection * projection + (radius - fromCenter.Length) * (radius + fromCenter.Length);
             if (delta < 0)
                 return false;
@@ -45,8 +52,14 @@ internal static class SegmentTrim
                 : [cubic.End, cubic.Control2, cubic.Control1, cubic.Start];
             Direction2[] vectors = controls.Select(point => Direction2.Between(center, point) * (1 / radius)).ToArray();
             double[] coefficients = BernsteinSquaredDistance(vectors);
-            if (Math.Abs(fromCenter.Length - radius) <= epsilon)
+            if (atCircle)
                 coefficients[0] = 0;
+            if (allowNode && atCircle && coefficients.All(value => value >= 0))
+            {
+                parameter = fromStart ? 0 : 1;
+                intersection = origin;
+                return true;
+            }
             int sign = 0;
             int changes = 0;
             foreach (double value in coefficients)
@@ -121,6 +134,65 @@ internal static class SegmentTrim
     public static PointMm Evaluate(CurveSegment segment, double t) => segment is CubicBezier cubic
         ? Split(cubic, t).First.End
         : Mix(segment.Start, segment.End, t);
+
+    public static (Direction2 First, Direction2 Second) Derivatives(CurveSegment segment, double t)
+    {
+        if (segment is not CubicBezier cubic)
+            return (Direction2.Between(segment.Start, segment.End), default);
+
+        double u = 1 - t;
+        Direction2 a = Direction2.Between(cubic.Start, cubic.Control1);
+        Direction2 b = Direction2.Between(cubic.Control1, cubic.Control2);
+        Direction2 c = Direction2.Between(cubic.Control2, cubic.End);
+        return (a * (3 * u * u) + b * (6 * u * t) + c * (3 * t * t),
+            (b + -a) * (6 * u) + (c + -b) * (6 * t));
+    }
+
+    public static CurveSegment Reverse(CurveSegment segment) => segment is CubicBezier cubic
+        ? new CubicBezier(cubic.End, cubic.Control2, cubic.Control1, cubic.Start)
+        : new LineSegment(segment.End, segment.Start);
+
+    public static bool TryIntersectRay(CurveSegment segment, PointMm origin, Direction2 ray,
+        out double parameter, out PointMm intersection)
+    {
+        parameter = 0;
+        intersection = default;
+        PointMm[] controls = segment is CubicBezier cubic
+            ? [cubic.Start, cubic.Control1, cubic.Control2, cubic.End] : [segment.Start, segment.End];
+        double[] coefficients = controls.Select(point => ray.Cross(Direction2.Between(origin, point))).ToArray();
+        if (coefficients[0] == 0 || coefficients[^1] == 0 ||
+            Math.Sign(coefficients[0]) == Math.Sign(coefficients[^1]))
+            return false;
+
+        int lastSign = Math.Sign(coefficients[0]);
+        int variations = 0;
+        foreach (double coefficient in coefficients)
+        {
+            if (coefficient == 0)
+                continue;
+            int sign = Math.Sign(coefficient);
+            if (sign != lastSign)
+                variations++;
+            lastSign = sign;
+        }
+        if (variations != 1)
+            return false;
+
+        double low = 0, high = 1;
+        bool positive = coefficients[0] > 0;
+        for (int i = 0; i < 52; i++)
+        {
+            double middle = (low + high) / 2;
+            if ((ray.Cross(Direction2.Between(origin, Evaluate(segment, middle))) > 0) == positive)
+                low = middle;
+            else
+                high = middle;
+        }
+
+        parameter = (low + high) / 2;
+        intersection = Evaluate(segment, parameter);
+        return parameter is > 0 and < 1 && ray.Dot(Direction2.Between(origin, intersection)) > 0;
+    }
 
     private static (CubicBezier First, CubicBezier Second) Split(CubicBezier curve, double t)
     {

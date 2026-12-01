@@ -2,6 +2,11 @@
 
 ## Geliştirme sürümü
 
+- T-bone yön seçimi, teğet Fillet, ters kavisli Inverted Fillet ve simetrik, asimetrik veya açılı Chamfer eklendi.
+- Lazer ve CNC kerf telafisi nominal parça, takım merkezi konturları ve süpürme zarfını ayrı taşıyor. Kaybolan, bölünen veya kesişen sınırlar raporlanıyor.
+- Açık başlangıç/bitiş yolları gerçek çizgi veya kübik yay olarak üretiliyor. Kerf ile kullanıldığında bağlantı takım merkezi konturuna yapılıyor.
+- Yerleşim doğrulaması farklı parçalara ait süpürme alanı çakışmalarını ve aynı parçada yinelenen kesim aralıklarını bildiriyor.
+
 - Kapalı konturlarda gerçek teğet, delik rolü, malzeme tarafı ve seçili düğümleri kullanan köşe algılama eklendi.
 - Dog-bone ve bağımsız Extend Nodes, kaynak Bézier segmentlerini yerel olarak kısaltıyor ve doğrulanmış kübik yayları aynı kesim konturuna bağlıyor.
 - Nominal ve kesim sınırları ayrı döndürülüyor. Kısa kenar, yakın düğüm, minimum köprü ve güvenli olmayan topoloji atlama nedeni olarak raporlanıyor.

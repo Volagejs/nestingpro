@@ -12,7 +12,7 @@
 ## Bağımsız xUnit testleri
 
 - Release build 0 hata, 0 uyarı. Paket kilitleriyle yerel geri yükleme başarılı.
-- 58 geçti, 0 başarısız, 0 atlandı. Birimler, kenar boşluğu, Bézier hata sınırı, Boolean ve offset, küçük delik, açık yol çakışması, gerçek parça mesafesi, parça ve levha boşlukları, kimlik/adet, dönüş/yön, takım yarıçapı ve değiştirilmiş kontrol noktası doğrulandı.
+- 109 geçti, 0 başarısız, 0 atlandı. Birimler, kenar boşluğu, Bézier hata sınırı, Boolean ve offset, küçük delik, açık yol çakışması, gerçek parça mesafesi, parça ve levha boşlukları, kimlik/adet, dönüş/yön, takım yarıçapı ve değiştirilmiş kontrol noktası doğrulandı.
 - Smart Divide testleri yedi konturlu ABO, dokuz konturlu 888, iç içe dört seviye, Even-Odd ve Non-Zero, açık konturlar, konkav oyuk, uzamsal indeks, Türkçe karakter ilişkileri, kırık eğri adayları ve 2.000 konturlu bölmeyi kapsıyor.
 - İlk çalıştırmada üç test koleksiyon kimliği karşılaştırması nedeniyle başarısız oldu. Kontrol, ayırıcının koruduğu özgün kontur örneklerinin kimliğine ve beklenen adede taşındı.
 
@@ -29,6 +29,8 @@ Yalıtılmış test işleminde VSTest özel geçici dizin uyarısı verirse yaz�
 Kare delikte dört rahatlatma, 30°–120° açıklıklar, 5° teğet filtresi, 2,750 mm çap/yarıçap ayrımı, yansıma, dönüş, ters kontur yönü, L/U konturları ve Bézier kesişimi doğrulandı. Dar köşe ve köprü koruması, kendini kesen kaynak, tek düğüm seçimi, korunmuş yaylarla tekrar uygulama ve iptal kapsanıyor. Testler 1.000 bağımsız parça üzerinde çalıştı ve Smart Divide ile yerleşim doğrulamasının yeni kesim geometrisini doğru tükettiğini gösterdi.
 
 Test ölçüleri analitik CAD örneklerinden geliyor. Ekran görüntüleri yay yönünü gösteriyor ve ölçü kalibrasyonu için CDR veya ölçekli SVG gerekiyor. Bu aşamanın CAD araçları bağımsız geometri düzeyinde sınandı.
+
+T-bone testleri 60°, 90° ve 120° köşelerde merkez, yay, karşı kenar ve yön seçeneklerini doğrular. Fillet, ters kavis ve chamfer testleri çizgi/Bézier teğetliğini, ölçüleri, cebirsel açı çözümünü, açık yarıçap azaltma iznini ve topoloji korunmasını sınar. Kerf testleri lazer/CNC yarıçapı, delik kaybı, sınır bölünmesi ve süpürme zarfını kapsar. Başlangıç/bitiş testleri kapalı nominal geometriyi koruyan açık yolları, kerf takım merkezine bağlantıyı ve güvenlik mesafelerini doğrular. Yerleşim testlerinde çapları nedeniyle çakışan takım yolları ve yinelenen kesim aralıkları ayrı sınanır.
 
 ## Gerçek CorelDRAW 2021 testi
 

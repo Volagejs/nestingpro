@@ -12,7 +12,7 @@ public enum ValidationCode
     Contour, EmptyRegion, DuplicateContourId, IncorrectBoundaryRole, SmallHole, Precision,
     LockedShape, Bitmap, UnsupportedEffect, PowerClip, InvalidGroup,
     UnknownPart, DuplicatePart, MissingPart, GeometryChanged, Rotation, Grain,
-    Overlap, OutsideSheet, PartClearance, EdgeClearance, DuplicateCut, UnsafeToolpath
+    Overlap, OutsideSheet, PartClearance, EdgeClearance, DuplicateCut, UnsafeToolpath, ToolpathSweepOverlap
 }
 
 public sealed record ValidationFinding(ValidationCode Code, Guid SubjectId, Guid? OtherId = null,

@@ -10,7 +10,8 @@
 | Geometry.Validation | Topoloji, levha ve parça kısıtları ile üretim doğrulaması | Geometry içinde ad alanı |
 | SmartDivide | Fiziksel ayırma, verilmiş karakter ilişkileri ve kırık kontur onarım adayları | Geometry |
 | CorelBridge | CorelDRAW 2021 x64 için STA okuma, Smart Divide ön izlemesi ve belge işlemi | Core, SmartDivide, Windows COM |
-| Geometry.CornerDetection, Geometry.CornerRelief | Yerel teğetler, malzeme tarafı, Dog-bone ve Extend Nodes | Geometry içinde ad alanları |
+| Geometry.CornerDetection, Geometry.CornerRelief | Yerel teğetler, malzeme tarafı ve kapalı kontur köşe işlemleri | Geometry içinde ad alanları |
+| Geometry.Kerf, Geometry.NodeExtension | Takım yarıçapı telafisi, takım merkezi, açık giriş ve çıkış yolları | Geometry içinde ad alanları |
 | Engine, Optimization, RectangleNesting, Multiply, CadTools | Üretim ve yerleştirme işlemleri | Core, Geometry, uygun araç modülleri |
 | Desktop, Presets, Installer, Benchmarks | WPF/MVVM, JSON, paketleme ve ölçüm | İlgili üst düzey modüller |
 
@@ -23,7 +24,7 @@
 - De Casteljau bölmesi her kontrol noktasını kirişin tolerans kapsülüne alır. Eğri tahmini için başlangıç toleransı 0,01 mm. Bütçe tükenmesi ve sayı hassasiyeti hata üretir.
 - Topoloji sıralı sınır kutusu taramasıyla aday kenar çiftlerini ön eler. Kenarların teması/kesişmesi grid üzerinde test edilir. Eğri çiftleri arasındaki yaklaşım belirsizliği ayrı bildirilir. Kutu hiyerarşisi olası ebeveynleri uzamsal olarak sınırlar. Gerçek kapsama testiyle alanı en küçük kapsayan kontur doğrudan ebeveyn seçilir. Yoğun, üst üste binen sınır kutularında aday tarama maliyeti büyür.
 - Even-Odd derinlik değişimini kullanır. Non-Zero her sınırdaki winding geçişini kullanır. Redundant sınırlar fiziksel ayırmada inceleme gerektirir. Fiziksel ayırıcı tek kaynak şekle uygulanır ve açık konturları ayrı döndürür.
-- Son kontrol nominal parçayı levha ve diğer parçalarla karşılaştırır. Çakışmada Boolean alanı, mesafede en yakın kenarlar ve Bézier/grid hata payı kullanılır. Kimlik, kayıp/hatalı parça, yön kısıtları, ortak sınır ve açık takım yolu riskleri kodlu bulgulardır.
+- Son kontrol nominal parçayı levha ve diğer parçalarla karşılaştırır. Çakışmada Boolean alanı, mesafede en yakın kenarlar ve Bézier/grid hata payı kullanılır. Takım yolları levhaya, komşu malzemeye ve diğer parçaların süpürdüğü alana göre doğrulanır. Aynı parçada yolların uçları birleşebilir. Ortak kesim aralığı çift kesim olarak raporlanır.
 - COM yalnız STA üzerinde çalışır. Belge/sayfa/pencere, birim, orijin, seçim kimliği, orijinal düğümler ve temel görünüm bilgisi uygulama öncesi yeniden okunur. Smart Divide özgün Corel eğrisinin kopyasında alt konturları seçer. Onarım açıkça seçilen delikleri özgün eğriyle birleştirir. İşlem tek Undo grubuna alınır.
 - Düzenlenebilir sanatsal metnin ön izlemesi geçici belge kullanır. Karakter eşlemesi geçici kopyadaki her grafeme atanmış native metin rengi ve özgün segment karşılaştırmasıyla doğrulanır. Birebir eşleşmeyen metin elle ilişkilendirilir. Kaynak metinde dönüşüm ayrıca onaylanır.
 
@@ -32,8 +33,16 @@
 - `CornerDetector.Detect` kapalı bölgeyi ve delik rollerini doğrular. Her düğümde gelen ve giden çizgi ya da kübik Bézier teğetinden imzalı yön değişimini çıkarır. Malzeme iç açısı kontur yönü, topolojik rol ve seçilen kesim tarafıyla hesaplanır. Açı filtresi varsayılan olarak 5° teğet yön değişimine uygulanır.
 - `CornerRelief.Apply` Dog-bone için daireyi düğümde kurar. Extend Nodes daireyi dar açıortay üzerinde etkin yarıçap kadar kaydırır. İsteğe bağlı negatif merkez ofseti bu mesafeyi 0 ile yarıçap arasında kısaltır. İç köşedeki yay açıklığı malzeme tarafına genişletir. Dış köşedeki yay korunacak ucun içine girer.
 - Çizgi-daire kesişimi analitik çözülür. Kübik Bézier için karesel uzaklığın Bernstein katsayıları tek iç kökü doğruladıktan sonra kök ikiye bölünerek bulunur. De Casteljau yalnızca iki komşu segmenti kısaltır. Doğrulanamayan kök, kısa kenar veya dar bölge neden koduyla atlanır.
-- Yeni yay gerçek kübik Bézier segmentlerinden oluşur. Bir dilim en fazla 90° içerir ve radyal hata sınırı toleransın dörtte birinden büyükse yeniden bölünür. Son kontrolde kapalı geometri, kontur rolleri, ebeveynleri ve malzeme alan değişiminin yönü doğrulanır. İsteğe bağlı minimum köprü kalınlığı yeni yayları diğer kenarlara ve kabul edilen yaylara göre denetler. [Teğet kübik yay yaklaşımı](https://spencermortensen.com/articles/bezier-circle/)
+- Yeni yay gerçek kübik Bézier segmentlerinden oluşur. Bir dilim en fazla 90° içerir ve radyal hata sınırı toleransın dörtte birinden büyükse yeniden bölünür. İşlem yönü her köşenin yerel malzeme yamasıyla, bütün sonuç ise kapalı geometri, kontur rolleri ve ebeveynleriyle doğrulanır. İsteğe bağlı minimum köprü kalınlığı yeni bağlantıları diğer kenarlara ve kabul edilen bağlantılara göre denetler. [Teğet kübik yay yaklaşımı](https://spencermortensen.com/articles/bezier-circle/)
 - Sonuç nominal geometriyi ve kesim geometrisini ayrı taşır. Sınırlar kübik eğrilerin gerçek ekstremumlarından hesaplanır. Yeni yay düğümleri ve bağlantıları işlem sonucu üzerinde işaretlenir. Aynı sonucu yeniden vermek bu düğümlere ikinci rahatlatma uygulanmasını önler. CDR dosyası üzerinden bu işaretlerin kalıcılığı köprü aşamasında ele alınacak.
+- T-bone merkezi bir yarıçap kadar seçilen komşu teğete kaydırır. İlk/ikinci ve kısa/uzun kenar seçimi vardır. Otomatik seçim uzun kenardan başlar, aday güvenli uygulamaya izin vermezse diğer kenarı dener. Manuel azimut komşu teğetlerden biriyle hizalanır. Karşı kenar daireye düğümde teğetse özgün düğüm korunabilir.
+- Fillet iki komşu eğrinin normal ofsetlerini kesiştirir ve teğetliği doğrular. Inverted Fillet aynı kesim noktaları etrafında yayı ters kavisli kurar. İzin verilirse yarıçap uygun bir aday bulunana kadar kontrollü adımlarla azaltılır. Chamfer tek bir çizgi ekler. İki mesafe düğümden kesim noktasına kiriş mesafesi olarak ölçülür. Açılı mod, giriş kesim noktasındaki teğetten çıkan ışın ile giden eğrinin tek kesişimini bulur.
+
+## Kerf ve açık takım yolları
+
+- `KerfCompensation.Apply` lazer kesim genişliği veya CNC takım çapı için yarım ölçüyü kullanır. Otomatik telafi dış sınırı büyütür ve deliğin takım merkezini içeri alır. El ile iç ve dış yönler her kapalı kontura göredir. Merkez modu özgün eğriyi takip eder. Çözüm yerel Clipper2 ofset kılavuzundan, hata sınırı denetlenerek çizgi ve kübik segmentler üretir.
+- Kerf sonucu nominal geometriyi, telafi edilmiş kapalı takım merkezi vektörlerini ve hesaplama amaçlı süpürme zarfını ayrı sunar. Yeniden hesaplama nominal geometriden başlar. Kaybolan, bölünen veya başka sınırla kesişen konturlar üretim yolunu geçersiz kılar.
+- `NodeExtension.Create` veya `CreateForKerf` seçilen segment ve parametrede bağımsız açık giriş/çıkış yolları kurar. Teğet, açılı düz ve dairesel yollar desteklenir. Kerf ile birleştirmede bağlantı takım merkezi konturuna yapılır ve gerçek takım yarıçapı levha ve komşu parça kontrollerinde kullanılır. Yolun merkez çizgisi korunacak nominal malzemeye girdiğinde sonuç reddedilir.
 
 ## Teknik kaynaklar
 

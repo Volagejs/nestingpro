@@ -28,7 +28,24 @@ internal static class CircularReliefArc
         if ((midpointAlignment > 0) != (kind == CornerKind.Outer))
             sweep -= 2 * Math.PI;
 
-        double snapError = Math.Max(Math.Abs(fromCenter.Length - radius), Math.Abs(toCenter.Length - radius));
+        return TryCreateSweep(center, entry, exit, radius, start, sweep, toleranceMm, out arc, out error);
+    }
+
+    internal static bool TryCreateSweep(PointMm center, PointMm entry, PointMm exit, double radius,
+        double start, double sweep, double toleranceMm, out ImmutableArray<CubicBezier> arc, out double error)
+    {
+        arc = [];
+        error = 0;
+        if (!double.IsFinite(radius) || radius <= 0 || !double.IsFinite(start) ||
+            !double.IsFinite(sweep) || Math.Abs(sweep) < 1e-8 || Math.Abs(sweep) >= 2 * Math.PI ||
+            !double.IsFinite(toleranceMm) || toleranceMm <= 0)
+            return false;
+
+        Direction2 fromCenter = Direction2.Between(center, entry);
+        Direction2 toCenter = Direction2.Between(center, exit);
+        Direction2 idealEntry = At(start) * radius;
+        Direction2 idealExit = At(start + sweep) * radius;
+        double snapError = Math.Max((fromCenter + -idealEntry).Length, (toCenter + -idealExit).Length);
         double extent = Math.Max(Math.Abs(center.X), Math.Abs(center.Y)) + 2 * radius;
         double roundoff = (Math.BitIncrement(extent) - extent) * 8;
         int count = Math.Max(1, (int)Math.Ceiling(Math.Abs(sweep) / (Math.PI / 2)));

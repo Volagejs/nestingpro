@@ -21,10 +21,10 @@ internal sealed class WebClearance
             Approximate(contour.Id, index, [segment]))).ToArray();
     }
 
-    public bool TryAdd(AppliedRelief relief, int segmentCount)
+    public bool TryAdd(AppliedCorner relief, int segmentCount)
     {
         int previous = (relief.Node.Index + segmentCount - 1) % segmentCount;
-        Boundary arc = Approximate(relief.Node.ContourId, relief.Node.Index, relief.Arc, relief.MaxRadialErrorMm);
+        Boundary arc = Approximate(relief.Node.ContourId, relief.Node.Index, relief.Replacement, relief.MaxCurveErrorMm);
         foreach (Boundary boundary in source.Concat(acceptedArcs))
         {
             token.ThrowIfCancellationRequested();

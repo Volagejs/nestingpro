@@ -6,7 +6,7 @@ Aşama 1 ve 2 tamamlandı. Aşama 3 bağımsız üretim ve yerleşim doğrulamas
 2. Altyapı. Solution, .NET 10, modeller, Clipper2, xUnit, CI ve erken CorelDRAW okuma prototipini doğrula.
 3. Geometry Engine. Bézier ve grid çekirdeği, uzamsal indeks, iptal ve bağımsız doğrulama test edildi.
 4. Smart Divide. Fiziksel ayırma, karakter ilişkisi, onaylı onarım, grup/stil ve COM belgeye uygulama test edildi.
-5. CAD Tools. Köşe algılama, Dog-bone ve Extend Nodes geometri motorları test edildi. T-bone, Fillet, Inverted Fillet, Chamfer, Kerf Compensation ve Start/End Node Extension açık.
+5. CAD Tools. Köşe algılama, Dog-bone, Extend Nodes, T-bone, Fillet, Inverted Fillet, Chamfer, Kerf Compensation ve Start/End Node Extension bağımsız geometri düzeyinde tamamlandı ve test edildi.
 6. True Shape Nesting. Kontur tabanlı NFP/IFP, nihai parça/levha mesafe testleri ve delik yerleşimi.
 7. Optimizasyon. Seed, çoklu başlangıç, genetik ve yerel arama, süre/adet, iptal ve önbellek.
 8. Artık malzeme. Düzensiz levha, delik, çoklu levha, fiziksel stok.
@@ -17,4 +17,4 @@ Aşama 1 ve 2 tamamlandı. Aşama 3 bağımsız üretim ve yerleşim doğrulamas
 13. Test ve performans. Büyük veri, ölçüm ve gerçek CorelDRAW kabul senaryoları.
 14. Dağıtım. Windows x64 installer, kılavuzlar, örnekler ve release.
 
-Sıradaki Aşama 5 işi kalan köşe ve takım yolu yöntemleri. CorelDRAW'da CAD Tools yazma işlemleri ve etkileşimli ön izleme Aşama 10 ve 11'e bağlı. Referansın 2,750 değerini ölçülü SVG veya CDR geldiğinde kalibre et. [Özellik durumu](FEATURES.md)
+Sıradaki Aşama 6 işi gerçek kontur tabanlı yerleştirme motoru. Adayları levha, boşluk, nihai kontur ve takım yolları üzerinden doğrula. CorelDRAW'da CAD Tools yazma işlemleri ve etkileşimli ön izleme Aşama 10 ve 11'e bağlı. Referansın 2,750 değerini ölçülü SVG veya CDR geldiğinde kalibre et. [Özellik durumu](FEATURES.md)

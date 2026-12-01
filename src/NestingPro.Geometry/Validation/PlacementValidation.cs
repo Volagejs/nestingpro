@@ -82,6 +82,7 @@ public static class PlacementValidation
         foreach (Guid missing in expectedParts.Keys.Where(id => !seen.Contains(id)))
             findings.Add(new(ValidationCode.MissingPart, missing));
 
+        var traces = new List<ToolTrace>();
         for (int i = 0; i < parts.Count; i++)
         {
             token.ThrowIfCancellationRequested();
@@ -112,15 +113,18 @@ public static class PlacementValidation
                 {
                     PointMm[] line = BezierFlattener.Flatten(path, tolerance, token)
                         .Select(point => Transform(point, a.Transform)).ToArray();
+                    GridEdge[] edges = Edges(line).ToArray();
                     double margin = a.Spec.ToolRadiusMm + (path.Segments.Any(s => s is CubicBezier) ? tolerance : 0);
                     double padding = options.EdgePaddingMm + margin + container.ErrorMm;
                     bool unsafePath = !InMaterial(container, line[0]) || !InMaterial(container, line[^1]) ||
-                        TouchesRegion(line, container, padding, token);
+                        PathsTooClose(edges, container.Edges, padding + 2 / PolygonGrid.Scale, token);
                     unsafePath |= parts.Where(other => other.Spec.Id != a.Spec.Id).Any(other =>
                         InMaterial(other.Shape, line[0]) || InMaterial(other.Shape, line[^1]) ||
-                        TouchesRegion(line, other.Shape, margin + options.MinimumPartGapMm + other.Shape.ErrorMm, token));
+                        PathsTooClose(edges, other.Shape.Edges, margin + options.MinimumPartGapMm + other.Shape.ErrorMm +
+                            2 / PolygonGrid.Scale, token));
                     if (unsafePath)
                         findings.Add(new(ValidationCode.UnsafeToolpath, a.Spec.Id, path.Id));
+                    traces.Add(new(a.Spec.Id, path.Id, edges, Bounds(edges), margin));
                 }
                 catch (Exception error) when (error is ArgumentOutOfRangeException or InvalidOperationException or OverflowException)
                 {
@@ -129,7 +133,37 @@ public static class PlacementValidation
             }
         }
 
+        CheckToolTraces(traces, findings, token);
         return new RegionValidation(findings.ToImmutable());
+    }
+
+    private static void CheckToolTraces(List<ToolTrace> traces, ImmutableArray<ValidationFinding>.Builder findings,
+        CancellationToken token)
+    {
+        var collisions = new HashSet<(Guid First, Guid Second)>();
+        for (int i = 0; i < traces.Count; i++)
+        for (int j = i + 1; j < traces.Count; j++)
+        {
+            token.ThrowIfCancellationRequested();
+            ToolTrace a = traces[i], b = traces[j];
+            if (a.PartId == b.PartId)
+            {
+                // Companion paths may meet at their vector endpoints. A shared
+                // interval would traverse the same cut twice.
+                if (a.Bounds.IsNear(b.Bounds, 0) && AnyEdge(a.Edges, b.Edges, 0,
+                    (left, right) => left.Contact(right) == EdgeContact.Overlap, token))
+                    findings.Add(new(ValidationCode.DuplicateCut, a.PathId, b.PathId));
+                continue;
+            }
+
+            double required = a.MarginMm + b.MarginMm + 2 / PolygonGrid.Scale;
+            if (a.Bounds.IsNear(b.Bounds, required) && !collisions.Contains((a.PartId, b.PartId)) &&
+                PathsTooClose(a.Edges, b.Edges, required, token))
+            {
+                collisions.Add((a.PartId, b.PartId));
+                findings.Add(new(ValidationCode.ToolpathSweepOverlap, a.PartId, b.PartId));
+            }
+        }
     }
 
     private static Region CreateRegion(PartGeometry geometry, RigidTransform transform, double tolerance,
@@ -159,8 +193,7 @@ public static class PlacementValidation
 
         IReadOnlyList<PointMm>[] boundaries = normalized.Select(path => (IReadOnlyList<PointMm>)path).ToArray();
         GridEdge[] edges = boundaries.SelectMany(path => Edges(path.Append(path[0]))).ToArray();
-        GridBounds bounds = edges.Select(edge => edge.Bounds).Aggregate((a, b) => a.Union(b));
-        return new Region(boundaries, edges, bounds, error);
+        return new Region(boundaries, edges, Bounds(edges), error);
     }
 
     private static PointMm Transform(PointMm point, RigidTransform transform)
@@ -245,9 +278,11 @@ public static class PlacementValidation
             (left, right) => DistanceSquared(left, right) + 1e-18 < required * required, token);
     }
 
-    private static bool TouchesRegion(PointMm[] line, Region region, double margin, CancellationToken token) =>
-        AnyEdge(Edges(line), region.Edges, margin + 2 / PolygonGrid.Scale,
-            (left, right) => DistanceSquared(left, right) <= Math.Pow(margin + 2 / PolygonGrid.Scale, 2), token);
+    private static GridBounds Bounds(IEnumerable<GridEdge> edges) =>
+        edges.Select(edge => edge.Bounds).Aggregate((a, b) => a.Union(b));
+
+    private static bool PathsTooClose(GridEdge[] a, GridEdge[] b, double margin, CancellationToken token) =>
+        AnyEdge(a, b, margin, (left, right) => DistanceSquared(left, right) <= margin * margin, token);
 
     private static bool AnyEdge(IEnumerable<GridEdge> left, GridEdge[] right, double margin,
         Func<GridEdge, GridEdge, bool> predicate, CancellationToken token)
@@ -286,4 +321,5 @@ public static class PlacementValidation
     }
 
     private sealed record Region(IReadOnlyList<PointMm>[] Boundaries, GridEdge[] Edges, GridBounds Bounds, double ErrorMm);
+    private sealed record ToolTrace(Guid PartId, Guid PathId, GridEdge[] Edges, GridBounds Bounds, double MarginMm);
 }

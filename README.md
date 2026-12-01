@@ -4,6 +4,8 @@ CorelDRAW 2021 x64 için geliştirilen çevrimdışı CAD/CAM eklentisi. Bu geli
 
 CAD Tools geometri API'si `CornerDetector.Detect` ve `CornerRelief.Apply` ile kullanılır. Efektif yarıçap `Radius` için mm'ye çevrilmiş ölçüye, `Diameter` ve `ToolDiameter` için ölçünün yarısına radyal boşluk eklenerek hesaplanır. API nominal parçayı, yeni kesim konturlarını, işlenen düğümleri ve atlama nedenlerini döndürür.
 
+`CornerRelief.Chamfer` çizgiyle pah üretir. `KerfCompensation.Apply` lazer ve CNC takım merkezi konturlarını hazırlar. `NodeExtension.Create` ve `CreateForKerf` ayrı açık giriş/çıkış yolları döndürür. Yerleşimde bu yollar `CutPartSpec.Toolpaths` üzerinden denetlenir.
+
 ## Derleme
 
 .NET 10 SDK ve ilk paket geri yüklemesi için NuGet erişimi gerekir. CorelDRAW yalnızca COM prototipi için gerekir.

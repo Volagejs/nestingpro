@@ -103,6 +103,45 @@ public sealed class ValidationTests
         Assert.Contains(result.Findings, issue => issue.Code == ValidationCode.MissingPart);
     }
 
+    [Fact]
+    public void RejectsIntersectingSweptPathsEvenWhenBothNominalPartsAndCutsClearMaterial()
+    {
+        var material = Region(Box(0, 0, 10, 10));
+        var first = new CutPartSpec(Guid.NewGuid(), material, [0], Toolpaths:
+            [ContourFrom(false, (12, 3), (12, 8))], ToolRadiusMm: 0.4);
+        var second = new CutPartSpec(Guid.NewGuid(), material, [0], Toolpaths:
+            [ContourFrom(false, (-1.6, 3), (-1.6, 8))], ToolRadiusMm: 0.4);
+        var sheet = Region(Box(0, 0, 50, 50));
+        CutPlacement[] positions = [At(first, 10, 10), At(second, 24, 10)];
+
+        var wide = PlacementValidation.Validate(sheet, [first, second], positions, new(0, 0));
+        var overlap = Assert.Single(wide.Findings);
+        Assert.Equal(ValidationCode.ToolpathSweepOverlap, overlap.Code);
+        Assert.Equal(first.Id, overlap.SubjectId);
+        Assert.Equal(second.Id, overlap.OtherId);
+        Assert.True(PlacementValidation.Validate(sheet,
+            [first with { ToolRadiusMm = 0.1 }, second with { ToolRadiusMm = 0.1 }], positions, new(0, 0)).IsValid);
+    }
+
+    [Fact]
+    public void PermitsLeadJoinButRejectsAnOverlappingIntervalOnTheSamePart()
+    {
+        var primary = ContourFrom(false, (-4, 3), (0, 3));
+        var joining = ContourFrom(false, (-6, 3), (-4, 3));
+        var retraced = ContourFrom(false, (-6, 3), (-3, 3));
+        var part = new CutPartSpec(Guid.NewGuid(), Region(Box(0, 0, 10, 10)), [0],
+            Toolpaths: [primary, joining], ToolRadiusMm: 0.25);
+        var sheet = Region(Box(0, 0, 50, 50));
+        CutPlacement[] positions = [At(part, 10, 10)];
+        Assert.True(PlacementValidation.Validate(sheet, [part], positions, new(0, 0)).IsValid);
+
+        var duplicate = Assert.Single(PlacementValidation.Validate(sheet,
+            [part with { Toolpaths = [primary, retraced] }], positions, new(0, 0)).Findings);
+        Assert.Equal(ValidationCode.DuplicateCut, duplicate.Code);
+        Assert.Equal(primary.Id, duplicate.SubjectId);
+        Assert.Equal(retraced.Id, duplicate.OtherId);
+    }
+
     private static CutPlacement At(CutPartSpec part, double x, double y, double angle = 0) =>
         new(part.Id, new RigidTransform(new PointMm(x, y), angle, default));
 
