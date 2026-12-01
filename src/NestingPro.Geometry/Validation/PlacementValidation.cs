@@ -112,7 +112,7 @@ public static class PlacementValidation
                 try
                 {
                     PointMm[] line = BezierFlattener.Flatten(path, tolerance, token)
-                        .Select(point => Transform(point, a.Transform)).ToArray();
+                        .Select(a.Transform.Apply).ToArray();
                     GridEdge[] edges = Edges(line).ToArray();
                     double margin = a.Spec.ToolRadiusMm + (path.Segments.Any(s => s is CubicBezier) ? tolerance : 0);
                     double padding = options.EdgePaddingMm + margin + container.ErrorMm;
@@ -176,7 +176,7 @@ public static class PlacementValidation
         {
             double rounding = 0;
             PointMm[] polygon = BezierFlattener.Flatten(contour, tolerance, token)
-                .Select(point => Transform(point, transform)).ToArray();
+                .Select(transform.Apply).ToArray();
             foreach (PointMm point in polygon)
             {
                 PointMm snapped = PolygonGrid.FromGrid(PolygonGrid.ToGrid(point));
@@ -194,20 +194,6 @@ public static class PlacementValidation
         IReadOnlyList<PointMm>[] boundaries = normalized.Select(path => (IReadOnlyList<PointMm>)path).ToArray();
         GridEdge[] edges = boundaries.SelectMany(path => Edges(path.Append(path[0]))).ToArray();
         return new Region(boundaries, edges, Bounds(edges), error);
-    }
-
-    private static PointMm Transform(PointMm point, RigidTransform transform)
-    {
-        double degrees = transform.RotationDegrees % 360;
-        (double sin, double cos) = degrees switch
-        {
-            0 => (0, 1), 90 or -270 => (1, 0), 180 or -180 => (0, -1), 270 or -90 => (-1, 0),
-            _ => Math.SinCos(degrees * Math.PI / 180)
-        };
-        double x = point.X - transform.Pivot.X;
-        double y = point.Y - transform.Pivot.Y;
-        return new PointMm(transform.Pivot.X + cos * x - sin * y + transform.Translation.X,
-            transform.Pivot.Y + sin * x + cos * y + transform.Translation.Y);
     }
 
     private static bool SameGeometry(PartGeometry source, PartGeometry observed, RigidTransform transform)
@@ -242,7 +228,7 @@ public static class PlacementValidation
 
         bool Near(PointMm original, PointMm reported)
         {
-            PointMm expected = Transform(original, transform);
+            PointMm expected = transform.Apply(original);
             return double.Hypot(expected.X - reported.X, expected.Y - reported.Y) <= 1e-7;
         }
     }

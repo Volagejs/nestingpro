@@ -20,8 +20,11 @@
 | CorelDRAW kaynak kimliği, stil, gruplar ve metin | 6, 43, 48 | Tested | Smart Divide için etkin belge denetimi, kaynak kontur karşılaştırma, doğal grup ve uygun sanatsal metin. Genel geometri bağdaştırıcısı ileriki aşamada. |
 | Smart Divide Undo ve rollback | 43, 46, 48 | Tested | Kontrollü ara hata, eski ön izlemenin reddi ve tek adımda geri alma. |
 | GMS, araç çubuğu ve kurulum | 5, 48–49 | Planned | Yerel uygulama doğrulaması bekliyor. |
-| True Shape, NFP, IFP, arama, mesafe ve rotasyon | 7–9, 45 | Planned | Gerçek kontur yerleştirme ve son doğrulama bekliyor. |
-| Custom container, çoklu levha ve artık stok | 10–14 | Planned | Delikli levha, adet ve stok onayı bekliyor. |
+| True Shape NFP/IFP ve temel yerleştirme | 7–9, 45 | Tested | Tek levhada gerçek kontur, delikler, konkav girinti, tam sığma, minimum mesafe, kenar boşluğu ve nihai doğrulama. |
+| Açılı yerleştirme ve malzeme yönü | 9, 45 | Tested | Belirtilen açılar, gerçek dönüş merkezi, 90° ve 180° denemeleri, malzeme yönü filtresi. |
+| Nesting optimizasyonu ve gelişmiş arama | 8–9, 45 | Planned | Çoklu başlangıç, genetik ve yerel arama, zaman ve adet sınırları Aşama 7'de. |
+| Düzensiz ve delikli tek levha | 10–14, 45 | Tested | Gerçek eğri sınırları, delikler ve ayrık dolu bölgeler geometri API'sinde. |
+| Çoklu levha, container yönetimi ve artık stok | 10–14 | Planned | Birden fazla levha, adet ve stok onayı Aşama 8'de. |
 | Rectangle Nesting, Multiply ve manuel nesting | 12–16 | Planned | Bağımsız motorlar ve manuel doğrulama bekliyor. |
 | Köşe algılama ve seçili düğüm | 23–30, 47 | Tested | Bézier teğeti, malzeme tarafı, kontur hiyerarşisi ve açı filtresi. |
 | Dog-bone Inner/Outer ve Extend Nodes | 23–30, 47 | Tested | Bağımsız vektör motoru, boyut türleri, yerel yay, minimum köprü ve tekrar koruması. CorelDRAW yazma ve arayüz bağlantısı bekliyor. |

@@ -92,7 +92,7 @@ public static class PolygonOperations
         (double)PolygonGrid.SignedTwiceArea(ToBoundary(boundary)) /
         (2 * PolygonGrid.Scale * PolygonGrid.Scale);
 
-    private static Paths64 Execute(ClipType type, Paths64 subject, Paths64 clip, FillRule fillRule)
+    internal static Paths64 Execute(ClipType type, Paths64 subject, Paths64 clip, FillRule fillRule)
     {
         var engine = new Clipper64();
         engine.AddSubject(subject);
@@ -121,6 +121,6 @@ public static class PolygonOperations
         _ => throw new ArgumentOutOfRangeException(nameof(rule))
     };
 
-    private static ImmutableArray<ImmutableArray<PointMm>> ConvertFromGrid(Paths64 paths) =>
+    internal static ImmutableArray<ImmutableArray<PointMm>> ConvertFromGrid(Paths64 paths) =>
         paths.Select(path => path.Select(PolygonGrid.FromGrid).ToImmutableArray()).ToImmutableArray();
 }

@@ -7,6 +7,7 @@
 | Core | Milimetre koordinatları, orijinal eğriler, üretim parçası, levha ve yerleştirme sözleşmeleri | .NET |
 | Geometry | Bézier parçalama, grid dönüşümü, Boolean, offset | Core, Clipper2 |
 | Geometry.Topology | Sınır temas taraması, doğrudan ebeveyn ve dolgu analizi | Geometry içinde ad alanı |
+| Geometry.Nesting | NFP/IFP ve tek levhada başlangıç yerleştirme motoru | Core, Geometry.Topology, Geometry.Validation, Clipper2 |
 | Geometry.Validation | Topoloji, levha ve parça kısıtları ile üretim doğrulaması | Geometry içinde ad alanı |
 | SmartDivide | Fiziksel ayırma, verilmiş karakter ilişkileri ve kırık kontur onarım adayları | Geometry |
 | CorelBridge | CorelDRAW 2021 x64 için STA okuma, Smart Divide ön izlemesi ve belge işlemi | Core, SmartDivide, Windows COM |
@@ -43,6 +44,14 @@
 - `KerfCompensation.Apply` lazer kesim genişliği veya CNC takım çapı için yarım ölçüyü kullanır. Otomatik telafi dış sınırı büyütür ve deliğin takım merkezini içeri alır. El ile iç ve dış yönler her kapalı kontura göredir. Merkez modu özgün eğriyi takip eder. Çözüm yerel Clipper2 ofset kılavuzundan, hata sınırı denetlenerek çizgi ve kübik segmentler üretir.
 - Kerf sonucu nominal geometriyi, telafi edilmiş kapalı takım merkezi vektörlerini ve hesaplama amaçlı süpürme zarfını ayrı sunar. Yeniden hesaplama nominal geometriden başlar. Kaybolan, bölünen veya başka sınırla kesişen konturlar üretim yolunu geçersiz kılar.
 - `NodeExtension.Create` veya `CreateForKerf` seçilen segment ve parametrede bağımsız açık giriş/çıkış yolları kurar. Teğet, açılı düz ve dairesel yollar desteklenir. Kerf ile birleştirmede bağlantı takım merkezi konturuna yapılır ve gerçek takım yarıçapı levha ve komşu parça kontrollerinde kullanılır. Yolun merkez çizgisi korunacak nominal malzemeye girdiğinde sonuç reddedilir.
+
+## Gerçek kontur yerleştirme
+
+- Gerçek dolgu bölgeleri, çizgi ve kübik Bézier kaynaklarından 0,00001 mm grid üzerinde çıkarılır. Varsayılan eğri yaklaşımı 0,001 mm. Kesim yolları verilirse, takımın süpürdüğü bölge aday hesabında dolu kabul edilir. Sonuç kaynak geometriyi olduğu gibi bırakır ve yalnızca dönme/öteleme bildirir.
+- NFP için her dolu bölge konveks hücrelere ayrılır. Delikli ve konkav bölgelerde Clipper2 üçgenlemesinin toplam dolu alanı kontrol edilir. Sabit hücre ile hareketli hücrenin negatifinin Minkowski toplamı alınır. Hücre toplamları birleştirilir ve iki parça arasındaki boşluk kesirli grid ve Bézier yaklaşım paylarıyla yuvarlak ofset olarak uygulanır. [Konveks ayrışım ve Minkowski toplamı](https://doc.cgal.org/6.2/Minkowski_sum_2/index.html)
+- IFP, olası öteleme aralığından levha dışı bölgelerin ve levha deliklerinin NFP'sini çıkarır. Sınırlayıcı dikdörtgen yalnızca öteleme aralığını ve dış sınır boşluğunu belirler. Tam sığmanın nokta veya çizgi olarak kaldığı durumlarda, poligon alanından bağımsız sınır kesişimleri ve temas hizaları da denenir.
+- `AllowInside` parçalar arasındaki delik kullanımını belirler. Kapalı delikler kullanım dışı tutulduğunda her iki parçanın dolu dış silueti kontrol edilir. Dışarıya açılan konkav girintiler kullanılabilir. Levhanın kendi delikleri her durumda malzeme dışıdır.
+- Başlangıç politikası parçaları giriş sırasıyla işler ve izinli açılardaki adayları sol-alt konuma göre karşılaştırır. Açı verilmediğinde 0° kullanılır. Sonuç için `PlacementValidation` levha, mesafe, çakışma ve takım yollarını bağımsız denetler. Sıfır mesafede nokta teması kabul edilebilir. Ortak kesim kenarı varsayılan olarak reddedilir. Aday veya Minkowski bütçesi tükendiğinde `SearchLimit` bildirilebilir.
 
 ## Teknik kaynaklar
 

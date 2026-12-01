@@ -2,6 +2,10 @@
 
 ## Geliştirme sürümü
 
+- Gerçek kontur tabanlı NFP ve IFP hesapları, konkav bölgeler ve delikler için konveks hücre toplamlarıyla eklendi.
+- Tek levhada temel True Shape yerleştirme artık parça içi boşluk, kenar boşluğu, minimum mesafe, izinli dönüş ve takım yolunu birlikte denetliyor.
+- Tam nokta ve çizgi sığmalarında poligon farkının kaybettiği adaylar sınır kesişimleri ve temas hizalarıyla doğrulayıcıya ulaştırılıyor.
+
 - T-bone yön seçimi, teğet Fillet, ters kavisli Inverted Fillet ve simetrik, asimetrik veya açılı Chamfer eklendi.
 - Lazer ve CNC kerf telafisi nominal parça, takım merkezi konturları ve süpürme zarfını ayrı taşıyor. Kaybolan, bölünen veya kesişen sınırlar raporlanıyor.
 - Açık başlangıç/bitiş yolları gerçek çizgi veya kübik yay olarak üretiliyor. Kerf ile kullanıldığında bağlantı takım merkezi konturuna yapılıyor.

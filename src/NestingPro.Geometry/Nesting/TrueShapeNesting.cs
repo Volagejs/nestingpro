@@ -1,0 +1,296 @@
+using System.Collections.Immutable;
+using Clipper2Lib;
+using NestingPro.Core;
+using NestingPro.Geometry.Topology;
+using NestingPro.Geometry.Validation;
+
+namespace NestingPro.Geometry.Nesting;
+
+public sealed record NestingSheet(Guid Id, PartGeometry Material, double? GrainDegrees = null);
+public sealed record NestingPart(CutPartSpec Spec, PointMm RotationPivot = default);
+
+public sealed record TrueShapeOptions(
+    double MinimumGapMm = 0, double EdgePaddingMm = 0, bool AllowInside = true,
+    bool AllowCommonLine = false, double ToleranceMm = 0.001,
+    int MaximumConvexPairs = 120_000, int MaximumCandidatesPerRotation = 25_000);
+
+public sealed record UnnestedPart(Guid PartId, UnplacedReason Reason, ImmutableArray<ValidationFinding> Findings);
+
+public sealed record TrueShapeResult(
+    Guid SheetId, ImmutableArray<CutPlacement> Placements, ImmutableArray<UnnestedPart> Unplaced,
+    RegionValidation Validation);
+
+public static class TrueShapeNesting
+{
+    public static TrueShapeResult Place(NestingSheet sheet, IEnumerable<NestingPart> parts, TrueShapeOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(sheet);
+        ArgumentNullException.ThrowIfNull(parts);
+        options ??= new TrueShapeOptions();
+        FitPolygons.ValidateArguments(options.MinimumGapMm, options.ToleranceMm);
+        FitPolygons.ValidateArguments(options.EdgePaddingMm, options.ToleranceMm);
+        if (options.MaximumConvexPairs is < 1 or > 1_000_000 ||
+            options.MaximumCandidatesPerRotation is < 1 or > 250_000)
+            throw new ArgumentOutOfRangeException(nameof(options), "Invalid configuration-space search budget.");
+        if (sheet.Id == Guid.Empty)
+            throw new ArgumentException("A nesting sheet needs a nonempty identifier.", nameof(sheet));
+        if (sheet.GrainDegrees is double grain && !double.IsFinite(grain))
+            throw new ArgumentOutOfRangeException(nameof(sheet), "Sheet grain angle must be finite.");
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var requested = new List<NestingPart>();
+        var identities = new HashSet<Guid>();
+        foreach (NestingPart part in parts)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (part.Spec.Id == Guid.Empty || !identities.Add(part.Spec.Id))
+                throw new ArgumentException("Part identifiers must be nonempty and unique within a nesting job.", nameof(parts));
+            requested.Add(part);
+        }
+
+        var ledger = new Dictionary<Guid, UnnestedPart>();
+        RegionValidation sheetValidation = GeometryValidator.Validate(sheet.Id, sheet.Material, options.ToleranceMm,
+            cancellationToken: cancellationToken);
+        if (!sheetValidation.IsValid)
+        {
+            foreach (NestingPart part in requested)
+                ledger.Add(part.Spec.Id, new(part.Spec.Id, UnplacedReason.InvalidGeometry, sheetValidation.Findings));
+            return Finish([], sheetValidation);
+        }
+
+        var kernel = new ConfigurationKernel(options.ToleranceMm, options.MaximumConvexPairs, cancellationToken);
+        Footprint material;
+        Footprint? voids;
+        try
+        {
+            material = NestingPolygons.Prepare(sheet.Material, default, options.ToleranceMm, cancellationToken);
+            voids = kernel.SheetVoids(material);
+        }
+        catch (InvalidOperationException)
+        {
+            foreach (NestingPart part in requested)
+                ledger.Add(part.Spec.Id, new(part.Spec.Id, UnplacedReason.SearchLimit, []));
+            return Finish([], new RegionValidation([new(ValidationCode.Precision, sheet.Id)]));
+        }
+
+        var accepted = new List<AcceptedPart>();
+        var validationOptions = new SheetValidationOptions(options.MinimumGapMm, options.EdgePaddingMm,
+            options.ToleranceMm, sheet.GrainDegrees, options.AllowCommonLine);
+        foreach (NestingPart part in requested)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            CutPartSpec spec = part.Spec;
+            RegionValidation valid = GeometryValidator.Validate(spec.Id, spec.Geometry, options.ToleranceMm,
+                cancellationToken: cancellationToken);
+            if (!valid.IsValid || !double.IsFinite(spec.ToolRadiusMm) ||
+                spec.ToolRadiusMm < 0 || spec.ToolRadiusMm > PointMm.CoordinateLimit)
+            {
+                ledger.Add(spec.Id, new(spec.Id, UnplacedReason.InvalidGeometry, !valid.IsValid
+                    ? valid.Findings : [new(ValidationCode.UnsafeToolpath, spec.Id)]));
+                continue;
+            }
+
+            double[] angles = AllowedAngles(spec, sheet.GrainDegrees);
+            if (angles.Length == 0)
+            {
+                ledger.Add(spec.Id, new(spec.Id, UnplacedReason.Rotation, []));
+                continue;
+            }
+
+            bool hasDomain = false, limited = false;
+            Candidate? best = null;
+            foreach (double angle in angles)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    var rotation = new RigidTransform(default, angle, part.RotationPivot);
+                    Footprint moved = NestingPolygons.Prepare(spec.Geometry, rotation, options.ToleranceMm,
+                        cancellationToken, spec);
+                    long edge = NestingPolygons.Margin(options.EdgePaddingMm + material.ErrorMm + moved.ErrorMm);
+                    if (ConfigurationKernel.Domain(material, moved, edge) is not GridBounds domain)
+                        continue;
+                    hasDomain = true;
+                    Footprint collision = options.AllowInside ? moved : moved.FillHoles(cancellationToken);
+                    Footprint? solidMaterial = options.AllowInside ? null
+                        : (spec.Toolpaths.IsDefaultOrEmpty ? collision : NestingPolygons.Prepare(spec.Geometry,
+                            rotation, options.ToleranceMm, cancellationToken).FillHoles(cancellationToken));
+                    var candidates = new TranslationCandidates(domain, options.MaximumCandidatesPerRotation,
+                        options.ToleranceMm, cancellationToken);
+                    Candidate? candidate = Find(spec, rotation, moved, collision, solidMaterial, domain, edge, candidates);
+                    limited |= candidates.Truncated;
+                    if (candidate is not null && (best is null || candidate.Score.CompareTo(best.Score) < 0))
+                        best = candidate;
+                }
+                catch (Exception error) when (error is InvalidOperationException or ArgumentOutOfRangeException or OverflowException)
+                {
+                    limited = true;
+                }
+            }
+
+            if (best is null)
+            {
+                ledger.Add(spec.Id, new(spec.Id, limited ? UnplacedReason.SearchLimit
+                    : hasDomain ? UnplacedReason.InsufficientSpace : UnplacedReason.TooLarge, []));
+                continue;
+            }
+
+            accepted.Add(new AcceptedPart(spec, best.Placement, best.Translation, best.Occupied, best.Collision, best.SolidMaterial));
+        }
+
+        var placements = accepted.Select(a => a.Placement).ToImmutableArray();
+        RegionValidation final = PlacementValidation.Validate(sheet.Material, accepted.Select(a => a.Spec),
+            placements, validationOptions, cancellationToken);
+        if (!final.IsValid)
+        {
+            // The public result never contains placements that failed the full
+            // independent verification, even if their local candidates passed.
+            foreach (AcceptedPart part in accepted)
+                ledger.Add(part.Spec.Id, new(part.Spec.Id, UnplacedReason.InvalidGeometry, final.Findings));
+            return Finish([], final);
+        }
+        return Finish(placements, final);
+
+        TrueShapeResult Finish(ImmutableArray<CutPlacement> output, RegionValidation validation) =>
+            new(sheet.Id, output, requested.Where(part => ledger.ContainsKey(part.Spec.Id))
+                .Select(part => ledger[part.Spec.Id]).ToImmutableArray(), validation);
+
+        Candidate? Find(CutPartSpec spec, RigidTransform rotation, Footprint moved, Footprint collision,
+            Footprint? solidMaterial, GridBounds domain, long edge, TranslationCandidates candidates)
+        {
+            var forbidden = new List<Paths64> { kernel.InnerExclusions(voids, moved, edge) };
+            var blockers = new List<(AcceptedPart Part, long Margin)>();
+            foreach (AcceptedPart other in accepted)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                long gap = NestingPolygons.Margin(options.MinimumGapMm + collision.ErrorMm + other.Collision.ErrorMm);
+                GridBounds bounds = NestingPolygons.Translate(other.Collision.Bounds, other.Translation);
+                var search = new GridBounds(bounds.Left - collision.Bounds.Right - gap,
+                    bounds.Bottom - collision.Bounds.Top - gap, bounds.Right - collision.Bounds.Left + gap,
+                    bounds.Top - collision.Bounds.Bottom + gap);
+                if (!search.IsNear(domain, 0))
+                    continue;
+                forbidden.Add(NestingPolygons.Translate(kernel.NoFit(other.Collision, collision, gap), other.Translation));
+                blockers.Add((other, gap));
+            }
+
+            var deferred = new List<Point64>();
+            Paths64 allowed = kernel.FreeArea(domain, forbidden);
+            Point64[] positive = candidates.PositiveArea(allowed);
+            if (allowed.Count == 0)
+                return Try(positive.Concat(candidates.Boundaries(forbidden)).Concat(ContactWitnesses())
+                    .OrderBy(point => point.Y).ThenBy(point => point.X), true);
+
+            Candidate? located = Try(positive, false);
+            if (located is not null)
+                return located;
+            located = Try(candidates.Boundaries(forbidden).Concat(deferred)
+                .OrderBy(point => point.Y).ThenBy(point => point.X), true);
+            if (located is not null)
+                return located;
+            return Try(ContactWitnesses(), true);
+
+            Point64[] ContactWitnesses()
+            {
+                var contacts = new List<(Paths64 Boundary, long Margin)> { (material.Paths, edge) };
+                foreach (var (blocker, gap) in blockers)
+                    contacts.Add((NestingPolygons.Translate(blocker.Collision.Paths, blocker.Translation), gap));
+                return candidates.Contacts(moved, contacts);
+            }
+
+            Candidate? Try(IEnumerable<Point64> anchors, bool checkDegenerate)
+            {
+                foreach (Point64 anchor in anchors)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (!checkDegenerate && forbidden.Any(polygon => StrictlyInside(anchor, polygon)))
+                    {
+                        // A collision-free isolated point can be removed when
+                        // closed NFP cells regularize. Keep it for the verifier.
+                        deferred.Add(anchor);
+                        continue;
+                    }
+
+                    GridBounds translated = NestingPolygons.Translate(moved.Bounds, anchor);
+                    var near = accepted.Where(other => translated.IsNear(
+                        NestingPolygons.Translate(other.Occupied.Bounds, other.Translation),
+                        options.MinimumGapMm + moved.ErrorMm + other.Occupied.ErrorMm + 4 / PolygonGrid.Scale)).ToArray();
+                    if (solidMaterial is not null && OverlapsSolid(solidMaterial, anchor, near))
+                        continue;
+
+                    var transform = rotation with { Translation = PolygonGrid.FromGrid(anchor) };
+                    var placement = new CutPlacement(spec.Id, transform);
+                    var expected = near.Select(other => other.Spec).Append(spec);
+                    var positions = near.Select(other => other.Placement).Append(placement);
+                    if (!PlacementValidation.Validate(sheet.Material, expected, positions, validationOptions, cancellationToken).IsValid)
+                        continue;
+
+                    // Same bottom-left order in world coordinates across rotations.
+                    return new Candidate(placement, anchor, moved, collision, solidMaterial,
+                        (translated.Bottom, translated.Left, rotation.RotationDegrees));
+                }
+                return null;
+            }
+        }
+
+        bool OverlapsSolid(Footprint moving, Point64 anchor, IReadOnlyList<AcceptedPart> near)
+        {
+            Paths64? proposed = null;
+            foreach (AcceptedPart other in near)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                Footprint solid = other.SolidMaterial!;
+                if (!NestingPolygons.Translate(moving.Bounds, anchor).IsNear(
+                    NestingPolygons.Translate(solid.Bounds, other.Translation), 0))
+                    continue;
+                proposed ??= NestingPolygons.Translate(moving.Paths, anchor);
+                Paths64 fixedPaths = NestingPolygons.Translate(solid.Paths, other.Translation);
+                Paths64 overlap = NestingPolygons.Run(ClipType.Intersection, proposed, fixedPaths, cancellationToken);
+                if (overlap.Count > 0)
+                    return true;
+            }
+            return false;
+        }
+    }
+
+    private static double[] AllowedAngles(CutPartSpec spec, double? sheetGrain)
+    {
+        IEnumerable<double> configured = spec.AllowedAngles.IsDefaultOrEmpty ? [0d] : spec.AllowedAngles;
+        if (spec.GrainDegrees is double grain)
+        {
+            if (!double.IsFinite(grain) || sheetGrain is not double direction)
+                return [];
+            double target = Normalize(direction) - Normalize(grain);
+            configured = configured.Where(angle => Math.Abs(Math.IEEERemainder(Normalize(angle) - target, 180)) <= 1e-8);
+        }
+
+        return configured.Where(double.IsFinite).Select(Normalize).Distinct().Order().ToArray();
+    }
+
+    private static double Normalize(double angle)
+    {
+        double degrees = angle % 360;
+        return degrees < 0 ? degrees + 360 : degrees;
+    }
+
+    private static bool StrictlyInside(Point64 point, Paths64 polygon)
+    {
+        bool inside = false;
+        foreach (Path64 ring in polygon)
+        {
+            PolygonLocation location = PolygonOperations.Locate(point, ring);
+            if (location == PolygonLocation.Boundary)
+                return false;
+            if (location == PolygonLocation.Inside)
+                inside = !inside;
+        }
+        return inside;
+    }
+
+    private sealed record Candidate(CutPlacement Placement, Point64 Translation, Footprint Occupied,
+        Footprint Collision, Footprint? SolidMaterial, (long Y, long X, double Angle) Score);
+
+    private sealed record AcceptedPart(CutPartSpec Spec, CutPlacement Placement, Point64 Translation,
+        Footprint Occupied, Footprint Collision, Footprint? SolidMaterial);
+}

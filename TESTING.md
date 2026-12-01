@@ -12,7 +12,7 @@
 ## Bağımsız xUnit testleri
 
 - Release build 0 hata, 0 uyarı. Paket kilitleriyle yerel geri yükleme başarılı.
-- 109 geçti, 0 başarısız, 0 atlandı. Birimler, kenar boşluğu, Bézier hata sınırı, Boolean ve offset, küçük delik, açık yol çakışması, gerçek parça mesafesi, parça ve levha boşlukları, kimlik/adet, dönüş/yön, takım yarıçapı ve değiştirilmiş kontrol noktası doğrulandı.
+- 131 geçti, 0 başarısız, 0 atlandı. Birimler, kenar boşluğu, Bézier hata sınırı, Boolean ve offset, küçük delik, açık yol çakışması, gerçek parça mesafesi, parça ve levha boşlukları, kimlik/adet, dönüş/yön, takım yarıçapı ve değiştirilmiş kontrol noktası doğrulandı.
 - Smart Divide testleri yedi konturlu ABO, dokuz konturlu 888, iç içe dört seviye, Even-Odd ve Non-Zero, açık konturlar, konkav oyuk, uzamsal indeks, Türkçe karakter ilişkileri, kırık eğri adayları ve 2.000 konturlu bölmeyi kapsıyor.
 - İlk çalıştırmada üç test koleksiyon kimliği karşılaştırması nedeniyle başarısız oldu. Kontrol, ayırıcının koruduğu özgün kontur örneklerinin kimliğine ve beklenen adede taşındı.
 
@@ -32,6 +32,12 @@ Test ölçüleri analitik CAD örneklerinden geliyor. Ekran görüntüleri yay y
 
 T-bone testleri 60°, 90° ve 120° köşelerde merkez, yay, karşı kenar ve yön seçeneklerini doğrular. Fillet, ters kavis ve chamfer testleri çizgi/Bézier teğetliğini, ölçüleri, cebirsel açı çözümünü, açık yarıçap azaltma iznini ve topoloji korunmasını sınar. Kerf testleri lazer/CNC yarıçapı, delik kaybı, sınır bölünmesi ve süpürme zarfını kapsar. Başlangıç/bitiş testleri kapalı nominal geometriyi koruyan açık yolları, kerf takım merkezine bağlantıyı ve güvenlik mesafelerini doğrular. Yerleşim testlerinde çapları nedeniyle çakışan takım yolları ve yinelenen kesim aralıkları ayrı sınanır.
 
+### Aşama 6 yerleştirme testleri
+
+22 senaryo NFP öteleme alanı, Öklid mesafeli yuvarlak boşluk, O biçimli kavisli parça içine yerleşme, iki delik, Non-Zero ada, L/U girintileri, eğri levha sınırı, levha deliği ve ayrık levha bölgelerini karşılaştırır. Ayrıca delikte tam sığma, eşit ve farklı dikdörtgenler, 2 mm parça aralığı, 10 mm kenar boşluğu, sıfır mesafede ortak kenar seçimi, 90° ve 180° dönüş, malzeme yönü, takım yolu, kimlikler, bütçe ve iptal doğrulanır.
+
+Tam sığmada alanı kalmayan öteleme bölgeleri için sınır ve temas adayları yeniden doğrulanır. İlk test turunda noktasal sığmaların devre dışı kalması ve çizgi üzerindeki adayların sıralanması düzeltildi. Her kabul testi, son yerleşim listesini ayrı `PlacementValidation` çağrısıyla yeniden kontrol eder.
+
 ## Gerçek CorelDRAW 2021 testi
 
 ```powershell
@@ -48,5 +54,7 @@ Smart Divide testi bağımsız geçici çizimlerde SVG ön izlemesini, eski ön 
 CorelDRAW 2021'de düzenlenebilir metindeki boş `DisplayCurve` sonucu geçici belgeyle giderildi. Karakterleri ayrı nesnelere bölme denemesi aynı konturları üretmeyince geçici renk erişimi ve birebir eğri eşleştirmesi kullanıldı. Üretim doğrulaması açık takım yollarını denetler. Fiziksel ayırma, açık konturları işlem dışında tutarak özgün geometrileriyle taşır.
 
 Aşama 5 Release derlemesiyle CorelDRAW 23.1.0.389 üzerinde okuma ve Smart Divide regresyon paketleri tekrar geçti. CAD Tools işlemleri için CorelDRAW belge yazma senaryoları entegrasyon aşamasında çalıştırılacak.
+
+Aşama 6 doğrulamasında yerel okuma testi geçti. Smart Divide ilk çalıştırmada `ÖA` çıktısındaki bir kapalı konturun uç noktalarını eşleyemedi. Hata sonraki iki çalıştırmada tekrarlanmadı. Bu paketler mevcut COM iş akışlarını sınar. Aşama 6 yerleştirme motoru bağımsız geometri testlerinde doğrulandı.
 
 GMS, araç çubuğu, WPF, çok oturum, Windows 10, kurulum ve kaldırma için ürün testleri ileriki aşamalarda. [GitHub Actions](https://github.com/Volagejs/nestingpro/actions)

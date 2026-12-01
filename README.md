@@ -6,6 +6,8 @@ CAD Tools geometri API'si `CornerDetector.Detect` ve `CornerRelief.Apply` ile ku
 
 `CornerRelief.Chamfer` çizgiyle pah üretir. `KerfCompensation.Apply` lazer ve CNC takım merkezi konturlarını hazırlar. `NodeExtension.Create` ve `CreateForKerf` ayrı açık giriş/çıkış yolları döndürür. Yerleşimde bu yollar `CutPartSpec.Toolpaths` üzerinden denetlenir.
 
+`NestingPro.Geometry.Nesting.TrueShapeNesting.Place` tek levha ve `CutPartSpec` tabanlı parçalarla çalışır. `TrueShapeOptions` minimum mesafeyi, kenar boşluğunu ve parça içi yerleşimi belirler. Sonuç doğrulanmış `CutPlacement` dönüşümlerini ve yerleşmeyen parça kimliklerini nedenleriyle sunar. `FitPolygons.NoFit` ve `InnerFit` öteleme bölgelerini hesaplar.
+
 ## Derleme
 
 .NET 10 SDK ve ilk paket geri yüklemesi için NuGet erişimi gerekir. CorelDRAW yalnızca COM prototipi için gerekir.
