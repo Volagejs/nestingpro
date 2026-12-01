@@ -12,6 +12,7 @@ internal sealed class CorelLayoutDraft(CorelWriteSession? owner, StockSnapshot s
 {
     private ManualNestingSession? manual;
     private readonly MultiSheetPlan original = initial;
+    private readonly Dictionary<Guid, int> originalNumbers = initial.Sheets.ToDictionary(sheet => sheet.Sheet.Id, sheet => sheet.Number);
     private readonly Dictionary<Guid, string> labels = parts.GroupBy(entry => entry.Value.Source.Id)
         .SelectMany(group => group.Select((entry, index) =>
             (entry.Key, Label: group.Count() == 1 ? $"#{group.Key}" : $"#{group.Key} · {index + 1}")))
@@ -65,7 +66,8 @@ internal sealed class CorelLayoutDraft(CorelWriteSession? owner, StockSnapshot s
     }
 
     public ImmutableArray<SheetLayoutStatistics> Statistics(CancellationToken token) =>
-        StockLayoutStatistics.Measure(Plan, stock, Inputs, settings.Padding, token);
+        [.. StockLayoutStatistics.Measure(Plan, stock, Inputs, settings.Padding, token)
+            .Select((row, index) => row with { Number = originalNumbers[Plan.Sheets[index].Sheet.Id] })];
 
     public ImmutableArray<string> Details => warnings.AddRange(Plan.Unplaced.Select(item =>
         $"Shape {parts[item.PartId].Source.Id}: {item.Reason}"))
@@ -100,8 +102,9 @@ internal sealed class CorelLayoutDraft(CorelWriteSession? owner, StockSnapshot s
                         Contours = NativeCurveWriter.Transform(vector.Contours, placement.Transform, default)
                     }).ToImmutableArray(), compensatedNominal, cut.ToolRadiusMm, placement.Id);
             }).ToImmutableArray();
-            pages.Add(new WritePage($"Nesting Pro {sheet.Number}", CurveBounds.Of(sheet.Sheet.Material, token), objects,
-                sheet.Sheet.Material, validation, sheet.ContainerObjectId.HasValue));
+            int number = originalNumbers[sheet.Sheet.Id];
+            pages.Add(new WritePage($"Nesting Pro {number}", CurveBounds.Of(sheet.Sheet.Material, token), objects,
+                sheet.Sheet.Material, validation, sheet.ContainerObjectId.HasValue, number));
         }
         return pages.ToImmutable();
     }

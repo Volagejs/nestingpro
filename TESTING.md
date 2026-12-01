@@ -78,7 +78,9 @@ dotnet src/NestingPro.Desktop/bin/Release/net10.0-windows/NestingPro.Desktop.dll
 
 Kilitli paket geri yükleme ve Release derlemesi geçti. xUnit 202 test çalıştırdı. Yeni stok testi delikli parçanın net alanını, kenar payı sonrası kullanılabilir alanı, çevreleyen dikdörtgeni, kesim uzunluğunu, yeniden kullanılabilir artığı ve motorun kaydettiği arama sayısını kontrol ediyor.
 
-WPF smoke testi geçersiz konumun reddini, doğrulanmış ön izlemenin korunmasını, sayısal X/Y ve 90° dönüşü, konum kilidini, Undo/Redo'yu, ayar değişikliğinde eski ön izlemenin kapanmasını ve stok ölçülerinin yeniden hesaplanmasını kontrol ediyor. Hazırlık açıkken iki Multiply kopyası üretildi. Manuel ve Stok sekmeleri İngilizce erişilebilirlik etiketleri ve ekran görüntüleriyle denetlendi.
+WPF smoke testi geçersiz konumun reddini, doğrulanmış ön izlemenin korunmasını, sayısal X/Y ve 90° dönüşü, konum kilidini, Undo/Redo'yu, ayar değişikliğinde eski ön izlemenin kapanmasını ve stok ölçülerinin yeniden hesaplanmasını kontrol ediyor. Hazırlık açıkken iki Multiply kopyası üretildi. Parça başka levhaya taşındığında ve ilk levha boşaldığında hedef levhanın numarası ön izleme, stok ve düzenleme alanında korundu. Türkçe ve İngilizce levha adları, erişilebilirlik etiketleri ve ekran görüntüleri denetlendi.
+
+Entegrasyon commit'i `ba5f12c` için Windows CI kilitli geri yükleme, Release, xUnit ve WPF smoke adımlarının tamamını geçti. [GitHub Actions](https://github.com/Volagejs/nestingpro/actions/runs/46644339631)
 
 ## Gerçek CorelDRAW 2021 testi
 

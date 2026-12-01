@@ -201,9 +201,9 @@ internal sealed class StudioBackend : IStudioBackend
     {
         var pages = ImmutableArray.CreateBuilder<PreviewSheet>();
         ImmutableArray<WritePage> vectors = draft.Pages(token);
-        foreach (var (page, index) in vectors.Select((page, index) => (page, index)))
+        foreach (WritePage page in vectors)
         {
-            string label = (index + 1).ToString(CultureInfo.InvariantCulture);
+            string label = page.SheetNumber!.Value.ToString(CultureInfo.InvariantCulture);
             var shapes = ImmutableArray.CreateBuilder<VectorShape>();
             shapes.Add(Vector(page.Material!, label, page.Custom ? PreviewRole.Container : PreviewRole.Sheet));
             foreach (var (item, color) in page.Objects.Select((item, color) => (item, color)))

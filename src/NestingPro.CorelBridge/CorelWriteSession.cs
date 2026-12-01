@@ -20,7 +20,7 @@ internal sealed record WriteVector(uint SourceId, ImmutableArray<Contour> Contou
 internal sealed record WriteObject(string Name, ImmutableArray<WriteVector> Curves, PartGeometry? CompensatedNominal = null,
     double ToolRadiusMm = 0, Guid PartId = default);
 internal sealed record WritePage(string Name, BoundsMm? SheetBounds, ImmutableArray<WriteObject> Objects,
-    PartGeometry? Material = null, SheetValidationOptions? Validation = null, bool Custom = false);
+    PartGeometry? Material = null, SheetValidationOptions? Validation = null, bool Custom = false, int? SheetNumber = null);
 internal sealed record CorelWritePlan(CorelWriteSession Owner, ImmutableArray<WritePage> Pages,
     ImmutableArray<string> Messages, bool Partial = false);
 

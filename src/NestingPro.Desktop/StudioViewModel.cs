@@ -86,6 +86,7 @@ internal sealed partial class StudioViewModel : Observable, IDisposable
         {
             if (language == value) return;
             language = value;
+            RefreshManualSelection();
             Status = T(busy ? "Working" : Frame is null ? "Pending" : "Ready");
             ChangedAll();
             Changed(nameof(Language));

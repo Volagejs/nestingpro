@@ -140,7 +140,25 @@ public partial class App : Application
             if (model.Frame is not { Placed: 2, Stock.Length: > 0 })
                 throw new InvalidOperationException($"Prepared Multiply sample failed: {model.Status} " +
                     $"({model.Frame?.Placed}/{model.Frame?.Unplaced}) {string.Join(" | ", model.Details)}");
-            File.WriteAllText(path, "WPF preview, TR/EN, accessibility, Smart Divide, CAD, prepared Multiply, manual coordinates, placement rejection, lock, Undo/Redo and live stock passed.");
+            model.Fields.First(field => field.Key == "Grid").Value = true;
+            model.Fields.First(field => field.Key == "Rows").Value = "1";
+            model.Fields.First(field => field.Key == "Columns").Value = "1";
+            model.Fields.First(field => field.Key == "Sheets").Value = "2";
+            model.Fields.First(field => field.Key == "KerfWidthMm").Value = "0";
+            await model.Refresh(true);
+            if (model.Frame is not { SheetCount: 2, Editing: CorelLayoutDraft multi })
+                throw new InvalidOperationException($"The two-sheet sample failed: {model.Status}");
+            var first = multi.Sheets.First().Sheet.Id;
+            var second = multi.Sheets.Last().Sheet.Id;
+            Guid moving = multi.Positions.Single(position => position.SheetId == first).PartId;
+            if (!await model.EditLayout(draft => draft.Move(moving, second, new(800, 1000), 0)) ||
+                model.Frame is not { SheetCount: 1 } final || final.Pages.Single().Label != "2" ||
+                final.Stock.Single().Number != 2 || model.ManualSheets.Last().Label != "Sheet 2")
+                throw new InvalidOperationException($"The manual move between sheets lost its stock identity: {model.Status}");
+            model.Language = StudioLanguage.Turkish;
+            if (model.ManualSheets.Last().Label != "Levha 2")
+                throw new InvalidOperationException("The destination sheet label failed to localize after editing.");
+            File.WriteAllText(path, "WPF preview, TR/EN, accessibility, Smart Divide, CAD, prepared Multiply, manual coordinates, cross-sheet edits, placement rejection, lock, Undo/Redo and live stock passed.");
         }
         finally { window.Close(); }
 
