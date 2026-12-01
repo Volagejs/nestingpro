@@ -48,6 +48,7 @@ public sealed class MultiSheetPlan
     public ImmutableArray<GeneratedRemnant> Remnants { get; }
     public ImmutableArray<ValidationFinding> RemnantFindings { get; }
     public MultiSheetOptions Options { get; }
+    public int? SearchEvaluations { get; internal init; }
 }
 
 public static class MultiSheetNesting
@@ -79,6 +80,7 @@ public static class MultiSheetNesting
         var layouts = ImmutableArray.CreateBuilder<MultiSheetLayout>();
         var remnants = ImmutableArray.CreateBuilder<GeneratedRemnant>();
         var remnantFindings = ImmutableArray.CreateBuilder<ValidationFinding>();
+        int? evaluations = null;
 
         foreach (MultiSheetPart source in objects)
         {
@@ -184,7 +186,7 @@ public static class MultiSheetNesting
         }
         return new MultiSheetPlan(stock, layouts.ToImmutable(), unplaced.MoveToImmutable(),
             containers.ToImmutable(), excluded.ToImmutable(), remnants.ToImmutable(), remnantFindings.ToImmutable(),
-            options with { Placement = placement });
+            options with { Placement = placement }) { SearchEvaluations = evaluations };
 
         UnnestedPart Diagnose(MultiSheetPart item)
         {
@@ -247,11 +249,16 @@ public static class MultiSheetNesting
                 [part with { Spec = part.Spec with { AllowedAngles = alternatives } }], optimize: false)!.Placements.Length > 0;
         }
 
-        TrueShapeResult? Place(NestingSheet sheet, NestingPart[] input, bool optimize) => options.Mode == NestingMode.Rectangle
-            ? RectangleNesting.Place(sheet, input, placement, options.Rectangle, token)
-            : optimize && options.SearchPerSheet is NestingSearchOptions search
-                ? NestingOptimizer.Search(sheet, input, placement, search, token).BestLayout
-                : TrueShapeNesting.Place(sheet, input, placement, token);
+        TrueShapeResult? Place(NestingSheet sheet, NestingPart[] input, bool optimize)
+        {
+            if (options.Mode == NestingMode.Rectangle)
+                return RectangleNesting.Place(sheet, input, placement, options.Rectangle, token);
+            if (!optimize || options.SearchPerSheet is not NestingSearchOptions search)
+                return TrueShapeNesting.Place(sheet, input, placement, token);
+            var result = NestingOptimizer.Search(sheet, input, placement, search, token);
+            evaluations = (evaluations ?? 0) + result.Evaluations;
+            return result.BestLayout;
+        }
     }
 
     private static int DiagnosticPriority(UnplacedReason reason) => reason switch

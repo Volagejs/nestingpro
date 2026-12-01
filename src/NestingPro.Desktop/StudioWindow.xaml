@@ -115,7 +115,7 @@
       <TextBlock Text="{Binding [Workspace]}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
      </DockPanel>
      <local:VectorViewport x:Name="Viewport" Grid.Row="1" Scene="{Binding Scene}" PreviewLanguage="{Binding Language}"
-       Selection="{Binding Selection.Label}" AutomationProperties.Name="{Binding [Workspace]}"
+       Selection="{Binding CanvasSelection}" EditEnabled="{Binding CanEditLayout}" AutomationProperties.Name="{Binding [Workspace]}"
        AutomationProperties.HelpText="{Binding [PanHelp]}" ToolTip="{Binding [PanHelp]}"/>
      <DockPanel Grid.Row="2" Margin="13,0">
       <TextBlock DockPanel.Dock="Right" Text="{Binding [Ruler]}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
@@ -157,6 +157,61 @@
          <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Padding="3,2"/></DataTemplate></ListBox.ItemTemplate>
         </ListBox>
        </Grid>
+      </TabItem>
+      <TabItem x:Name="ManualTab" Header="{Binding [Manual]}" AutomationProperties.AutomationId="ManualTab">
+       <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="13,10" IsEnabled="{Binding CanEditLayout}">
+         <Label Content="{Binding [PositionPart]}" Target="{Binding ElementName=ManualPartBox}"/>
+         <ComboBox x:Name="ManualPartBox" Margin="0,4,0,9" ItemsSource="{Binding ManualParts}" DisplayMemberPath="Label"
+          SelectedValuePath="Id" SelectedValue="{Binding ManualPart}" AutomationProperties.Name="{Binding [PositionPart]}"
+          AutomationProperties.AutomationId="ManualPart"/>
+         <Label Content="{Binding [PositionSheet]}" Target="{Binding ElementName=ManualSheetBox}"/>
+         <ComboBox x:Name="ManualSheetBox" Margin="0,4,0,9" ItemsSource="{Binding ManualSheets}" DisplayMemberPath="Label"
+          SelectedValuePath="Id" SelectedValue="{Binding ManualSheet}" AutomationProperties.Name="{Binding [PositionSheet]}"/>
+         <UniformGrid Columns="3" Margin="0,0,0,8">
+          <StackPanel Margin="0,0,5,0">
+           <Label x:Name="PositionXLabel" Content="X (mm)" Target="{Binding ElementName=PositionX}"/>
+           <TextBox x:Name="PositionX" Margin="0,4,0,0" Text="{Binding ManualX, UpdateSourceTrigger=PropertyChanged}"
+            AutomationProperties.LabeledBy="{Binding ElementName=PositionXLabel}" AutomationProperties.Name="X (mm)" AutomationProperties.AutomationId="PositionX"/>
+          </StackPanel>
+          <StackPanel Margin="0,0,5,0">
+           <Label Content="Y (mm)" Target="{Binding ElementName=PositionY}"/>
+           <TextBox x:Name="PositionY" Margin="0,4,0,0" Text="{Binding ManualY, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Y (mm)"/>
+          </StackPanel>
+          <StackPanel>
+           <Label Content="{Binding [PositionAngle]}" Target="{Binding ElementName=PositionAngle}"/>
+           <TextBox x:Name="PositionAngle" Margin="0,4,0,0" Text="{Binding ManualAngle, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding [PositionAngle]}"/>
+          </StackPanel>
+         </UniformGrid>
+         <UniformGrid Columns="2" Margin="0,0,0,8">
+          <Button Content="{Binding [MovePosition]}" Command="{Binding PlaceCommand}" Margin="0,0,3,0"/>
+          <Button Content="{Binding LockText}" Command="{Binding LockCommand}" Margin="3,0,0,0"/>
+         </UniformGrid>
+         <Label Content="{Binding [Alignment]}" Target="{Binding ElementName=AlignmentBox}"/>
+         <ComboBox x:Name="AlignmentBox" Margin="0,4,0,6" ItemsSource="{Binding Alignments}" DisplayMemberPath="Label"
+          SelectedValuePath="Value" SelectedValue="{Binding SelectedAlignment}" AutomationProperties.Name="{Binding [Alignment]}"/>
+         <Button Content="{Binding [AlignPosition]}" Command="{Binding AlignCommand}" Margin="0,0,0,8"/>
+         <UniformGrid Columns="2">
+          <Button Content="{Binding [UndoPosition]}" Command="{Binding UndoPositionCommand}" Margin="0,0,3,0"/>
+          <Button Content="{Binding [RedoPosition]}" Command="{Binding RedoPositionCommand}" Margin="3,0,0,0"/>
+         </UniformGrid>
+         <TextBlock Margin="0,9,0,0" FontSize="11" Text="{Binding [ManualHelp]}" TextWrapping="Wrap"/>
+        </StackPanel>
+       </ScrollViewer>
+      </TabItem>
+      <TabItem x:Name="StockTab" Header="{Binding [Stock]}" AutomationProperties.AutomationId="StockTab">
+       <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ItemsControl Margin="13,10" ItemsSource="{Binding StockRows}" AutomationProperties.Name="{Binding [Stock]}">
+         <ItemsControl.ItemTemplate><DataTemplate>
+          <StackPanel Margin="0,0,0,12">
+           <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+           <ItemsControl ItemsSource="{Binding Metrics}">
+            <ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,3"/></DataTemplate></ItemsControl.ItemTemplate>
+           </ItemsControl>
+          </StackPanel>
+         </DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+       </ScrollViewer>
       </TabItem>
      </TabControl>
     </Grid>

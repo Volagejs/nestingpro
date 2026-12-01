@@ -229,48 +229,87 @@ public static class TrueShapeNesting
         Candidate? Find(CutPartSpec spec, RigidTransform rotation, RotationKey key, Footprint moved, Footprint collision,
             Footprint? solidMaterial, GridBounds domain, long edge, TranslationCandidates candidates)
         {
-            Paths64 exclusions = cache?.InnerFit(key, edge, () => kernel.InnerExclusions(voids, moved, edge))
-                ?? kernel.InnerExclusions(voids, moved, edge);
-            var forbidden = new List<Paths64> { exclusions };
-            var blockers = new List<(AcceptedPart Part, long Margin)>();
-            foreach (AcceptedPart other in accepted)
+            var deferred = new List<Point64>();
+            var forbidden = new List<Paths64>();
+            try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                long gap = NestingPolygons.Margin(options.MinimumGapMm + collision.ErrorMm + other.Collision.ErrorMm);
-                GridBounds bounds = NestingPolygons.Translate(other.Collision.Bounds, other.Translation);
-                var search = new GridBounds(bounds.Left - collision.Bounds.Right - gap,
-                    bounds.Bottom - collision.Bounds.Top - gap, bounds.Right - collision.Bounds.Left + gap,
-                    bounds.Top - collision.Bounds.Bottom + gap);
-                if (!search.IsNear(domain, 0))
-                    continue;
-                Paths64 noFit = (other.Fixed ? null : cache?.NoFit(other.Key, key, gap, () => kernel.NoFit(other.Collision, collision, gap)))
-                    ?? kernel.NoFit(other.Collision, collision, gap);
-                forbidden.Add(NestingPolygons.Translate(noFit, other.Translation));
-                blockers.Add((other, gap));
+                return FindInConfigurationSpace();
+            }
+            catch (NestingLimitException) when (!spec.Toolpaths.IsDefaultOrEmpty ||
+                accepted.Any(part => !part.Spec.Toolpaths.IsDefaultOrEmpty))
+            {
+                // With complex swept toolpaths, convex decomposition can exceed its budget.
+                // These sparse anchors still go through the same exact placement validator.
+                Candidate? fallback = Try(EnvelopeAnchors().Distinct().Where(point => point.X >= domain.Left &&
+                    point.X <= domain.Right && point.Y >= domain.Bottom && point.Y <= domain.Top)
+                    .OrderBy(point => point.Y).ThenBy(point => point.X).Take(options.MaximumCandidatesPerRotation), true);
+                if (fallback is null) throw;
+                return fallback;
             }
 
-            var deferred = new List<Point64>();
-            Paths64 allowed = kernel.FreeArea(domain, forbidden);
-            Point64[] positive = candidates.PositiveArea(allowed);
-            if (allowed.Count == 0)
-                return Try(positive.Concat(candidates.Boundaries(forbidden)).Concat(ContactWitnesses())
-                    .OrderBy(point => point.Y).ThenBy(point => point.X), true);
-
-            Candidate? located = Try(positive, false);
-            if (located is not null)
-                return located;
-            located = Try(candidates.Boundaries(forbidden).Concat(deferred)
-                .OrderBy(point => point.Y).ThenBy(point => point.X), true);
-            if (located is not null)
-                return located;
-            return Try(ContactWitnesses(), true);
-
-            Point64[] ContactWitnesses()
+            IEnumerable<Point64> EnvelopeAnchors()
             {
-                var contacts = new List<(Paths64 Boundary, long Margin)> { (material.Paths, edge) };
-                foreach (var (blocker, gap) in blockers)
-                    contacts.Add((NestingPolygons.Translate(blocker.Collision.Paths, blocker.Translation), gap));
-                return candidates.Contacts(moved, contacts);
+                yield return new(domain.Left, domain.Bottom);
+                yield return new(domain.Right, domain.Bottom);
+                yield return new(domain.Left, domain.Top);
+                yield return new(domain.Right, domain.Top);
+                foreach (AcceptedPart other in accepted)
+                {
+                    GridBounds bounds = NestingPolygons.Translate(other.Collision.Bounds, other.Translation);
+                    long gap = NestingPolygons.Margin(options.MinimumGapMm + collision.ErrorMm + other.Collision.ErrorMm) + 4;
+                    long x = bounds.Right - collision.Bounds.Left + gap;
+                    long y = bounds.Top - collision.Bounds.Bottom + gap;
+                    yield return new(x, domain.Bottom);
+                    yield return new(domain.Left, y);
+                    yield return new(x, bounds.Bottom - collision.Bounds.Bottom);
+                    yield return new(bounds.Left - collision.Bounds.Left, y);
+                }
+            }
+
+            Candidate? FindInConfigurationSpace()
+            {
+                Paths64 exclusions = cache?.InnerFit(key, edge, () => kernel.InnerExclusions(voids, moved, edge))
+                    ?? kernel.InnerExclusions(voids, moved, edge);
+                forbidden.Add(exclusions);
+                var blockers = new List<(AcceptedPart Part, long Margin)>();
+                foreach (AcceptedPart other in accepted)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    long gap = NestingPolygons.Margin(options.MinimumGapMm + collision.ErrorMm + other.Collision.ErrorMm);
+                    GridBounds bounds = NestingPolygons.Translate(other.Collision.Bounds, other.Translation);
+                    var search = new GridBounds(bounds.Left - collision.Bounds.Right - gap,
+                        bounds.Bottom - collision.Bounds.Top - gap, bounds.Right - collision.Bounds.Left + gap,
+                        bounds.Top - collision.Bounds.Bottom + gap);
+                    if (!search.IsNear(domain, 0))
+                        continue;
+                    Paths64 noFit = (other.Fixed ? null : cache?.NoFit(other.Key, key, gap, () => kernel.NoFit(other.Collision, collision, gap)))
+                        ?? kernel.NoFit(other.Collision, collision, gap);
+                    forbidden.Add(NestingPolygons.Translate(noFit, other.Translation));
+                    blockers.Add((other, gap));
+                }
+
+                Paths64 allowed = kernel.FreeArea(domain, forbidden);
+                Point64[] positive = candidates.PositiveArea(allowed);
+                if (allowed.Count == 0)
+                    return Try(positive.Concat(candidates.Boundaries(forbidden)).Concat(ContactWitnesses())
+                        .OrderBy(point => point.Y).ThenBy(point => point.X), true);
+
+                Candidate? located = Try(positive, false);
+                if (located is not null)
+                    return located;
+                located = Try(candidates.Boundaries(forbidden).Concat(deferred)
+                    .OrderBy(point => point.Y).ThenBy(point => point.X), true);
+                if (located is not null)
+                    return located;
+                return Try(ContactWitnesses(), true);
+
+                Point64[] ContactWitnesses()
+                {
+                    var contacts = new List<(Paths64 Boundary, long Margin)> { (material.Paths, edge) };
+                    foreach (var (blocker, gap) in blockers)
+                        contacts.Add((NestingPolygons.Translate(blocker.Collision.Paths, blocker.Translation), gap));
+                    return candidates.Contacts(moved, contacts);
+                }
             }
 
             Candidate? Try(IEnumerable<Point64> anchors, bool checkDegenerate)

@@ -13,8 +13,8 @@ Aşama 1 ve 2 tamamlandı. Aşama 3 bağımsız üretim ve yerleşim doğrulamas
 9. Ek araçlar. MaxRects, Multiply, doğrulamalı manuel yerleştirme, konum kilidi ve nesne ayarları yönetilen API'de tamamlandı ve test edildi.
 10. CorelDRAW yazma köprüsü. Kaynak kimliği, gerçek vektör, tek Undo, rollback ve gerçek GMS oluşturma yerel CorelDRAW'da doğrulandı. Araç çubuğu için makrolar, ikonlar ve manuel bağlama hazır. Düğme tıklama doğrulaması bekliyor.
 11. WPF. Yerleşim, Smart Divide ve CAD çalışma alanı, canlı vektör ön izlemesi, JSON preset, TR/EN, açık/koyu tema, DPI ve erişilebilirlik altyapısı eklendi ve örnek çizimle test edildi.
-12. Entegrasyon. Ortak iş akışı, doğrulama ve istatistik.
+12. Entegrasyon. True Shape, Rectangle ve Multiply ortak hazırlık akışını kullanıyor. WPF manuel düzenleme, levha istatistikleri ve gerçek CorelDRAW yazımı doğrulandı.
 13. Test ve performans. Büyük veri, ölçüm ve gerçek CorelDRAW kabul senaryoları.
 14. Dağıtım. Windows x64 installer, kılavuzlar, örnekler ve release.
 
-Sıradaki Aşama 12 işi ortak hazırlık iş akışı, WPF üzerinden manuel yerleşim ve stok istatistiklerinin bağlanması ve belge üretim doğrulaması. CorelDRAW araç çubuğu ve WPF belge iş akışının yerel tıklama testi açık. Referanstaki CAD ölçüsü 2,750, ölçekli SVG veya CDR ile kalibre edilecek. [Özellik durumu](FEATURES.md)
+Sıradaki Aşama 13 işi büyük çizimlerle performans ölçmek ve gerçek CorelDRAW kabul senaryolarını genişletmek. Araç çubuğu ve WPF penceresinde fiziksel tıklama kabulü açık. Referanstaki CAD ölçüsü 2,750, ölçekli SVG veya CDR ile kalibre edilecek. [Özellik durumu](FEATURES.md)

@@ -6,6 +6,7 @@ using NestingPro.CorelBridge;
 using NestingPro.Geometry.CornerDetection;
 using NestingPro.Geometry.CornerRelief;
 using NestingPro.Geometry.Nesting;
+using NestingPro.Geometry.Kerf;
 using NestingPro.Geometry.Validation;
 using NestingPro.Presentation;
 
@@ -31,8 +32,7 @@ internal sealed class StudioBackend : IStudioBackend
             divide = new SmartDivideSession(app);
         try { write = new CorelWriteSession(app, context); }
         catch (InvalidOperationException error) when (divide is not null) { captureError = error.Message; }
-        if (divide is null)
-            divide = new SmartDivideSession(app);
+        divide ??= new SmartDivideSession(app);
     }
 
     public bool IsDocument => document;
@@ -71,17 +71,7 @@ internal sealed class StudioBackend : IStudioBackend
                     preset.ToolTolerance, nodes));
         }
         else
-        {
-            var containers = request.ContainerIds.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-                .Select(UInt).ToHashSet();
-            actual = CorelWritePlanner.Layout(write, new(
-                Mode: request.Tool == StudioTool.Rectangle ? NestingMode.Rectangle : NestingMode.TrueShape,
-                Width: preset.UsePage ? null : preset.Width, Height: preset.UsePage ? null : preset.Height,
-                Gap: preset.Gap, Padding: preset.EdgePadding, Sheets: preset.Sheets, Rotate: preset.Rotate,
-                Containers: containers, AllowInside: preset.AllowInside, Tolerance: preset.Tolerance,
-                Search: Search(request), Multiply: request.Tool == StudioTool.Multiply ? Multiply(preset) : null), token);
-        }
-
+            return LayoutFrame(PrepareLayout(request, write.Sources, write.CurrentSize, write, token), source, true, token);
         var pages = actual.Pages.Where(page => !page.Objects.IsEmpty).Select((page, index) =>
         {
             var objects = page.Objects.SelectMany((item, color) => item.Curves.Select(curve =>
@@ -118,57 +108,116 @@ internal sealed class StudioBackend : IStudioBackend
         if (request.Tool == StudioTool.CadTools)
             return SampleCad(request, token);
 
-        double width = preset.UsePage ? 1490 : preset.Width, height = preset.UsePage ? 2990 : preset.Height;
-        var stock = new SheetStockLibrary();
-        stock.Set(StockSheet.Rectangle(Guid.NewGuid(), "Example", new SheetSize(width, height), preset.Sheets));
-        var options = new MultiSheetOptions(MaximumSheets: preset.Sheets, RetainRemnants: false, Mode:
-            request.Tool == StudioTool.Rectangle ? NestingMode.Rectangle : NestingMode.TrueShape,
-            Placement: new(preset.Gap, preset.EdgePadding, preset.AllowInside, ToleranceMm: preset.Tolerance),
-            SearchPerSheet: Search(request));
-        MultiSheetPart[] parts = Example.Select(item => item with
+        var sources = Example.Select((item, i) =>
         {
-            Part = item.Part with { Spec = item.Part.Spec with { AllowedAngles = preset.Rotate ? [0, 90, 180, 270] : [0] } }
-        }).ToArray();
-        var containers = request.ContainerIds.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Select(Int).ToHashSet();
-        if (containers.Any(index => index < 1 || index > parts.Length))
-            throw new ArgumentException("Unknown container ID.");
-        for (int i = 0; i < parts.Length; i++)
-            if (containers.Contains(i + 1))
-                parts[i] = parts[i] with { Role = NestingObjectRole.Container };
-        if (parts.All(item => item.Role == NestingObjectRole.Container))
-            throw new ArgumentException("Choose at least one cutting part.");
-        var geometry = parts.Select((item, index) => (item.Part.Spec.Id, item.Part.Spec.Geometry, Label: $"#{index + 1}"))
-            .ToDictionary(item => item.Id, item => (item.Geometry, item.Label));
-        MultiSheetPlan plan;
-        if (request.Tool == StudioTool.Multiply)
-        {
-            MultiplyPreview copies = MultiplyNesting.Preview(stock.Snapshot(), parts.Where(part => part.Role == NestingObjectRole.Part).Take(1),
-                Multiply(preset), options, parts.Where(part => part.Role == NestingObjectRole.Container), token);
-            plan = copies.Plan;
-            foreach (MultiplyCopy copy in copies.Copies)
-                geometry[copy.Object.Part.Spec.Id] = (copy.Object.Part.Spec.Geometry, $"{geometry[copy.SourceId].Label} · {copy.Index}");
-        }
-        else
-            plan = MultiSheetNesting.Preview(stock.Snapshot(), parts, options, token);
-
-        var pages = plan.Sheets.Select(sheet =>
-        {
-            PartGeometry material = sheet.Sheet.Material;
-            var shapes = ImmutableArray.CreateBuilder<VectorShape>();
-            shapes.Add(Vector(material, sheet.Name, sheet.ContainerObjectId.HasValue ? PreviewRole.Container : PreviewRole.Sheet));
-            foreach (CutPlacement placement in sheet.Placements)
-            {
-                var (shape, label) = geometry[placement.Id];
-                shapes.Add(new VectorShape(label, NativeCurveWriter.Transform(shape.OuterContours.AddRange(shape.InnerContours),
-                    placement.Transform, default), shape.FillRule));
-            }
-            return new PreviewSheet(sheet.Number.ToString(CultureInfo.InvariantCulture), shapes.ToImmutable(), CurveBounds.Of(material, token));
+            PartGeometry g = item.Part.Spec.Geometry;
+            uint id = (uint)i + 1;
+            var curves = g.OuterContours.AddRange(g.InnerContours).Select((path, index) =>
+                new Contour(CorelDraw2021.ContourId(id, index + 1), path.IsClosed, path.Segments)).ToImmutableArray();
+            return new WriteSource(id, $"#{id}", "Sample", 1, 3, g.FillRule, null, curves, []);
         }).ToImmutableArray();
-        return new(pages, original, [.. plan.Unplaced.Select(item => $"{geometry[item.PartId].Label} · {item.Reason}")],
-            plan.Sheets.Sum(sheet => sheet.Placements.Length), plan.Unplaced.Length, pages.Length, default);
+        return LayoutFrame(PrepareLayout(request, sources, new(1490, 2990), null, token), original, false, token);
     }
 
+    private static CorelLayoutDraft PrepareLayout(StudioRequest request, ImmutableArray<WriteSource> sources,
+        SheetSize page, CorelWriteSession? session, CancellationToken token)
+    {
+        StudioPreset p = request.Preset;
+        var containers = request.ContainerIds.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(UInt).ToHashSet();
+        if (containers.Count > 0 && sources.All(source => containers.Contains(source.Id)))
+            throw new ArgumentException("Choose at least one cutting part.");
+
+        SmartDivideOptions? divide = p.PrepareDivide switch
+        {
+            PreparationDivide.Physical => DivideOptions(request with { Preset = p with { Divide = SmartMode.Physical } }),
+            PreparationDivide.Characters => DivideOptions(request with
+            {
+                Preset = p with { Divide = SmartMode.Characters }, Relations = SelectRelations(3)
+            }),
+            _ => null
+        };
+        SmartDivideOptions? repair = p.PrepareRepair ? DivideOptions(request with
+        {
+            Preset = p with { Divide = SmartMode.Repair }, Relations = SelectRelations(2)
+        }) : null;
+        if (p.PrepareRepair && repair!.Repairs.Count == 0)
+            throw new ArgumentException("Enter the confirmed outer:hole pairs before repair.");
+        if ((p.PrepareRepair || p.PrepareDivide == PreparationDivide.Characters) &&
+            request.Relations.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .Any(item => item.Split(':').Length switch
+                {
+                    2 => !p.PrepareRepair,
+                    3 => p.PrepareDivide != PreparationDivide.Characters,
+                    _ => true
+                }))
+            throw new FormatException("Use shape:group:path,path or outer:hole.");
+
+        CornerReliefOptions? relief = null;
+        ChamferOptions? chamfer = null;
+        if (p.PrepareCorners)
+        {
+            if (p.CadMethod == CadMethod.Chamfer)
+                chamfer = new(ChamferMode.Symmetric, p.Size, MinTurnDegrees: p.MinimumAngle,
+                    MaxTurnDegrees: p.MaximumAngle, ToleranceMm: p.ToolTolerance);
+            else
+            {
+                ReliefMethod method = p.CadMethod switch
+                {
+                    CadMethod.DogBoneInner or CadMethod.DogBoneOuter => ReliefMethod.DogBone,
+                    CadMethod.Extend => ReliefMethod.ExtendNodes, CadMethod.TBone => ReliefMethod.TBone,
+                    CadMethod.Fillet => ReliefMethod.Fillet, CadMethod.InvertedFillet => ReliefMethod.InvertedFillet,
+                    _ => throw new ArgumentException("Select a corner method for preparation.")
+                };
+                ReliefTarget target = p.CadMethod switch
+                {
+                    CadMethod.DogBoneOuter => ReliefTarget.Outer,
+                    CadMethod.Fillet or CadMethod.InvertedFillet => ReliefTarget.All, _ => ReliefTarget.Inner
+                };
+                relief = new(method, p.Size, p.SizeType ?? throw new ArgumentException("Choose Radius, Diameter or Tool Diameter."),
+                    Target: target, MinTurnDegrees: p.MinimumAngle, MaxTurnDegrees: p.MaximumAngle,
+                    ClearanceMm: p.Clearance, ExtensionOffsetMm: p.ExtensionOffset, ToleranceMm: p.ToolTolerance);
+            }
+        }
+
+        var preparation = new LayoutPreparationOptions(divide, repair, relief, chamfer, p.LeadInMm, p.LeadOutMm,
+            p.KerfWidthMm > 0 ? new(new KerfTool.Laser(p.KerfWidthMm), ToleranceMm: p.ToolTolerance) : null,
+            p.SkipInvalid, p.ToolTolerance, p.ConvertText);
+        return CorelWritePlanner.PreviewLayout(session, sources, page, new(
+            Mode: request.Tool == StudioTool.Rectangle ? NestingMode.Rectangle : NestingMode.TrueShape,
+            Width: p.UsePage ? null : p.Width, Height: p.UsePage ? null : p.Height,
+            Gap: p.Gap, Padding: p.EdgePadding, Sheets: p.Sheets, Rotate: p.Rotate,
+            Containers: containers, AllowInside: p.AllowInside, Tolerance: p.Tolerance, Search: Search(request),
+            Multiply: request.Tool == StudioTool.Multiply ? Multiply(p) : null, Preparation: preparation,
+            MultiplyFirstSource: session is null), token);
+
+        string SelectRelations(int length) => string.Join(';', request.Relations
+            .Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Where(item => item.Split(':').Length == length));
+    }
+
+    internal static PreviewFrame LayoutFrame(CorelLayoutDraft draft, ImmutableArray<VectorShape> original, bool document,
+        CancellationToken token)
+    {
+        var pages = ImmutableArray.CreateBuilder<PreviewSheet>();
+        ImmutableArray<WritePage> vectors = draft.Pages(token);
+        foreach (var (page, index) in vectors.Select((page, index) => (page, index)))
+        {
+            string label = (index + 1).ToString(CultureInfo.InvariantCulture);
+            var shapes = ImmutableArray.CreateBuilder<VectorShape>();
+            shapes.Add(Vector(page.Material!, label, page.Custom ? PreviewRole.Container : PreviewRole.Sheet));
+            foreach (var (item, color) in page.Objects.Select((item, color) => (item, color)))
+                foreach (WriteVector curve in item.Curves)
+                    shapes.Add(new(draft.Label(item.PartId), curve.Contours, curve.Rule,
+                        curve.Toolpath && curve.Contours.All(path => !path.IsClosed) ? PreviewRole.Guide : PreviewRole.Part,
+                        color % 6, item.PartId));
+            pages.Add(new(label, shapes.ToImmutable(), page.SheetBounds));
+        }
+        return new(pages.ToImmutable(), original, draft.Details, vectors.Sum(page => page.Objects.Length), draft.Unplaced,
+            vectors.Length, default, document && vectors.Any(page => !page.Objects.IsEmpty), draft.Unplaced > 0,
+            document ? draft.ToWritePlan(vectors) : null, Stock: draft.Statistics(token),
+            Evaluations: draft.Plan.SearchEvaluations, Editing: draft);
+    }
     private static SmartDivideOptions DivideOptions(StudioRequest request)
     {
         var pairs = new HashSet<(uint, uint)>();

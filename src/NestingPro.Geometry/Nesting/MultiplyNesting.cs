@@ -84,7 +84,7 @@ public static class MultiplyNesting
             capacityDiagnostics = capacityDiagnostics.GroupBy(item => sourcesByCopy[item.PartId])
                 .Select(group => group.First() with { PartId = group.Key }).ToImmutableArray();
             plan = new MultiSheetPlan(stock, plan.Sheets, [], plan.ContainerObjectIds, plan.ExcludedObjectIds,
-                plan.Remnants, plan.RemnantFindings, plan.Options);
+                plan.Remnants, plan.RemnantFindings, plan.Options) { SearchEvaluations = plan.SearchEvaluations };
             return new(plan, copies.Where(copy => !declined.Contains(copy.Object.Part.Spec.Id)).ToImmutableArray(),
                 capacityDiagnostics, placed, budgetLimited);
         }

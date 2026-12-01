@@ -79,6 +79,20 @@ public sealed class ManualNestingSession
     public bool CanUndo => undo.Count > 0;
     public bool CanRedo => redo.Count > 0;
 
+    private ManualNestingSession(ManualNestingSession source)
+    {
+        sheets = source.sheets;
+        parts = source.parts;
+        options = source.options;
+        placement = source.placement;
+        Positions = source.Positions;
+        revision = source.revision;
+        undo = new(source.undo.Reverse());
+        redo = new(source.redo.Reverse());
+    }
+
+    public ManualNestingSession Fork() => new(this);
+
     public static ManualNestingSession FromPreview(MultiSheetPlan preview, IEnumerable<MultiSheetPart> objects,
         MultiSheetOptions? options = null, CancellationToken cancellationToken = default)
     {
@@ -282,7 +296,7 @@ public sealed class ManualNestingSession
         var waiting = parts.Keys.Where(id => !placed.Contains(id)).Select(id => new UnnestedPart(id,
             UnplacedReason.InsufficientSpace, [])).ToImmutableArray();
         return new MultiSheetPlan(stock, layouts.ToImmutable(), waiting, source.ContainerObjectIds, source.ExcludedObjectIds,
-            remnants.ToImmutable(), warnings.ToImmutable(), source.Options);
+            remnants.ToImmutable(), warnings.ToImmutable(), source.Options) { SearchEvaluations = source.SearchEvaluations };
     }
 
     private ManualDraft Draft(ImmutableArray<ManualPosition> proposed, ImmutableArray<ValidationFinding> initial,

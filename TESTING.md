@@ -74,6 +74,12 @@ WPF smoke testi gerçek motorla örnek yerleşim, Smart Divide, CAD ve Multiply 
 dotnet src/NestingPro.Desktop/bin/Release/net10.0-windows/NestingPro.Desktop.dll --smoke artifacts/wpf-smoke.txt
 ```
 
+### Aşama 12 entegrasyon testleri
+
+Kilitli paket geri yükleme ve Release derlemesi geçti. xUnit 202 test çalıştırdı. Yeni stok testi delikli parçanın net alanını, kenar payı sonrası kullanılabilir alanı, çevreleyen dikdörtgeni, kesim uzunluğunu, yeniden kullanılabilir artığı ve motorun kaydettiği arama sayısını kontrol ediyor.
+
+WPF smoke testi geçersiz konumun reddini, doğrulanmış ön izlemenin korunmasını, sayısal X/Y ve 90° dönüşü, konum kilidini, Undo/Redo'yu, ayar değişikliğinde eski ön izlemenin kapanmasını ve stok ölçülerinin yeniden hesaplanmasını kontrol ediyor. Hazırlık açıkken iki Multiply kopyası üretildi. Manuel ve Stok sekmeleri İngilizce erişilebilirlik etiketleri ve ekran görüntüleriyle denetlendi.
+
 ## Gerçek CorelDRAW 2021 testi
 
 ```powershell
@@ -104,3 +110,14 @@ Aşama 9 Release derlemesiyle CorelDRAW 23.1.0.389 okuma ve Smart Divide regresy
 CorelDRAW 23.1.0.389 üzerinde `--write-fixture` geçti. Geçici çizimde Bézier kontrol noktaları, delikli eğri, renk ve katman, grup çoğaltma, özel levha çizgileri, CAD pah çıktısı, santimetre birimi ve çizim orijini doğrulandı. Kaynak veya etkin belge değiştiğinde eski plan reddedildi. İlk vektörden sonra enjekte edilen hata yeni sayfayı ve kısmi çıktıyı geri aldı. Başarılı yazma tek Undo ile silindi. İlk denemede sayfa değişiminin kaynak çizim orijinini etkilediği ve CorelDRAW'un 0,0001 mm koordinat kuantizasyonu gözlendi. Belge koordinatları geri yükleniyor ve yazılan vektörler yeniden okunuyor.
 
 `--build-gms` ile CorelDRAW gerçek `NestingPro.gms` üretti, modülü yükledi ve dosya tekrar açıldığında 20 komutu listeledi. Kalıcı araç çubuğuna düğme bağlama ve tıklama kabulü henüz yapılmadı. WPF, çoklu CorelDRAW oturumu, Windows 10, paket kurulum ve kaldırma testleri ileriki aşamalarda. [GitHub Actions](https://github.com/Volagejs/nestingpro/actions)
+
+### Aşama 12 yerel CorelDRAW yazımı
+
+CorelDRAW 23.1.0.389 üzerinde iki geçici çizim testi geçti. Köprü testi onaylı delik onarımını, fiziksel ayırmayı, pahı, kerf telafisini, açık bitiş uzatmasını, manuel 90° dönüşü ve stok ölçümünü sınadı. Yazım sırasında enjekte edilen hata tüm sonucu geri aldı. Açık kesim konturu isteğe bağlı atlandı ve kısmi sonuç onaysız reddedildi. `ÖA` karakter grupları gerçek eğri olarak yazıldı ve kaynak metin düzenlenebilir kaldı.
+
+WPF belge testi MVVM ön izleme, elle taşıma, stok güncelleme ve Uygula akışını geçici CorelDRAW çiziminde çalıştırdı. CorelDRAW'dan geri okunan dış eğri, delik ve açık takım yolu doğrulandı. Tek Undo yeni sayfayı kaldırdı ve kaynağı korudu. Kalıcı araç çubuğu düğmesi ve fiziksel fare tıklaması bu otomatik akışın dışındadır.
+
+```powershell
+dotnet run --project src/NestingPro.CorelBridge -c Release --no-build -- --write-fixture
+dotnet src/NestingPro.Desktop/bin/Release/net10.0-windows/NestingPro.Desktop.dll --corel-smoke artifacts/corel-wpf-smoke.txt
+```

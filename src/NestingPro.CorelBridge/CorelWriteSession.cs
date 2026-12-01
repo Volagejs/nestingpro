@@ -9,14 +9,16 @@ using NestingPro.Geometry.Validation;
 namespace NestingPro.CorelBridge;
 
 internal sealed record WriteSource(uint Id, string Name, string Layer, int LayerIndex, int Type,
-    ContourFillRule FillRule, StyleKey? Style, ImmutableArray<Contour> Curves, ImmutableArray<WriteSource> Children)
+    ContourFillRule FillRule, StyleKey? Style, ImmutableArray<Contour> Curves, ImmutableArray<WriteSource> Children,
+    string? Text = null, ImmutableArray<int> Characters = default)
 {
     public IEnumerable<WriteSource> Leaves => Children.IsEmpty ? [this] : Children.SelectMany(child => child.Leaves);
     public Guid PartId => CorelDraw2021.ContourId(Id, 0);
 }
 
 internal sealed record WriteVector(uint SourceId, ImmutableArray<Contour> Contours, ContourFillRule Rule, bool Toolpath = false);
-internal sealed record WriteObject(string Name, ImmutableArray<WriteVector> Curves);
+internal sealed record WriteObject(string Name, ImmutableArray<WriteVector> Curves, PartGeometry? CompensatedNominal = null,
+    double ToolRadiusMm = 0, Guid PartId = default);
 internal sealed record WritePage(string Name, BoundsMm? SheetBounds, ImmutableArray<WriteObject> Objects,
     PartGeometry? Material = null, SheetValidationOptions? Validation = null, bool Custom = false);
 internal sealed record CorelWritePlan(CorelWriteSession Owner, ImmutableArray<WritePage> Pages,
@@ -148,6 +150,7 @@ internal sealed class CorelWriteSession
                 {
                     var group = new List<object>();
                     var paths = ImmutableArray.CreateBuilder<WriteSource>();
+                    var toolpaths = ImmutableArray.CreateBuilder<Contour>();
                     foreach (WriteVector vector in item.Curves)
                     {
                         object template = native[vector.SourceId];
@@ -180,9 +183,10 @@ internal sealed class CorelWriteSession
                         object curve = NativeCurveWriter.Prepare(app, document, expected, scale);
                         dynamic shape = ((dynamic)layer).CreateCurve((dynamic)curve);
                         changed = true;
-                        shape.FillMode = vector.Rule == ContourFillRule.EvenOdd ? 0 : 1;
                         if (!(bool)shape.CopyPropertiesFrom(source, 7))
                             throw new InvalidOperationException("CorelDRAW could not copy the source fill and outline.");
+                        int expectedFillMode = vector.Rule == ContourFillRule.EvenOdd ? 0 : 1;
+                        shape.FillMode = expectedFillMode;
                         shape.OverprintFill = source.OverprintFill;
                         shape.OverprintOutline = source.OverprintOutline;
                         if (vector.Toolpath)
@@ -192,14 +196,24 @@ internal sealed class CorelWriteSession
                         ImmutableArray<Contour> observed = CorelDraw2021.ReadContours((object)shape.Curve, scale, id);
                         if (!NativeCurveWriter.Matches(expected, observed))
                             throw new InvalidOperationException($"CorelDRAW changed vector {vector.SourceId} beyond its coordinate precision.");
-                        if ((int)shape.FillMode != (vector.Rule == ContourFillRule.EvenOdd ? 0 : 1) ||
-                            (string)shape.Layer.Name != layerName ||
-                            (!vector.Toolpath && SmartDivideSession.ReadStyle((object)shape) != SmartDivideSession.ReadStyle(template)))
-                            throw new InvalidOperationException($"CorelDRAW changed vector {vector.SourceId} fill rule, layer or style.");
+                        if ((int)shape.FillMode != expectedFillMode || (string)shape.Layer.Name != layerName)
+                            throw new InvalidOperationException($"CorelDRAW changed vector {vector.SourceId} fill rule or layer.");
+                        if (!vector.Toolpath && SmartDivideSession.ReadStyle((object)shape) != SmartDivideSession.ReadStyle(template))
+                        {
+                            var observedStyle = SmartDivideSession.ReadStyle((object)shape);
+                            var sourceStyle = SmartDivideSession.ReadStyle(template);
+                            throw new InvalidOperationException($"CorelDRAW changed vector {vector.SourceId} style: " +
+                                $"fill {sourceStyle.FillType} → {observedStyle.FillType}, outline {sourceStyle.OutlineType} → {observedStyle.OutlineType}.");
+                        }
                         group.Add((object)shape);
                         if (page.Material is not null)
-                            paths.Add(new WriteSource(id, item.Name, layerName, (int)shape.Layer.Index, 3, vector.Rule, null,
-                                NativeCurveWriter.Transform(observed, default, new PointMm(-offset.X, -offset.Y)), []));
+                        {
+                            var local = NativeCurveWriter.Transform(observed, default, new PointMm(-offset.X, -offset.Y));
+                            if (vector.Toolpath)
+                                toolpaths.AddRange(local);
+                            else
+                                paths.Add(new WriteSource(id, item.Name, layerName, (int)shape.Layer.Index, 3, vector.Rule, null, local, []));
+                        }
                         written++;
                         fault?.Invoke(written);
                     }
@@ -219,7 +233,9 @@ internal sealed class CorelWriteSession
                         Guid partId = Guid.NewGuid();
                         WriteSource source = paths.Count == 1 ? paths[0] : new(0, item.Name, "", 0, 7,
                             ContourFillRule.NonZero, null, [], paths.ToImmutable());
-                        readback.Add(new CutPartSpec(partId, Geometry(source, page.Validation!.FlatteningToleranceMm), [0]));
+                        PartGeometry nominal = item.CompensatedNominal ?? Geometry(source, page.Validation!.FlatteningToleranceMm);
+                        readback.Add(new CutPartSpec(partId, nominal, [0],
+                            Toolpaths: toolpaths.ToImmutable(), ToolRadiusMm: item.ToolRadiusMm));
                     }
                 }
                 if (page.Material is PartGeometry material)
@@ -314,8 +330,13 @@ internal sealed class CorelWriteSession
 
         static bool Same(ImmutableArray<WriteSource> a, ImmutableArray<WriteSource> b) =>
             a.Length == b.Length && a.Zip(b).All(pair =>
-                pair.First with { Curves = default, Children = default } == pair.Second with { Curves = default, Children = default } &&
-                SmartDivideSession.SameContours(pair.First.Curves, pair.Second.Curves) && Same(pair.First.Children, pair.Second.Children));
+                pair.First with { Curves = default, Children = default, Characters = default } ==
+                pair.Second with { Curves = default, Children = default, Characters = default } &&
+                SmartDivideSession.SameContours(pair.First.Curves, pair.Second.Curves) &&
+                (pair.First.Characters.IsDefault && pair.Second.Characters.IsDefault ||
+                    !pair.First.Characters.IsDefault && !pair.Second.Characters.IsDefault &&
+                    pair.First.Characters.SequenceEqual(pair.Second.Characters)) &&
+                Same(pair.First.Children, pair.Second.Children));
     }
 
     private ImmutableArray<WriteSource> ReadSelection(Dictionary<uint, object> shapes)
@@ -334,7 +355,8 @@ internal sealed class CorelWriteSession
                 throw new InvalidOperationException("CorelDRAW returned a duplicate or missing static shape identity.");
             int type = source.Type;
             SourceRestrictions restrictions = SmartDivideSession.ReadRestrictions(shape);
-            if (restrictions != SourceRestrictions.None || type is not (1 or 2 or 3 or 4 or 7))
+            if (restrictions != SourceRestrictions.None || type is not (1 or 2 or 3 or 4 or 6 or 7) ||
+                type == 6 && (int)source.Text.Type != 0)
                 throw new InvalidOperationException($"Shape {id} cannot be transferred ({type}, {restrictions}).");
             string name = source.Name;
             string layer = source.Layer.Name;
@@ -353,6 +375,13 @@ internal sealed class CorelWriteSession
             StyleKey style = SmartDivideSession.ReadStyle(shape);
             if (style.FillType is not (0 or 1) || (int)source.Transparency.Type != 0)
                 throw new InvalidOperationException($"Shape {id} uses an unsupported fill or transparency.");
+            if (type == 6)
+            {
+                string text = source.Text.Story.Text;
+                var converted = SmartDivideSession.ReadArtisticText(app, document, shape, id, text, key.Unit,
+                    key.OriginX, key.OriginY, scale);
+                return new(id, name, layer, layerIndex, type, converted.FillRule, style, converted.Contours, [], text, converted.Characters);
+            }
             ContourFillRule rule = (int)source.FillMode switch
             {
                 0 => ContourFillRule.EvenOdd, 1 => ContourFillRule.NonZero,

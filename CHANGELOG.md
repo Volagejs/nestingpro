@@ -2,6 +2,10 @@
 
 ## Geliştirme sürümü
 
+- True Shape, Rectangle ve Multiply aynı kontur doğrulama, Smart Divide, onaylı onarım, köşe işleme, düğüm uzatması ve kerf hazırlığını kullanıyor. Varsayılan preset üretim eğrilerini değiştirmiyor.
+- WPF'de sürükleme, sayısal konum ve açı, levha seçimi, hizalama, kilit ve Undo/Redo doğrulanmış yerleşimi güncelliyor. Stok paneli delikleri düşen net alanı, kesim uzunluğunu, levha kullanımını ve hesaplanabilen artık ile fireyi gösteriyor.
+- CorelDRAW yazımı nominal parçayı ve gerçek takım yollarını son kontrolde birlikte denetliyor. Yerel testler elle düzenlenen kesim vektörlerini, karakter kaynağının korunmasını, ara hata sonrası rollback'i ve tek Undo'yu kapsıyor.
+
 - Nesting, Rectangle, Multiply, Smart Divide ve CAD Tools için WPF/MVVM çalışma alanı eklendi. Vektör ön izlemesi gerçek çizgi ve Bézier segmentlerini, kenarları, delikleri ve sayfa düzenini kullanıyor.
 - Türkçe ve İngilizce, açılır tema seçimi, sistem yüksek kontrastı, klavye odağı, ekran okuyucu etiketleri ve Per-Monitor DPI manifesti eklendi.
 - Adlandırılmış JSON presetleri, içe/dışa aktarma, son pencere boyutu ve ayarlar eklendi. Canlı ön izleme eski hesapları iptal ediyor ve belgeye uygulamadan önce güncel sonucu denetliyor.

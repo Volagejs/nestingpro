@@ -28,10 +28,10 @@
 | Nesting optimizasyonu ve gelişmiş arama | 8–9, 45 | Tested | Tek levhada çoklu başlangıç, genetik ve yerel arama, izinli dönüşler, uzunluk ve alan hedefleri, paralel ve seed ile tekrarlanabilir adet araması. |
 | Arama bütçesi ve önbellek | 7–9, 41, 45 | Tested | Süre, adet, ikisinin birlikte kullanımı ve iptalde tamamlanan en iyi aday. Dönmüş geometri, NFP ve IFP önbellekleri. |
 | Düzensiz ve delikli tek levha | 10–14, 45 | Tested | Gerçek eğri sınırları, delikler ve ayrık dolu bölgeler geometri API'sinde. |
-| Çoklu levha, container ve artık stok | 10–14, 45 | Tested | Yönetilen API'de kaynak levha işaretleme, gerçek sınır ve delikler, stok seçimi, levha limiti, JSON kalıcılığı ve onaylı artık kaydı. CorelDRAW seçimi ve WPF ekranları entegrasyon aşamalarında. |
+| Çoklu levha, container ve artık stok | 10–14, 45 | Tested | CorelDRAW seçiminden levha sınırı, delikler ve çoklu levha uygulanabilir. WPF ön izlemesi stok ölçülerini gösterir. Kalıcı JSON stok kaydı ve artık onayı yönetilen API'dedir. |
 | Rectangle Nesting | 15, 45 | Tested | MaxRects, iki yerleştirme ölçütü, dönüş, takım zarfı, boşluk, özel levha ve çoklu stok. |
 | Multiply | 16, 45 | Tested | Yönetilen ön izleme, grup ve parça kopyaları, istenen ve kapasiteye göre adet, satır/sütun, ayrı boşluklar, dönüşümlü dizilim. |
-| Manuel yerleşim, kilit ve nesne ayarları | 12–13, 45 | Tested | Doğrulanan taşıma, hizalama, dönüş, levha değiştirme, Undo/Redo, sabit engel, renk ayarı ve genel ayarlar üzerinde nesne önceliği. CorelDRAW ve WPF etkileşimi sonraki aşamalarda. |
+| Manuel yerleşim, kilit ve nesne ayarları | 12–13, 45 | Tested | WPF'de sürükleme, ok tuşuyla hassas taşıma, sayısal X/Y, dönüş, kullanılan levhalar arasında taşıma, levhaya hizalama, kilit ve Undo/Redo. Nesne bazlı malzeme ve sabit engel ayarları yönetilen API'dedir. |
 | Köşe algılama ve seçili düğüm | 23–30, 47 | Tested | Bézier teğeti, malzeme tarafı, kontur hiyerarşisi ve açı filtresi. |
 | Dog-bone Inner/Outer ve Extend Nodes | 23–30, 47 | Tested | Bağımsız vektör motoru, boyut türleri, yerel yay, minimum köprü ve tekrar koruması. CorelDRAW yazma ve arayüz bağlantısı bekliyor. |
 | T-bone | 31, 47 | Tested | İlk/ikinci, kısa/uzun, otomatik ve elle hizalanmış yönler. Kapalı kontur ve yeniden uygulama denetimi. |
@@ -41,5 +41,6 @@
 | CAD Tools CorelDRAW yazma ve WPF | 28, 35, 47–48 | Implemented | CAD araçları WPF vektör ön izlemesine bağlandı. Kaynak vektörler korunur. Pah yazma Aşama 10'da yerel CorelDRAW'da ve WPF örneği bu aşamada sınandı. |
 | Referans CAD Size parametresini kalibre etme | 27, 39 | Blocked | Ölçekli, öncesi ve sonrası CDR ya da SVG örneği gerekli. |
 | WPF, preset, canlı ön izleme, TR/EN | 9–10, 22, 35–39 | Tested | Çözümün beş aracı, vektör, cetvel, zoom/pan, JSON ve son ayarlar. Yerel WPF örnek testinde tema, dil, erişilebilir adlar ve DPI render doğrulandı. |
-| Manuel yerleşim WPF düzenleme ve stok istatistikleri | 13, 37 | Planned | Aşama 9 manuel geometri API'sinin etkileşimli bağlaması ve ayrıntılı malzeme istatistikleri entegrasyon sırasında. |
+| Ortak hazırlık ve nihai yazım | 40–41 | Tested | Onaylı kontur onarımı, fiziksel ayırma, karakter koruma, seçmeli köşe işleme, başlangıç/bitiş uzatması ve kerf üç yerleşim aracına bağlı. Geçersiz parçalar isteğe bağlı atlanır ve kısmi çıktı ayrıca onaylanır. CorelDRAW yazımı gerçek konturları, takım yollarını ve tek Undo'yu doğrular. |
+| WPF stok istatistikleri | 37 | Tested | Toplam ve kullanılabilir alan, delikler düşüldükten sonraki net parça alanı, yerleşim zarfı, kesim uzunluğu, kullanım oranları, kullanılabilir artık ve fire tahmini. Son iki değer doğrulanmış stok artığı hesabı mevcutsa gösterilir. |
 | Benchmark ve dağıtım | 44, 49, 53–54 | Planned | Ölçüm, üretim kabulü ve installer bekliyor. |

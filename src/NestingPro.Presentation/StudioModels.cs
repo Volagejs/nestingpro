@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using NestingPro.Core;
 using NestingPro.Geometry.CornerRelief;
+using NestingPro.Geometry.Nesting;
 
 namespace NestingPro.Presentation;
 
@@ -11,6 +12,7 @@ public enum StudioLanguage { English, Turkish }
 public enum SmartMode { Physical, Characters, Repair }
 public enum CadMethod { DogBoneInner, DogBoneOuter, Extend, TBone, Fillet, InvertedFillet, Chamfer, Kerf, LeadIn, LeadOut }
 public enum SearchMode { Off, Time, Count, Both }
+public enum PreparationDivide { Off, Physical, Characters }
 public enum PreviewRole { Part, Original, Sheet, Container, Guide, Warning }
 
 public sealed record StudioPreset(string Name, double Width = 1490, double Height = 2990, bool UsePage = false,
@@ -20,7 +22,9 @@ public sealed record StudioPreset(string Name, double Width = 1490, double Heigh
     double VerticalGap = 2, bool Grid = false, bool Alternate = false,
     CadMethod CadMethod = CadMethod.DogBoneInner, double Size = 2.750, ReliefSizeType? SizeType = null,
     double MinimumAngle = 5, double MaximumAngle = 180, double Clearance = 0, double ExtensionOffset = 0,
-    SmartMode Divide = SmartMode.Physical, bool ConvertText = false, double ToolTolerance = 0.01)
+    SmartMode Divide = SmartMode.Physical, bool ConvertText = false, double ToolTolerance = 0.01,
+    PreparationDivide PrepareDivide = PreparationDivide.Off, bool PrepareRepair = false, bool PrepareCorners = false,
+    double LeadInMm = 0, double LeadOutMm = 0, double KerfWidthMm = 0, bool SkipInvalid = false)
 {
     public static StudioPreset Default { get; } = new("150x300 krom");
     public static ImmutableArray<StudioPreset> BuiltIn { get; } = [Default, new("Pleksi"), new("Alüminyum"),
@@ -38,7 +42,8 @@ public sealed record StudioPreset(string Name, double Width = 1490, double Heigh
             !Within(HorizontalGap, 0, 1_000_000) || !Within(VerticalGap, 0, 1_000_000) ||
             Sheets is < 1 or > 100 || Seconds is < 1 or > 600 || Count is < 1 or > 10000 ||
             Copies is < 1 or > 256 || Rows is < 1 or > 256 || Columns is < 1 or > 256 ||
-            !Enum.IsDefined(Search) || !Enum.IsDefined(CadMethod) || !Enum.IsDefined(Divide) ||
+            !Within(LeadInMm, 0, 1_000_000) || !Within(LeadOutMm, 0, 1_000_000) || !Within(KerfWidthMm, 0, 1_000_000) ||
+            !Enum.IsDefined(Search) || !Enum.IsDefined(CadMethod) || !Enum.IsDefined(Divide) || !Enum.IsDefined(PrepareDivide) ||
             SizeType is ReliefSizeType type && !Enum.IsDefined(type))
             throw new ArgumentException("Invalid preset.");
     }
@@ -59,11 +64,12 @@ public sealed record WorkspaceSettings(StudioLanguage Language = StudioLanguage.
 public sealed record StudioRequest(StudioTool Tool, StudioPreset Preset, bool Optimize = false,
     string ContainerIds = "", string Relations = "", bool AcceptAppearance = false, string Nodes = "");
 public sealed record VectorShape(string Label, ImmutableArray<Contour> Contours, ContourFillRule FillRule,
-    PreviewRole Role = PreviewRole.Part, int ColorIndex = 0);
+    PreviewRole Role = PreviewRole.Part, int ColorIndex = 0, Guid? PartId = null);
 public sealed record PreviewSheet(string Label, ImmutableArray<VectorShape> Shapes, BoundsMm? Bounds = null);
 public sealed record PreviewFrame(ImmutableArray<PreviewSheet> Pages, ImmutableArray<VectorShape> Original,
     ImmutableArray<string> Details, int Placed, int Unplaced, int SheetCount, TimeSpan Elapsed, bool CanApply = false,
-    bool Partial = false, object? DocumentPlan = null, int? InputCount = null, int? OuterCount = null, int? HoleCount = null);
+    bool Partial = false, object? DocumentPlan = null, int? InputCount = null, int? OuterCount = null, int? HoleCount = null,
+    ImmutableArray<SheetLayoutStatistics> Stock = default, int? Evaluations = null, object? Editing = null);
 
 public interface IStudioBackend
 {

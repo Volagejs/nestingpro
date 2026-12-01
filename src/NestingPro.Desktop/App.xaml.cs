@@ -7,6 +7,8 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using NestingPro.Core;
+using NestingPro.CorelBridge;
 using NestingPro.Presentation;
 
 namespace NestingPro.Desktop;
@@ -22,6 +24,12 @@ public partial class App : Application
             if (args.Args is ["--smoke", var report])
             {
                 await Smoke(report);
+                Shutdown(0);
+                return;
+            }
+            if (args.Args is ["--corel-smoke", var nativeReport])
+            {
+                await CorelStudioFixture.Run(nativeReport);
                 Shutdown(0);
                 return;
             }
@@ -50,7 +58,7 @@ public partial class App : Application
         }
         catch (Exception error)
         {
-            if (args.Args is ["--smoke", var report])
+            if (args.Args is ["--smoke" or "--corel-smoke", var report])
                 File.WriteAllText(report + ".error.txt", error.ToString());
             else
                 MessageBox.Show(error.Message, "Nesting Pro", MessageBoxButton.OK, MessageBoxImage.Error);
@@ -97,6 +105,21 @@ public partial class App : Application
                 AutomationProperties.GetLabeledBy(width) is not Label)
                 throw new InvalidOperationException("Numeric input labeling failed.");
             PreviewScreenshot(root, path + ".en.light.150dpi.png", 144);
+            model.Live = false;
+            await VerifyManual(model);
+            var inspector = (TabControl)window.FindName("Inspector");
+            inspector.SelectedItem = window.FindName("ManualTab");
+            Layout(root, 1100, 730);
+            if (Find<TextBox>(root, "PositionX") is not { IsEnabled: true } positionX ||
+                AutomationProperties.GetLabeledBy(positionX) is not Label ||
+                Find<ComboBox>(root, "ManualPart") is not { Items.Count: > 0, SelectedItem: not null })
+                throw new InvalidOperationException("Manual accessibility and data bindings failed.");
+            PreviewScreenshot(root, path + ".manual.png", 96);
+            inspector.SelectedItem = window.FindName("StockTab");
+            Layout(root, 1100, 730);
+            if (!model.StockRows.Any(row => row.Metrics.Any(metric => metric.StartsWith("Net part area", StringComparison.Ordinal))))
+                throw new InvalidOperationException("Stock tab did not bind measured areas.");
+            PreviewScreenshot(root, path + ".stock.png", 96);
             model.Tool = StudioTool.SmartDivide;
             await model.Refresh(true);
             if (model.Frame is not { HoleCount: > 0, Placed: > 0 })
@@ -110,12 +133,62 @@ public partial class App : Application
             model.Tool = StudioTool.Multiply;
             model.Fields.First(field => field.Key == "Copies").Value = "2";
             model.Fields.First(field => field.Key == "Search").Value = "Off";
+            model.Fields.First(field => field.Key == "PrepareCorners").Value = true;
+            model.Fields.First(field => field.Key == "CadMethod").Value = "Chamfer";
+            model.Fields.First(field => field.Key == "KerfWidthMm").Value = "0.4";
             await model.Refresh(true);
-            if (model.Frame is not { Placed: 2 })
-                throw new InvalidOperationException($"Multiply sample failed: {model.Status}");
-            File.WriteAllText(path, "WPF vector preview, TR/EN switching, light/dark, labels, read-only sample, Smart Divide, CAD and Multiply passed.");
+            if (model.Frame is not { Placed: 2, Stock.Length: > 0 })
+                throw new InvalidOperationException($"Prepared Multiply sample failed: {model.Status} " +
+                    $"({model.Frame?.Placed}/{model.Frame?.Unplaced}) {string.Join(" | ", model.Details)}");
+            File.WriteAllText(path, "WPF preview, TR/EN, accessibility, Smart Divide, CAD, prepared Multiply, manual coordinates, placement rejection, lock, Undo/Redo and live stock passed.");
         }
         finally { window.Close(); }
+
+        static async Task VerifyManual(StudioViewModel model)
+        {
+            var editor = (CorelLayoutDraft)model.Frame!.Editing!;
+            var item = editor.Positions.First(position => editor.Label(position.PartId) == "#2");
+            model.ManualPart = item.PartId;
+            var initialFrame = model.Frame;
+            var initialStock = initialFrame.Stock.Single();
+            if (await model.EditLayout(draft => draft.Move(item.PartId, item.SheetId, new(-100, -100), 0)) ||
+                !ReferenceEquals(model.Frame, initialFrame))
+                throw new InvalidOperationException("An invalid move replaced the verified preview.");
+            model.ManualX = "1100";
+            model.ManualY = "2600";
+            model.ManualAngle = "90";
+            await Execute(model.PlaceCommand);
+            var movedFrame = model.Frame!;
+            var edited = (CorelLayoutDraft)movedFrame.Editing!;
+            var updated = edited.Positions.Single(position => position.PartId == item.PartId);
+            if (updated.Transform.RotationDegrees != 90 || edited.PositionAt(item.PartId, updated.Transform) != new PointMm(1100, 2600) ||
+                movedFrame.Stock.Single().EnvelopeAreaMm2 <= initialStock.EnvelopeAreaMm2 ||
+                editor.Positions.Single(position => position.PartId == item.PartId) != item)
+                throw new InvalidOperationException($"The manual move did not update coordinates and stock: {model.Status}");
+            await Execute(model.LockCommand);
+            if (!model.PartLocked || model.PlaceCommand.CanExecute(null))
+                throw new InvalidOperationException("Lock must disable edits to the selected position.");
+            await Execute(model.UndoPositionCommand);
+            if (model.PartLocked || !model.RedoPositionCommand.CanExecute(null))
+                throw new InvalidOperationException("Undo must restore an unlocked position.");
+            await Execute(model.RedoPositionCommand);
+            if (!model.PartLocked)
+                throw new InvalidOperationException("Redo must restore the lock.");
+            model.Fields.First(field => field.Key == "Gap").Value = "5";
+            if (model.CanEditLayout || model.PlaceCommand.CanExecute(null))
+                throw new InvalidOperationException("Changed settings must invalidate the manual preview.");
+            await model.Refresh(false);
+
+            async Task Execute(Relay command)
+            {
+                if (!command.CanExecute(null))
+                    throw new InvalidOperationException($"The manual command was disabled: {model.Status}");
+                command.Execute(null);
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+                while (model.Busy)
+                    await Task.Delay(10, timeout.Token);
+            }
+        }
 
         static void Layout(FrameworkElement root, double width, double height)
         {

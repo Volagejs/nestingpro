@@ -37,6 +37,8 @@ internal partial class StudioWindow : Window
         {
             model.Selection = model.Objects.FirstOrDefault(item => item.Label == label);
         };
+        Viewport.PartSelected += part => model.ManualPart = part;
+        Viewport.PartMoved += async (part, dx, dy) => await model.MoveOnCanvas(part, dx, dy);
         SetTheme();
         Localize();
         DrawForm();
@@ -47,12 +49,12 @@ internal partial class StudioWindow : Window
 
     private void ModelChanged(object? sender, PropertyChangedEventArgs args)
     {
-        if (args.PropertyName is nameof(model.Theme) or null)
+        if (args.PropertyName == nameof(model.Theme))
         {
             SetTheme();
             ThemeBox.SelectedValue = model.Theme.ToString();
         }
-        if (args.PropertyName is nameof(model.Language) or null)
+        if (args.PropertyName is nameof(model.Language) or nameof(model.Tool))
             Localize();
         if (args.PropertyName == nameof(model.Status) && AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
             Dispatcher.InvokeAsync(() => UIElementAutomationPeer.CreatePeerForElement(LiveStatus)?
@@ -116,7 +118,8 @@ internal partial class StudioWindow : Window
         MainFields.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new(0, 6, 0, 0) });
         ((TextBlock)MainFields.Children[^1]).SetBinding(TextBlock.TextProperty, new Binding(nameof(model.SheetInfo)));
         LayoutTab.Visibility = LayoutFields.Children.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-        if (Inspector.SelectedItem == LayoutTab && LayoutTab.Visibility == Visibility.Collapsed)
+        ManualTab.Visibility = StockTab.Visibility = model.LayoutTool ? Visibility.Visible : Visibility.Collapsed;
+        if (Inspector.SelectedItem is TabItem { Visibility: Visibility.Collapsed })
             Inspector.SelectedItem = MainTab;
     }
 

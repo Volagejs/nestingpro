@@ -20,6 +20,8 @@ internal sealed class VectorViewport : FrameworkElement
         typeof(string), typeof(VectorViewport), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty PreviewLanguageProperty = DependencyProperty.Register(nameof(PreviewLanguage),
         typeof(StudioLanguage), typeof(VectorViewport), new FrameworkPropertyMetadata(StudioLanguage.Turkish, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty EditEnabledProperty = DependencyProperty.Register(nameof(EditEnabled),
+        typeof(bool), typeof(VectorViewport), new FrameworkPropertyMetadata(false));
     private readonly List<RenderedShape> drawing = [];
     private readonly List<(string Label, Rect Bounds)> labels = [];
     private Rect bounds = Rect.Empty;
@@ -27,6 +29,9 @@ internal sealed class VectorViewport : FrameworkElement
     private double zoom = 1;
     private Point mouseStart;
     private Vector panStart;
+    private Guid? selectedPart;
+    private Guid? draggingPart;
+    private Vector dragOffset;
 
     public VectorViewport()
     {
@@ -37,7 +42,10 @@ internal sealed class VectorViewport : FrameworkElement
     public ImmutableArray<PreviewSheet> Scene { get => (ImmutableArray<PreviewSheet>)GetValue(SceneProperty); set => SetValue(SceneProperty, value); }
     public string? Selection { get => (string?)GetValue(SelectionProperty); set => SetValue(SelectionProperty, value); }
     public StudioLanguage PreviewLanguage { get => (StudioLanguage)GetValue(PreviewLanguageProperty); set => SetValue(PreviewLanguageProperty, value); }
+    public bool EditEnabled { get => (bool)GetValue(EditEnabledProperty); set => SetValue(EditEnabledProperty, value); }
     public event Action<string>? Selected;
+    public event Action<Guid>? PartSelected;
+    public event Action<Guid, double, double>? PartMoved;
     public void Fit()
     {
         zoom = 1;
@@ -66,6 +74,12 @@ internal sealed class VectorViewport : FrameworkElement
         Focus();
         mouseStart = e.GetPosition(this);
         panStart = pan;
+        draggingPart = EditEnabled && !Keyboard.Modifiers.HasFlag(ModifierKeys.Alt) ? Hit(mouseStart)?.PartId : null;
+        if (draggingPart is Guid id)
+        {
+            selectedPart = id;
+            PartSelected?.Invoke(id);
+        }
         CaptureMouse();
         e.Handled = true;
     }
@@ -73,7 +87,11 @@ internal sealed class VectorViewport : FrameworkElement
     {
         if (IsMouseCaptured)
         {
-            pan = panStart + (e.GetPosition(this) - mouseStart);
+            Vector delta = e.GetPosition(this) - mouseStart;
+            if (draggingPart.HasValue)
+                dragOffset = new(delta.X / ViewMatrix().M11, -delta.Y / ViewMatrix().M11);
+            else
+                pan = panStart + delta;
             InvalidateVisual();
         }
     }
@@ -81,17 +99,40 @@ internal sealed class VectorViewport : FrameworkElement
     {
         if (!IsMouseCaptured)
             return;
-        ReleaseMouseCapture();
         Point target = e.GetPosition(this);
-        if ((target - mouseStart).Length < 4 && ViewMatrix() is { HasInverse: true } transform)
+        Vector delta = target - mouseStart;
+        Guid? part = draggingPart;
+        ReleaseMouseCapture();
+        if (part is Guid id && delta.Length >= 4)
+            PartMoved?.Invoke(id, delta.X / ViewMatrix().M11, -delta.Y / ViewMatrix().M11);
+        else if (delta.Length < 4 && Hit(target) is { } hit)
         {
-            transform.Invert();
-            Point world = transform.Transform(target);
-            string? hit = drawing.LastOrDefault(shape => shape.Role is PreviewRole.Part or PreviewRole.Original &&
-                shape.Geometry.FillContains(world))?.Label;
-            if (hit is not null)
-                Selected?.Invoke(hit);
+            if (hit.PartId is Guid selected)
+            {
+                selectedPart = selected;
+                PartSelected?.Invoke(selected);
+            }
+            else
+                Selected?.Invoke(hit.Label);
         }
+    }
+
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        draggingPart = null;
+        dragOffset = default;
+        InvalidateVisual();
+        base.OnLostMouseCapture(e);
+    }
+
+    private RenderedShape? Hit(Point point)
+    {
+        Matrix transform = ViewMatrix();
+        if (!transform.HasInverse) return null;
+        transform.Invert();
+        Point world = transform.Transform(point);
+        return drawing.LastOrDefault(shape => shape.Role is PreviewRole.Part or PreviewRole.Original &&
+            (shape.Geometry.FillContains(world) || shape.Geometry.StrokeContains(new Pen(Brushes.Black, 6 / ViewMatrix().M11), world)));
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
@@ -100,7 +141,11 @@ internal sealed class VectorViewport : FrameworkElement
             Key.Up => new(0, 28), Key.Down => new(0, -28), _ => null };
         if (move.HasValue)
         {
-            pan += move.Value;
+            if (EditEnabled && Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) &&
+                (drawing.FirstOrDefault(shape => shape.Label == Selection)?.PartId ?? selectedPart) is Guid part)
+                PartMoved?.Invoke(part, -move.Value.X / 28, move.Value.Y / 28);
+            else
+                pan += move.Value;
             InvalidateVisual();
         }
         else if (e.Key is Key.Add or Key.OemPlus)
@@ -156,7 +201,10 @@ internal sealed class VectorViewport : FrameworkElement
                 _ => null
             };
             var pen = new Pen(Brush(color), (selected || item.Role == PreviewRole.Container ? 2 : 1.25) / matrix.M11);
+            bool moving = draggingPart.HasValue && item.PartId == draggingPart;
+            if (moving) target.PushTransform(new TranslateTransform(dragOffset.X, dragOffset.Y));
             target.DrawGeometry(fill, pen, item.Geometry);
+            if (moving) target.Pop();
         }
         target.Pop();
         foreach (var (label, box) in labels)
@@ -212,7 +260,7 @@ internal sealed class VectorViewport : FrameworkElement
                                 path.LineTo(Map(segment.End), true, false);
                     }
                 geometry.Freeze();
-                drawing.Add(new(shape.Label, shape.Role, shape.ColorIndex, geometry));
+                drawing.Add(new(shape.Label, shape.Role, shape.ColorIndex, geometry, shape.PartId));
             }
             bounds.Union(box);
             nextX += box.Width + Math.Max(18, box.Width * 0.05);
@@ -243,7 +291,7 @@ internal sealed class VectorViewport : FrameworkElement
     private void DrawText(DrawingContext target, string text, Point position, Brush brush, double size) =>
         target.DrawText(new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
             new Typeface("Segoe UI"), size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip), position);
-    private sealed record RenderedShape(string Label, PreviewRole Role, int ColorIndex, StreamGeometry Geometry);
+    private sealed record RenderedShape(string Label, PreviewRole Role, int ColorIndex, StreamGeometry Geometry, Guid? PartId);
     private sealed class ViewportPeer(VectorViewport owner) : FrameworkElementAutomationPeer(owner)
     {
         protected override string GetClassNameCore() => "VectorViewport";

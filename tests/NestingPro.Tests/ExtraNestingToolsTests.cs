@@ -282,6 +282,29 @@ public class ExtraNestingToolsTests
         Assert.Throws<StockConflictException>(() => library.Approve(initial));
     }
 
+    [Fact]
+    public void StockStatisticsDeductHolesAndMeasurePaddedAreaAndCutLength()
+    {
+        var library = new SheetStockLibrary();
+        StockSnapshot snapshot = library.Set(StockSheet.Rectangle(Guid.NewGuid(), "Test", new(20, 20), 3));
+        MultiSheetPart item = Obj(Part(new PartGeometry([Rect(0, 0, 8, 8)], [Rect(2, 2, 6, 6)], ContourFillRule.EvenOdd)));
+        var plan = MultiSheetNesting.Preview(snapshot, [item], new(Placement: Common with { EdgePaddingMm = 1 },
+            SearchPerSheet: new(MaximumEvaluations: 3)));
+        var result = Assert.Single(StockLayoutStatistics.Measure(plan, snapshot, [item], 1));
+        Assert.Equal(400, result.TotalAreaMm2);
+        Assert.Equal(324, result.UsableAreaMm2);
+        Assert.Equal(48, result.PartsAreaMm2);
+        Assert.Equal(64, result.EnvelopeAreaMm2);
+        Assert.Equal(48, result.CutLengthMm);
+        Assert.Equal(276, result.FreeAreaMm2);
+        Assert.Equal(2, result.RemainingUnits);
+        Assert.Equal(2, result.RemnantCount);
+        Assert.Equal(352, result.ReusableAreaMm2);
+        Assert.Equal(0, result.WasteAreaMm2);
+        Assert.Equal(3, plan.SearchEvaluations);
+        Assert.Same(snapshot, library.Snapshot());
+    }
+
     [Theory]
     [InlineData(NestingMode.TrueShape)]
     [InlineData(NestingMode.Rectangle)]

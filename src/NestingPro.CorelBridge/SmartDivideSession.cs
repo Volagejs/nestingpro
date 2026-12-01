@@ -240,23 +240,24 @@ internal sealed class SmartDivideSession
         if (restrictions == SourceRestrictions.None && type == 6 && (int)native.Text.Type == 0)
         {
             value = native.Text.Story.Text;
-            (contours, fillRule, characters) = ReadArtisticText(shape, id, value);
+            (contours, fillRule, characters) = ReadArtisticText(app, document, shape, id, value, key.Unit, key.OriginX, key.OriginY, scale);
         }
 
         return new ShapeInput(id, parent, layer, layerIndex, type, order, fillRule, style, restrictions,
             value, contours, characters);
     }
 
-    private (ImmutableArray<Contour> Contours, ContourFillRule FillRule, ImmutableArray<int> Characters)
-        ReadArtisticText(object shape, uint id, string value)
+    internal static (ImmutableArray<Contour> Contours, ContourFillRule FillRule, ImmutableArray<int> Characters)
+        ReadArtisticText(object app, object document, object shape, uint id, string value, int unit, double originX,
+            double originY, double scale)
     {
         dynamic source = shape;
         dynamic scratch = source.CreateDocumentFrom(true);
         try
         {
-            scratch.Unit = key.Unit;
-            scratch.DrawingOriginX = key.OriginX;
-            scratch.DrawingOriginY = key.OriginY;
+            scratch.Unit = unit;
+            scratch.DrawingOriginX = originX;
+            scratch.DrawingOriginY = originY;
             dynamic shapes = scratch.ActivePage.Shapes;
             if ((int)shapes.Count != 1 || (int)shapes[1].Type != 6)
                 throw new InvalidOperationException($"CorelDRAW could not isolate artistic text shape {id}.");
@@ -266,9 +267,9 @@ internal sealed class SmartDivideSession
             copy.ConvertToCurves();
             if ((int)copy.Type != 3)
                 throw new InvalidOperationException($"Artistic text shape {id} converts to multiple styles or shapes.");
-            ImmutableArray<Contour> outlines = ReadNativeCurve((object)copy, id);
+            ImmutableArray<Contour> outlines = CorelDraw2021.ReadContours((object)copy.Curve, scale, id);
             return (outlines, DecodeFillRule((int)copy.FillMode, id),
-                forCharacters is null ? [] : MatchNativeCharacters(forCharacters, outlines, id));
+                forCharacters is null ? [] : MatchNativeCharacters(app, forCharacters, outlines, id, scale));
         }
         finally
         {
@@ -279,7 +280,8 @@ internal sealed class SmartDivideSession
         }
     }
 
-    private ImmutableArray<int> MatchNativeCharacters(object text, ImmutableArray<Contour> outlines, uint shapeId)
+    private static ImmutableArray<int> MatchNativeCharacters(object app, object text, ImmutableArray<Contour> outlines,
+        uint shapeId, double scale)
     {
         // Assign temporary per-grapheme colors to the scratch copy. Native conversion
         // separates formatting runs without re-laying out neighboring glyphs.
@@ -324,7 +326,7 @@ internal sealed class SmartDivideSession
                 if ((int)ink.RGBRed != 32 || character < 1 || character > starts.Length)
                     return [];
 
-                foreach (Contour path in ReadNativeCurve(item, shapeId))
+                foreach (Contour path in CorelDraw2021.ReadContours((object)shape.Curve, scale, shapeId))
                 {
                     int match = -1;
                     for (int i = 0; i < outlines.Length; i++)

@@ -12,7 +12,8 @@ namespace NestingPro.CorelBridge;
 internal sealed record WriteLayoutOptions(NestingMode Mode = NestingMode.TrueShape, double? Width = null, double? Height = null,
     double Gap = 0, double Padding = 0, int Sheets = 1, int? Copies = null, bool MaximumCopies = false, bool Rotate = false,
     IReadOnlySet<uint>? Containers = null, bool AllowInside = true, double Tolerance = 0.001,
-    NestingSearchOptions? Search = null, MultiplyOptions? Multiply = null);
+    NestingSearchOptions? Search = null, MultiplyOptions? Multiply = null, LayoutPreparationOptions? Preparation = null,
+    bool MultiplyFirstSource = false);
 
 internal sealed record WriteCadOptions(ReliefSizeType? SizeType = null, double MinAngle = 5, double MaxAngle = 180,
     double Clearance = 0, double ExtensionOffset = 0, double Tolerance = 0.01,
@@ -21,69 +22,59 @@ internal sealed record WriteCadOptions(ReliefSizeType? SizeType = null, double M
 internal static class CorelWritePlanner
 {
     public static CorelWritePlan Layout(CorelWriteSession session, WriteLayoutOptions options, CancellationToken token = default)
+        => PreviewLayout(session, session.Sources, session.CurrentSize, options, token).ToWritePlan(token);
+
+    public static CorelLayoutDraft PreviewLayout(CorelWriteSession? session, ImmutableArray<WriteSource> sources,
+        SheetSize currentSize, WriteLayoutOptions options, CancellationToken token = default)
     {
-        if (session.Sources.IsEmpty)
+        if (sources.IsEmpty)
             throw new InvalidOperationException("Select closed curves, shapes or groups first.");
         if (options.Sheets is < 1 or > 100 || options.Width.HasValue != options.Height.HasValue ||
-            options.Containers?.Any(id => session.Sources.All(source => source.Id != id)) == true)
+            options.Containers?.Any(id => sources.All(source => source.Id != id)) == true)
             throw new ArgumentException("Specify both dimensions, 1–100 sheets and selected container IDs only.", nameof(options));
 
-        var settings = new TrueShapeOptions(MinimumGapMm: options.Gap, EdgePaddingMm: options.Padding,
-            AllowInside: options.AllowInside, ToleranceMm: options.Tolerance);
-        var inputs = session.Sources.Select(source => new MultiSheetPart(
-            new NestingPart(new(source.PartId, CorelWriteSession.Geometry(source, settings.ToleranceMm, token),
-                options.Rotate ? [0, 90, 180, 270] : [0])),
-            Role: options.Containers?.Contains(source.Id) == true ? NestingObjectRole.Container : NestingObjectRole.Part)).ToArray();
+        PreparedLayout prepared = LayoutPreparation.Prepare(sources, options, token);
         var library = new SheetStockLibrary();
-        SheetSize size = options.Width is double width ? new SheetSize(width, options.Height!.Value) : session.CurrentSize;
+        SheetSize size = options.Width is double width ? new SheetSize(width, options.Height!.Value) : currentSize;
         if (options.Containers is null || options.Containers.Count == 0 || options.Width.HasValue)
-            library.Set(StockSheet.Rectangle(Guid.NewGuid(), "Drawing sheet", size, options.Sheets));
+            library.Set(StockSheet.Rectangle(Guid.NewGuid(), session is null ? "Sample sheet" : "Drawing sheet", size, options.Sheets));
         StockSnapshot stock = library.Snapshot();
-        bool fractionalOutput = session.Sources.SelectMany(source => source.Leaves).SelectMany(leaf => leaf.Curves)
-            .Any(contour => contour.Segments.Any(segment => segment is CubicBezier));
-        double nativeGuard = 2 * NativeCurveWriter.CoordinateStepMm;
-        var guarded = settings with { MinimumGapMm = settings.MinimumGapMm > 0 || fractionalOutput
-            ? settings.MinimumGapMm + nativeGuard : 0,
-            EdgePaddingMm = settings.EdgePaddingMm > 0 || fractionalOutput ? settings.EdgePaddingMm + nativeGuard : 0 };
-        var nesting = new MultiSheetOptions(MaximumSheets: options.Sheets, RetainRemnants: false,
-            Placement: guarded, Mode: options.Mode, SearchPerSheet: options.Search);
-        var byPart = session.Sources.ToDictionary(source => source.PartId);
-        var messages = ImmutableArray.CreateBuilder<string>();
+        bool fractionalOutput = prepared.Parts.SelectMany(part => part.Vectors).SelectMany(vector => vector.Contours)
+            .Any(contour => contour.Segments.Any(segment => segment is CubicBezier))
+            || prepared.Parts.Any(part => !part.Input.Part.Spec.Toolpaths.IsDefaultOrEmpty);
+        double nativeGuard = session is not null ? 2 * NativeCurveWriter.CoordinateStepMm : 0;
+        var placement = new TrueShapeOptions(
+            MinimumGapMm: options.Gap > 0 || fractionalOutput ? options.Gap + nativeGuard : 0,
+            EdgePaddingMm: options.Padding > 0 || fractionalOutput ? options.Padding + nativeGuard : 0,
+            AllowInside: options.AllowInside, ToleranceMm: options.Tolerance);
+        var nesting = new MultiSheetOptions(MaximumSheets: options.Sheets, Placement: placement,
+            Mode: options.Mode, SearchPerSheet: options.Search);
+        var byPart = prepared.Parts.ToDictionary(part => part.Input.Part.Spec.Id);
+        var messages = prepared.Notices.ToBuilder();
+        var inputs = prepared.Parts.Select(part => part.Input).ToArray();
         MultiSheetPlan layout;
-        if (options.Copies is not null || options.MaximumCopies || options.Multiply is not null)
+        if ((options.Copies is not null || options.MaximumCopies || options.Multiply is not null) &&
+            inputs.Any(input => input.Role == NestingObjectRole.Part))
         {
-            MultiplyPreview result = MultiplyNesting.Preview(stock, inputs.Where(input => input.Role == NestingObjectRole.Part),
+            IEnumerable<MultiSheetPart> prototypes = inputs.Where(input => input.Role == NestingObjectRole.Part);
+            if (options.MultiplyFirstSource)
+                prototypes = prototypes.Take(1);
+            MultiplyPreview result = MultiplyNesting.Preview(stock, prototypes,
                 options.Multiply ?? new MultiplyOptions(CopiesPerSource: options.Copies, AutoRotate: options.Rotate),
                 nesting, inputs.Where(input => input.Role == NestingObjectRole.Container), token);
             layout = result.Plan;
+            var expanded = byPart.Values.Where(part => part.Input.Role == NestingObjectRole.Container)
+                .ToDictionary(part => part.Input.Part.Spec.Id);
             foreach (MultiplyCopy copy in result.Copies)
-                byPart.Add(copy.Object.Part.Spec.Id, byPart[copy.SourceId]);
-            messages.Add($"Copies / Kopya: {result.PlacedCopyCount}");
+                expanded.Add(copy.Object.Part.Spec.Id, byPart[copy.SourceId] with { Input = copy.Object });
+            byPart = expanded;
             if (result.BudgetLimited)
                 messages.Add("The copy search reached its candidate limit.");
         }
         else
             layout = MultiSheetNesting.Preview(stock, inputs, nesting, token);
 
-        foreach (var waiting in layout.Unplaced)
-            messages.Add($"Shape {byPart[waiting.PartId].Id}: {waiting.Reason}");
-        var pages = ImmutableArray.CreateBuilder<WritePage>();
-        foreach (MultiSheetLayout sheet in layout.Sheets)
-        {
-            token.ThrowIfCancellationRequested();
-            var objects = sheet.Placements.Select(placement =>
-            {
-                WriteSource source = byPart[placement.Id];
-                return new WriteObject(string.IsNullOrWhiteSpace(source.Name) ? $"Nesting Pro {source.Id}" : source.Name,
-                    source.Leaves.Select(leaf => new WriteVector(leaf.Id,
-                        NativeCurveWriter.Transform(leaf.Curves, placement.Transform, default), leaf.FillRule)).ToImmutableArray());
-            }).ToImmutableArray();
-            pages.Add(new WritePage($"Nesting Pro {sheet.Number}", CurveBounds.Of(sheet.Sheet.Material, token), objects,
-                sheet.Sheet.Material, new(options.Gap, options.Padding, settings.ToleranceMm, AllowInside: options.AllowInside),
-                sheet.ContainerObjectId.HasValue));
-        }
-        messages.Add($"Sheets / Levha: {pages.Count}; placed / yerlesen: {layout.Sheets.Sum(sheet => sheet.Placements.Length)}.");
-        return new CorelWritePlan(session, pages.ToImmutable(), messages.ToImmutable(), !layout.Unplaced.IsEmpty);
+        return new CorelLayoutDraft(session, stock, layout, byPart, options, messages.ToImmutable(), prepared.Skipped);
     }
 
     public static CorelWritePlan Cad(CorelWriteSession session, string operation, double size, CancellationToken token = default,

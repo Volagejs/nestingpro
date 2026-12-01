@@ -8,7 +8,16 @@ public sealed class PreviewCoordinator(IStudioBackend backend) : IDisposable
     private StudioRequest? acceptedRequest;
     private StudioRequest? requested;
     public PreviewFrame? Frame { get; private set; }
-    public bool CanApply => acceptedRevision == revision && Frame?.CanApply == true && backend.IsDocument;
+    public bool IsCurrent => acceptedRevision == revision;
+    public bool CanApply => IsCurrent && Frame?.CanApply == true && backend.IsDocument;
+
+    public bool Replace(PreviewFrame original, PreviewFrame replacement)
+    {
+        if (!IsCurrent || !ReferenceEquals(Frame, original))
+            return false;
+        Frame = replacement;
+        return true;
+    }
 
     public void Invalidate()
     {

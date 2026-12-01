@@ -9,7 +9,7 @@ using NestingPro.Presentation;
 
 namespace NestingPro.Desktop;
 
-internal sealed class StudioViewModel : Observable, IDisposable
+internal sealed partial class StudioViewModel : Observable, IDisposable
 {
     private readonly PresetStore store;
     private readonly IStudioBackend backend;
@@ -51,6 +51,7 @@ internal sealed class StudioViewModel : Observable, IDisposable
         ResetCommand = new(Reset);
         SaveCommand = new(Save);
         ApplyCommand = new(() => ApplyRequested?.Invoke(), () => !busy && preview.CanApply);
+        InitializeManual();
         LoadFields(baseline);
         Status = loadError is null ? T("Pending") : T("Error") + " · " + loadError;
     }
@@ -73,6 +74,7 @@ internal sealed class StudioViewModel : Observable, IDisposable
             tool = value;
             LoadFields(values);
             ChangedAll();
+            Changed(nameof(Tool));
             Edit();
         }
     }
@@ -86,12 +88,13 @@ internal sealed class StudioViewModel : Observable, IDisposable
             language = value;
             Status = T(busy ? "Working" : Frame is null ? "Pending" : "Ready");
             ChangedAll();
+            Changed(nameof(Language));
             FormChanged?.Invoke();
         }
     }
 
     public StudioTheme Theme { get => theme; set => Set(ref theme, value); }
-    public bool ShowOriginal { get => original; set { if (Set(ref original, value)) Changed(nameof(Scene)); } }
+    public bool ShowOriginal { get => original; set { if (Set(ref original, value)) { Changed(nameof(Scene)); RefreshManualCommands(); } } }
     public bool Live { get => live; set { if (Set(ref live, value) && value) Edit(); } }
     public bool Busy { get => busy; private set { if (Set(ref busy, value)) RefreshCommands(); } }
     public string Status { get => status; private set => Set(ref status, value); }
@@ -113,7 +116,7 @@ internal sealed class StudioViewModel : Observable, IDisposable
     public ImmutableArray<PreviewSheet> Scene => Frame is null ? [] : ShowOriginal
         ? [new("0", Frame.Original)] : Frame.Pages;
     public ImmutableArray<VectorShape> Objects => Frame?.Original ?? [];
-    public VectorShape? Selection { get => selection; set => Set(ref selection, value); }
+    public VectorShape? Selection { get => selection; set { if (Set(ref selection, value)) Changed(nameof(CanvasSelection)); } }
     public ImmutableArray<string> Details => Frame?.Details.Select(message => StudioStrings.Details(Language, message)).ToImmutableArray() ?? [];
     public string Context => T(backend.IsDocument ? "Document" : "Example");
     public bool IsDocument => backend.IsDocument;
@@ -135,6 +138,8 @@ internal sealed class StudioViewModel : Observable, IDisposable
                 count += $"  ·  {T("Outers")} {outer}";
             if (frame.HoleCount is int holes)
                 count += $"  ·  {T("Holes")} {holes}";
+            if (frame.Evaluations is int evaluations)
+                count += $"  ·  {T("Evaluations")} {evaluations}";
             return count + $"  ·  {T("Elapsed")} {frame.Elapsed.TotalSeconds.ToString("0.00", culture)} s";
         }
     }
@@ -181,6 +186,7 @@ internal sealed class StudioViewModel : Observable, IDisposable
                 optimize ? TimeSpan.Zero : TimeSpan.FromMilliseconds(230));
             if (id == refreshId && accepted && !disposed)
             {
+                RefreshManualSelection();
                 Status = T(Frame is { Pages.IsEmpty: true } ? "Nothing" : optimize ? "Ready" : "Quick");
                 ChangedAll();
             }
@@ -287,6 +293,7 @@ internal sealed class StudioViewModel : Observable, IDisposable
         CalculateCommand.Update();
         StopCommand.Update();
         ApplyCommand.Update();
+        RefreshManualCommands();
     }
 
     private void LoadFields(StudioPreset p)
@@ -306,6 +313,29 @@ internal sealed class StudioViewModel : Observable, IDisposable
                 Flag("Inside", p.AllowInside, (s, v) => s with { AllowInside = v }, "Layout");
             Text("Containers", containerIds, v => containerIds = v, "Layout", "ContainersHint");
             Num("Tolerance", p.Tolerance, (s, v) => s with { Tolerance = v }, "Advanced");
+            Choice("PrepareDivide", p.PrepareDivide, (s, v) => s with { PrepareDivide = v }, "Advanced");
+            Flag("ConvertText", p.ConvertText, (s, v) => s with { ConvertText = v }, "Advanced");
+            Flag("PrepareRepair", p.PrepareRepair, (s, v) => s with { PrepareRepair = v }, "Advanced");
+            Text("Relations", relations, v => relations = v, "Advanced", "RelationsHint");
+            Add(new("Appearance", "Advanced", acceptAppearance, (s, v) => { acceptAppearance = (bool)v; return s; }));
+            Flag("PrepareCorners", p.PrepareCorners, (s, v) => s with { PrepareCorners = v }, "Advanced");
+            Add(new("CadMethod", "Advanced", (p.CadMethod is CadMethod.Kerf or CadMethod.LeadIn or CadMethod.LeadOut
+                ? CadMethod.Chamfer : p.CadMethod).ToString(),
+                (s, v) => s with { CadMethod = Enum.Parse<CadMethod>((string)v) },
+                Enum.GetNames<CadMethod>().Where(key => key is not ("Kerf" or "LeadIn" or "LeadOut")).ToArray()));
+            Num("Size", p.Size, (s, v) => s with { Size = v }, "Advanced");
+            Add(new("SizeType", "Advanced", p.SizeType?.ToString() ?? "Choose",
+                (s, v) => s with { SizeType = Enum.TryParse((string)v, out ReliefSizeType type) ? type : null },
+                ["Choose", .. Enum.GetNames<ReliefSizeType>()]));
+            Num("MinimumAngle", p.MinimumAngle, (s, v) => s with { MinimumAngle = v }, "Advanced");
+            Num("MaximumAngle", p.MaximumAngle, (s, v) => s with { MaximumAngle = v }, "Advanced");
+            Num("Clearance", p.Clearance, (s, v) => s with { Clearance = v }, "Advanced");
+            Num("ExtensionOffset", p.ExtensionOffset, (s, v) => s with { ExtensionOffset = v }, "Advanced");
+            Num("LeadInMm", p.LeadInMm, (s, v) => s with { LeadInMm = v }, "Advanced");
+            Num("LeadOutMm", p.LeadOutMm, (s, v) => s with { LeadOutMm = v }, "Advanced");
+            Num("KerfWidthMm", p.KerfWidthMm, (s, v) => s with { KerfWidthMm = v }, "Advanced");
+            Num("ToolTolerance", p.ToolTolerance, (s, v) => s with { ToolTolerance = v }, "Advanced");
+            Flag("SkipInvalid", p.SkipInvalid, (s, v) => s with { SkipInvalid = v }, "Advanced");
             if (Tool != StudioTool.Rectangle)
             {
                 Choice("Search", p.Search, (s, v) => s with { Search = v }, "Advanced");
