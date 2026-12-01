@@ -33,6 +33,16 @@ public sealed class ValidationTests
     }
 
     [Fact]
+    public void DetectsDoubleCutsAcrossSeparateOpenPaths()
+    {
+        Contour open = ContourFrom(false, (1, 0), (5, 0));
+        Contour overlapping = ContourFrom(false, (2, 0), (7, 0));
+        var findings = GeometryValidator.Inspect([open, overlapping], ContourFillRule.EvenOdd, 0.001).Issues;
+        Assert.Contains(findings, issue => issue.Code == GeometryIssueCode.OverlappingEdges &&
+            issue.ContourId == open.Id && issue.OtherContourId == overlapping.Id);
+    }
+
+    [Fact]
     public void DetectsMaterialOverlapButAllowsAnIslandInsideAnAvailablePartHole()
     {
         var spec = new CutPartSpec(Guid.NewGuid(), new PartGeometry([Box(0, 0, 20, 20)],
@@ -95,6 +105,24 @@ public sealed class ValidationTests
 
     private static CutPlacement At(CutPartSpec part, double x, double y, double angle = 0) =>
         new(part.Id, new RigidTransform(new PointMm(x, y), angle, default));
+
+    [Fact]
+    public void ValidatesReportedBézierGeometryAgainstTheOriginalRigidTransform()
+    {
+        var arc = new CubicBezier(new(0, 0), new(0, 2), new(4, 2), new(4, 0));
+        var outline = new Contour(Guid.NewGuid(), true, [arc, new LineSegment(arc.End, arc.Start)]);
+        var part = new CutPartSpec(Guid.NewGuid(), Region(outline), [0]);
+        var placement = At(part, 5, 5);
+        PointMm Move(PointMm p) => new(p.X + 5, p.Y + 5);
+        var copy = new CubicBezier(Move(arc.Start), Move(arc.Control1), Move(arc.Control2), Move(arc.End));
+        PartGeometry Reported(CubicBezier cubic) => Region(new Contour(outline.Id, true,
+            [cubic, new LineSegment(cubic.End, cubic.Start)]));
+        var sheet = Region(Box(0, 0, 40, 40));
+        Assert.True(PlacementValidation.Validate(sheet, [part], [placement with { ReportedGeometry = Reported(copy) }], new(0, 0)).IsValid);
+        var changed = copy with { Control1 = new PointMm(5, 8) };
+        var result = PlacementValidation.Validate(sheet, [part], [placement with { ReportedGeometry = Reported(changed) }], new(0, 0));
+        Assert.Equal(ValidationCode.GeometryChanged, Assert.Single(result.Findings).Code);
+    }
 
     private static PartGeometry Region(Contour boundary) => new([boundary], [], ContourFillRule.EvenOdd);
 

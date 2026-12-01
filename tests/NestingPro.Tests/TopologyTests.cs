@@ -8,6 +8,28 @@ namespace NestingPro.Tests;
 public class TopologyTests
 {
     [Fact]
+    public void Divides888AndRetainsAllNineOriginalContours()
+    {
+        var source = Enumerable.Range(0, 3).SelectMany(i =>
+            new[] { Square(i * 20, 0, 10), Square(i * 20 + 4, 2, 2), Square(i * 20 + 4, 6, 2) }).ToArray();
+        var result = PhysicalPartDivider.Divide(source, ContourFillRule.EvenOdd);
+        Assert.True(result.CanDivide);
+        Assert.Equal(3, result.Parts.Length);
+        Assert.All(result.Parts, part => Assert.Equal(2, part.InnerContours.Length));
+    }
+
+    [Fact]
+    public void KeepsOneThousandIndependentContoursAndTheirHoles()
+    {
+        var source = Enumerable.Range(0, 1000).SelectMany(i =>
+            new[] { Square(i * 20, 0, 10), Square(i * 20 + 4, 2, 2) }).ToArray();
+        var result = PhysicalPartDivider.Divide(source, ContourFillRule.EvenOdd);
+        Assert.True(result.CanDivide);
+        Assert.Equal(1000, result.Parts.Length);
+        Assert.All(result.Parts, part => Assert.Single(part.InnerContours));
+    }
+
+    [Fact]
     public void DividesAboIntoThreePhysicalPartsWithSevenOriginalContours()
     {
         Contour a = Ring((0, 0), (10, 0), (5, 10));

@@ -9,7 +9,7 @@ public enum SourceRestrictions { None = 0, Locked = 1, Bitmap = 2, Effect = 4, P
 
 public enum ValidationCode
 {
-    Contour, EmptyRegion, IncorrectBoundaryRole, SmallHole, Precision,
+    Contour, EmptyRegion, DuplicateContourId, IncorrectBoundaryRole, SmallHole, Precision,
     LockedShape, Bitmap, UnsupportedEffect, PowerClip, InvalidGroup,
     UnknownPart, DuplicatePart, MissingPart, GeometryChanged, Rotation, Grain,
     Overlap, OutsideSheet, PartClearance, EdgeClearance, DuplicateCut, UnsafeToolpath
@@ -51,11 +51,15 @@ public static class GeometryValidator
 
         if (geometry.OuterContours.IsEmpty)
             findings.Add(new(ValidationCode.EmptyRegion, subjectId));
+        Contour[] contours = geometry.OuterContours.Concat(geometry.InnerContours).ToArray();
+        foreach (var duplicate in contours.GroupBy(contour => contour.Id).Where(group => group.Count() > 1))
+            findings.Add(new(ValidationCode.DuplicateContourId, duplicate.Key));
+        if (findings.Any(finding => finding.Code == ValidationCode.DuplicateContourId))
+            return new RegionValidation(findings.ToImmutable());
 
         try
         {
-            TopologyResult topology = Inspect(geometry.OuterContours.Concat(geometry.InnerContours),
-                geometry.FillRule, toleranceMm, cancellationToken);
+            TopologyResult topology = Inspect(contours, geometry.FillRule, toleranceMm, cancellationToken);
             foreach (GeometryIssue issue in topology.Issues)
                 findings.Add(new(ValidationCode.Contour, issue.ContourId, issue.OtherContourId, issue.Code));
 
@@ -84,38 +88,41 @@ public static class GeometryValidator
         return new RegionValidation(findings.ToImmutable());
     }
 
-    // The same contour inspection is used by Smart Divide. Open-path warnings are
-    // actionable for placement, while Smart Divide can retain these source paths.
+    // Inspect open toolpaths in addition to the fill topology of closed boundaries.
     public static TopologyResult Inspect(IEnumerable<Contour> contours, ContourFillRule fillRule,
         double toleranceMm, CancellationToken cancellationToken = default)
     {
         Contour[] input = contours.ToArray();
         TopologyResult result = ContourTopology.Analyze(input, fillRule, toleranceMm, cancellationToken);
         var findings = result.Issues.ToBuilder();
-        foreach (Contour open in input.Where(contour => !contour.IsClosed))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            Path64OpenCheck(open, toleranceMm, findings, cancellationToken);
-        }
+        if (input.Any(contour => !contour.IsClosed))
+            InspectOpenEdges(input, toleranceMm, findings, cancellationToken);
         return result with { Issues = findings.ToImmutable() };
     }
 
-    private static void Path64OpenCheck(Contour contour, double toleranceMm,
+    private static void InspectOpenEdges(Contour[] contours, double toleranceMm,
         ImmutableArray<GeometryIssue>.Builder findings, CancellationToken token)
     {
-        var path = BezierFlattener.Flatten(contour, toleranceMm, token).Select(PolygonGrid.ToGrid).ToArray();
         var edges = new List<GridEdge>();
-        for (int i = 1; i < path.Length; i++)
+        for (int pathIndex = 0; pathIndex < contours.Length; pathIndex++)
         {
-            if (path[i - 1] == path[i])
-                findings.Add(new(GeometryIssueCode.ZeroLengthEdge, contour.Id));
-            else
-                edges.Add(new GridEdge(0, i - 1, int.MaxValue, path[i - 1], path[i]));
+            token.ThrowIfCancellationRequested();
+            Contour contour = contours[pathIndex];
+            var path = BezierFlattener.Flatten(contour, toleranceMm, token).Select(PolygonGrid.ToGrid).ToArray();
+            if (!contour.IsClosed && path.Distinct().Count() != path.Length)
+                findings.Add(new(GeometryIssueCode.RepeatedVertex, contour.Id));
+
+            for (int i = 1; i < path.Length; i++)
+            {
+                if (path[i - 1] != path[i])
+                    edges.Add(new GridEdge(pathIndex, i - 1, contour.IsClosed ? path.Length - 1 : int.MaxValue,
+                        path[i - 1], path[i]));
+                else if (!contour.IsClosed)
+                    findings.Add(new(GeometryIssueCode.ZeroLengthEdge, contour.Id));
+            }
         }
 
-        if (path.Distinct().Count() != path.Length)
-            findings.Add(new(GeometryIssueCode.RepeatedVertex, contour.Id));
-
+        var reported = new HashSet<(GeometryIssueCode Code, int First, int Second)>();
         GridEdge[] ordered = edges.OrderBy(edge => edge.Bounds.Left).ToArray();
         for (int i = 0; i < ordered.Length; i++)
         {
@@ -124,15 +131,25 @@ public static class GeometryValidator
             {
                 token.ThrowIfCancellationRequested();
                 GridEdge b = ordered[j];
+                if (contours[a.Path].IsClosed && contours[b.Path].IsClosed)
+                    continue;
                 if (b.Bounds.Bottom > a.Bounds.Top || a.Bounds.Bottom > b.Bounds.Top)
                     continue;
                 EdgeContact contact = a.Contact(b);
                 if (contact == EdgeContact.None || (contact == EdgeContact.Touch && a.IsAdjacent(b)))
                     continue;
 
-                findings.Add(new(contact == EdgeContact.Overlap ? GeometryIssueCode.OverlappingEdges
-                    : GeometryIssueCode.SelfIntersection, contour.Id));
-                return;
+                GeometryIssueCode code = contact switch
+                {
+                    EdgeContact.Overlap => GeometryIssueCode.OverlappingEdges,
+                    _ when a.Path == b.Path => GeometryIssueCode.SelfIntersection,
+                    EdgeContact.Cross => GeometryIssueCode.CrossingContours,
+                    _ => GeometryIssueCode.TouchingContours
+                };
+                int first = Math.Min(a.Path, b.Path);
+                int second = Math.Max(a.Path, b.Path);
+                if (reported.Add((code, first, second)))
+                    findings.Add(new(code, contours[first].Id, first == second ? null : contours[second].Id));
             }
         }
     }

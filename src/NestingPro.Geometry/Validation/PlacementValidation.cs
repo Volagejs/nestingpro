@@ -8,7 +8,7 @@ namespace NestingPro.Geometry.Validation;
 public sealed record CutPartSpec(Guid Id, PartGeometry Geometry, ImmutableArray<double> AllowedAngles,
     double? GrainDegrees = null, ImmutableArray<Contour> Toolpaths = default, double ToolRadiusMm = 0);
 
-public sealed record CutPlacement(Guid Id, RigidTransform Transform);
+public sealed record CutPlacement(Guid Id, RigidTransform Transform, PartGeometry? ReportedGeometry = null);
 public sealed record SheetValidationOptions(double MinimumPartGapMm, double EdgePaddingMm,
     double FlatteningToleranceMm = 0.001, double? SheetGrainDegrees = null, bool AllowCommonLine = false);
 
@@ -63,6 +63,9 @@ public static class PlacementValidation
                 continue;
             try
             {
+                if (placement.ReportedGeometry is PartGeometry observed &&
+                    !SameGeometry(spec.Geometry, observed, placement.Transform))
+                    findings.Add(new(ValidationCode.GeometryChanged, spec.Id));
                 Region region = CreateRegion(spec.Geometry, placement.Transform, tolerance, token);
                 if (HasArea(PolygonOperation.Difference, region, container))
                     findings.Add(new(ValidationCode.OutsideSheet, spec.Id));
@@ -172,6 +175,43 @@ public static class PlacementValidation
         double y = point.Y - transform.Pivot.Y;
         return new PointMm(transform.Pivot.X + cos * x - sin * y + transform.Translation.X,
             transform.Pivot.Y + sin * x + cos * y + transform.Translation.Y);
+    }
+
+    private static bool SameGeometry(PartGeometry source, PartGeometry observed, RigidTransform transform)
+    {
+        return source.FillRule == observed.FillRule && Match(source.OuterContours, observed.OuterContours) &&
+            Match(source.InnerContours, observed.InnerContours);
+
+        bool Match(ImmutableArray<Contour> original, ImmutableArray<Contour> reported)
+        {
+            if (original.Length != reported.Length)
+                return false;
+            Dictionary<Guid, Contour> byId = reported.GroupBy(contour => contour.Id)
+                .Where(group => group.Count() == 1).ToDictionary(group => group.Key, group => group.Single());
+            foreach (Contour from in original)
+            {
+                if (!byId.TryGetValue(from.Id, out Contour? to) ||
+                    from.IsClosed != to.IsClosed || from.Segments.Length != to.Segments.Length)
+                    return false;
+                for (int i = 0; i < from.Segments.Length; i++)
+                {
+                    CurveSegment a = from.Segments[i];
+                    CurveSegment b = to.Segments[i];
+                    if (a.GetType() != b.GetType() || !Near(a.Start, b.Start) || !Near(a.End, b.End))
+                        return false;
+                    if (a is CubicBezier u && b is CubicBezier v &&
+                        (!Near(u.Control1, v.Control1) || !Near(u.Control2, v.Control2)))
+                        return false;
+                }
+            }
+            return true;
+        }
+
+        bool Near(PointMm original, PointMm reported)
+        {
+            PointMm expected = Transform(original, transform);
+            return double.Hypot(expected.X - reported.X, expected.Y - reported.Y) <= 1e-7;
+        }
     }
 
     private static IEnumerable<GridEdge> Edges(IEnumerable<PointMm> points)
