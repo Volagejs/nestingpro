@@ -50,6 +50,19 @@ VBA düzenleyicisine programlı erişim sağlanamıyorsa **Tools → Scripts →
 
 Onay için `APPLY`, kısmi bir plan için `APPLY PARTIAL` yazın. Enter ile iptal edebilirsiniz. Varsayılan levha etkin sayfanın boyutunu alır. Özel levha için seçime kapalı bir levha konturu ekleyin ve `--container STATIC_ID` verin. Yeni levhalar ayrı belge sayfalarıdır. Kaynak şekiller korunur. CAD araçları kaynak katmana yeni vektör yazar. SVG kullanırken yeni bir dosya yolu verin. CLI ve VBA araçları Aşama 11'deki WPF arayüzünden önce kullanılabilir.
 
+## WPF çalışma alanı
+
+Windows x64 ve .NET 10 Desktop Runtime gerekir. .NET 10 Desktop Runtime'ı içeren yerel SDK bu çalışma alanında `.dotnet` altındadır.
+
+```powershell
+.\.dotnet\dotnet.exe run --project src/NestingPro.Desktop -c Release --no-build
+.\.dotnet\dotnet.exe run --project src/NestingPro.Desktop -c Release --no-build -- --corel TrueShape
+```
+
+İlk komut gerçek geometri kullanan örnek çizim açar. İkinci komuttan önce CorelDRAW 2021’de kaynak nesneleri seçin. `TrueShape` yerine `Rectangle`, `Multiply`, `SmartDivide` veya `CadTools` kullanılabilir. Örnek çizimde belgeye uygulama kapalıdır. Belgede **Uygula** onayı istenir. Canlı ön izlemeden daha uzun bir arama için **Yeniden hesapla** veya `Ctrl+Enter` kullanın. Ön izleme odaktayken ok tuşları görünümü kaydırır, `+` ve `−` zoom yapar ve `Home` çizimi sığdırır. `Esc` pencereyi kapatır.
+
+Preset adını değiştirip **Kaydet** ile düzenlenebilir bir kopya oluşturun. **İçe aktar** ve **Dışa aktar** sürdürmek istediğiniz JSON dosyasını seçmenizi sağlar. Türkçe/İngilizce, tema, pencere boyutu ve son geçerli ayarlar yerel çalışma alanına kaydedilir.
+
 ## Smart Divide
 
 CorelDRAW 2021'de eğrileri seçin ve proje kökünden çalıştırın. Bu makinede yerel SDK için `dotnet` yerine `.\.dotnet\dotnet.exe` kullanabilirsiniz.

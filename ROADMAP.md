@@ -1,6 +1,6 @@
 # Yol haritası
 
-Aşama 1 ve 2 tamamlandı. Aşama 3 bağımsız üretim ve yerleşim doğrulamasını içeriyor. Aşama 4, CorelDRAW 2021'de Smart Divide ön izlemesi ve belgeye uygulaması üzerinden doğrulandı. Aşama 6 motoru kabul ettiği yerleşimleri Aşama 3 doğrulayıcısına gönderiyor. WPF Smart Divide penceresi Aşama 11 kapsamında.
+Aşama 1 ve 2 tamamlandı. Aşama 3 bağımsız üretim ve yerleşim doğrulamasını içeriyor. Aşama 4, CorelDRAW 2021'de Smart Divide ön izlemesi ve belgeye uygulaması üzerinden doğrulandı. Aşama 6 motoru kabul ettiği yerleşimleri Aşama 3 doğrulayıcısına gönderiyor.
 
 1. Analiz. Sekiz görselin gözlemlerini, kaynak erişimini, gereksinimleri ve mimari kararları kaydet.
 2. Altyapı. Solution, .NET 10, modeller, Clipper2, xUnit, CI ve erken CorelDRAW okuma prototipini doğrula.
@@ -12,9 +12,9 @@ Aşama 1 ve 2 tamamlandı. Aşama 3 bağımsız üretim ve yerleşim doğrulamas
 8. Artık malzeme. Düzensiz ve delikli levhalar, çoklu levha yerleşimi, fiziksel stok adedi ve onaylı artık kaydı geometri API'sinde tamamlandı ve test edildi.
 9. Ek araçlar. MaxRects, Multiply, doğrulamalı manuel yerleştirme, konum kilidi ve nesne ayarları yönetilen API'de tamamlandı ve test edildi.
 10. CorelDRAW yazma köprüsü. Kaynak kimliği, gerçek vektör, tek Undo, rollback ve gerçek GMS oluşturma yerel CorelDRAW'da doğrulandı. Araç çubuğu için makrolar, ikonlar ve manuel bağlama hazır. Düğme tıklama doğrulaması bekliyor.
-11. WPF. Özgün arayüz, canlı ön izleme, preset, TR/EN, tema, DPI ve erişilebilirlik.
+11. WPF. Yerleşim, Smart Divide ve CAD çalışma alanı, canlı vektör ön izlemesi, JSON preset, TR/EN, açık/koyu tema, DPI ve erişilebilirlik altyapısı eklendi ve örnek çizimle test edildi.
 12. Entegrasyon. Ortak iş akışı, doğrulama ve istatistik.
 13. Test ve performans. Büyük veri, ölçüm ve gerçek CorelDRAW kabul senaryoları.
 14. Dağıtım. Windows x64 installer, kılavuzlar, örnekler ve release.
 
-Sıradaki Aşama 11 işi WPF, MVVM, canlı ön izleme, yerelleştirme, preset ve erişilebilirlik. CorelDRAW araç çubuğu düğmelerinin yerel tıklama testi açık. Referanstaki CAD ölçüsü 2,750, ölçekli SVG veya CDR ile kalibre edilecek. [Özellik durumu](FEATURES.md)
+Sıradaki Aşama 12 işi ortak hazırlık iş akışı, WPF üzerinden manuel yerleşim ve stok istatistiklerinin bağlanması ve belge üretim doğrulaması. CorelDRAW araç çubuğu ve WPF belge iş akışının yerel tıklama testi açık. Referanstaki CAD ölçüsü 2,750, ölçekli SVG veya CDR ile kalibre edilecek. [Özellik durumu](FEATURES.md)

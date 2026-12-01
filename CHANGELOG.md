@@ -2,6 +2,10 @@
 
 ## Geliştirme sürümü
 
+- Nesting, Rectangle, Multiply, Smart Divide ve CAD Tools için WPF/MVVM çalışma alanı eklendi. Vektör ön izlemesi gerçek çizgi ve Bézier segmentlerini, kenarları, delikleri ve sayfa düzenini kullanıyor.
+- Türkçe ve İngilizce, açılır tema seçimi, sistem yüksek kontrastı, klavye odağı, ekran okuyucu etiketleri ve Per-Monitor DPI manifesti eklendi.
+- Adlandırılmış JSON presetleri, içe/dışa aktarma, son pencere boyutu ve ayarlar eklendi. Canlı ön izleme eski hesapları iptal ediyor ve belgeye uygulamadan önce güncel sonucu denetliyor.
+
 - CorelDRAW 2021 x64 yazma köprüsü gerçek doğru ve kübik Bézier vektörleri, delikler, dolgu kuralı ve kaynak görünümüyle çıktı üretiyor. Nesting sonuçları yeni sayfalara, CAD sonuçları kaynak katmana yazılıyor.
 - Kaynak seçim ve belge kimliği tekrar doğrulanıyor. Yazılan vektörler CorelDRAW'dan yeniden okunuyor. Tek komut grubuyla Undo ve kısmi hata rollback'i yerel CorelDRAW'da sınandı.
 - CorelDRAW VBA komut modülü, yerel GMS oluşturma ve yeniden yükleme, araç çubuğu ikonları ve manuel bağlama adımları eklendi.

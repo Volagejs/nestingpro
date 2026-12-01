@@ -1,0 +1,180 @@
+<Window x:Class="NestingPro.Desktop.StudioWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:NestingPro.Desktop"
+ x:ClassModifier="internal"
+ Title="Nesting Pro" FontFamily="Segoe UI" FontSize="13" MinWidth="860" MinHeight="590"
+ Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}"
+ UseLayoutRounding="True" SnapsToDevicePixels="True" WindowStartupLocation="CenterScreen">
+ <Window.Resources>
+  <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Style>
+  <Style TargetType="Label"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Padding" Value="0"/></Style>
+  <Style TargetType="Control" x:Key="FocusBase">
+   <Setter Property="FocusVisualStyle">
+    <Setter.Value><Style TargetType="Control"><Setter Property="Template"><Setter.Value>
+     <ControlTemplate><Border BorderBrush="{DynamicResource SelectedBrush}" BorderThickness="2" Margin="-3"/></ControlTemplate>
+    </Setter.Value></Setter></Style></Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="Button" BasedOn="{StaticResource FocusBase}">
+   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+   <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+   <Setter Property="Padding" Value="12,5"/>
+   <Setter Property="MinHeight" Value="32"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="3">
+     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Opacity" Value=".75"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value=".48"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background" Value="{DynamicResource ActionBrush}"/>
+   <Setter Property="Foreground" Value="{DynamicResource ActionTextBrush}"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style TargetType="TextBox" BasedOn="{StaticResource FocusBase}">
+   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+   <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+   <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}"/>
+   <Setter Property="Padding" Value="7,5"/><Setter Property="MinHeight" Value="30"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style TargetType="ComboBox" BasedOn="{StaticResource FocusBase}">
+   <Setter Property="Foreground" Value="{DynamicResource SelectorTextBrush}"/>
+   <Setter Property="Background" Value="{DynamicResource SelectorBrush}"/>
+   <Setter Property="MinHeight" Value="30"/><Setter Property="Padding" Value="6,3"/>
+  </Style>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource FocusBase}">
+   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style TargetType="ListBox" BasedOn="{StaticResource FocusBase}">
+   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+   <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+  </Style>
+  <Style TargetType="TabItem" BasedOn="{StaticResource FocusBase}">
+   <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+   <Setter Property="Padding" Value="10,7"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem">
+    <Border x:Name="Stripe" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,2">
+     <ContentPresenter ContentSource="Header" Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsSelected" Value="True"><Setter TargetName="Stripe" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+ </Window.Resources>
+ <Grid Background="{DynamicResource WindowBrush}">
+  <Grid.RowDefinitions><RowDefinition Height="58"/><RowDefinition Height="44"/><RowDefinition/><RowDefinition Height="67"/></Grid.RowDefinitions>
+  <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Background="{DynamicResource PanelBrush}">
+   <DockPanel Margin="18,0" LastChildFill="False">
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+     <Border Width="30" Height="30" Background="{DynamicResource ActionBrush}" CornerRadius="4" Margin="0,0,11,0">
+      <Grid Width="17" Height="17">
+       <Border BorderBrush="{DynamicResource ActionTextBrush}" BorderThickness="2" Width="10" Height="10" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+       <Border BorderBrush="{DynamicResource ActionTextBrush}" BorderThickness="2" Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+      </Grid>
+     </Border>
+     <TextBlock Text="Nesting Pro" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+     <Border Width="1" Background="{DynamicResource LineBrush}" Margin="15,5"/>
+     <TextBlock Text="{Binding Context}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+     <ComboBox x:Name="LanguageBox" Width="105" Margin="0,0,8,0" SelectionChanged="LanguageChanged" AutomationProperties.Name="{Binding [Language]}"/>
+     <ComboBox x:Name="ThemeBox" Width="97" SelectionChanged="ThemeChanged" AutomationProperties.Name="{Binding [Theme]}"/>
+    </StackPanel>
+   </DockPanel>
+  </Border>
+  <Border Grid.Row="1" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Background="{DynamicResource PanelBrush}">
+   <DockPanel Margin="17,0" LastChildFill="False">
+    <StackPanel x:Name="Tools" Orientation="Horizontal" VerticalAlignment="Center"/>
+    <CheckBox DockPanel.Dock="Right" Content="{Binding [Live]}" IsChecked="{Binding Live}" VerticalAlignment="Center"/>
+   </DockPanel>
+  </Border>
+  <Grid Grid.Row="2" Margin="14,12,14,0">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="330"/><ColumnDefinition Width="9"/><ColumnDefinition Width="337" MinWidth="273" MaxWidth="500"/></Grid.ColumnDefinitions>
+   <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="4">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="47"/><RowDefinition/><RowDefinition Height="31"/></Grid.RowDefinitions>
+     <DockPanel Margin="13,0" VerticalAlignment="Center">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+       <Button Content="−" MinWidth="31" Padding="7,2" Click="ZoomOut" ToolTip="{Binding [ZoomOut]}" AutomationProperties.Name="{Binding [ZoomOut]}"/>
+       <Button Content="+" MinWidth="31" Padding="7,2" Margin="4,0,0,0" Click="ZoomIn" ToolTip="{Binding [ZoomIn]}" AutomationProperties.Name="{Binding [ZoomIn]}"/>
+       <Button Content="{Binding [Fit]}" Padding="9,2" Margin="7,0,0,0" Click="Fit"/>
+      </StackPanel>
+      <TextBlock Text="{Binding [Workspace]}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+     </DockPanel>
+     <local:VectorViewport x:Name="Viewport" Grid.Row="1" Scene="{Binding Scene}" PreviewLanguage="{Binding Language}"
+       Selection="{Binding Selection.Label}" AutomationProperties.Name="{Binding [Workspace]}"
+       AutomationProperties.HelpText="{Binding [PanHelp]}" ToolTip="{Binding [PanHelp]}"/>
+     <DockPanel Grid.Row="2" Margin="13,0">
+      <TextBlock DockPanel.Dock="Right" Text="{Binding [Ruler]}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+      <TextBlock Text="{Binding Summary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+     </DockPanel>
+    </Grid>
+   </Border>
+   <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" Background="Transparent"
+     AutomationProperties.Name="{Binding [Layout]}" ResizeBehavior="PreviousAndNext"/>
+   <Border Grid.Column="2" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="4">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+     <StackPanel Margin="13,11,13,7">
+      <Label Content="{Binding [Preset]}" FontWeight="SemiBold" Target="{Binding ElementName=PresetBox}"/>
+      <ComboBox x:Name="PresetBox" Margin="0,5,0,6" ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"
+        DisplayMemberPath="Name" AutomationProperties.Name="{Binding [Preset]}"/>
+      <Grid>
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <TextBox Text="{Binding PresetName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding [PresetName]}"/>
+       <Button Grid.Column="1" Margin="5,0,0,0" Content="{Binding [Save]}" Command="{Binding SaveCommand}"/>
+      </Grid>
+      <UniformGrid Columns="2" Margin="0,5,0,0">
+       <Button Margin="0,0,3,0" Content="{Binding [Import]}" Click="ImportPreset"/>
+       <Button Margin="3,0,0,0" Content="{Binding [Export]}" Click="ExportPreset"/>
+      </UniformGrid>
+     </StackPanel>
+     <TabControl Grid.Row="1" x:Name="Inspector" BorderThickness="0" Padding="0" Background="Transparent">
+      <TabItem x:Name="MainTab" Header="{Binding [Main]}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="MainFields" Margin="13,12"/></ScrollViewer></TabItem>
+      <TabItem x:Name="LayoutTab" Header="{Binding [Layout]}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="LayoutFields" Margin="13,12"/></ScrollViewer></TabItem>
+      <TabItem x:Name="AdvancedTab" Header="{Binding [Advanced]}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="AdvancedFields" Margin="13,12"/></ScrollViewer></TabItem>
+      <TabItem Header="{Binding [Objects]}">
+       <Grid Margin="13,10">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <TextBlock Text="{Binding [SourceCount]}" Margin="0,0,0,6" FontWeight="SemiBold"/>
+        <ListBox x:Name="ObjectList" Grid.Row="1" ItemsSource="{Binding Objects}" SelectedItem="{Binding Selection}"
+          DisplayMemberPath="Label" AutomationProperties.Name="{Binding [ObjectDetails]}"/>
+        <TextBlock Grid.Row="2" Text="{Binding [Messages]}" Margin="0,9,0,6" FontWeight="SemiBold"/>
+        <ListBox Grid.Row="3" ItemsSource="{Binding Details}" AutomationProperties.Name="{Binding [Messages]}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+         <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Padding="3,2"/></DataTemplate></ListBox.ItemTemplate>
+        </ListBox>
+       </Grid>
+      </TabItem>
+     </TabControl>
+    </Grid>
+   </Border>
+  </Grid>
+  <DockPanel Grid.Row="3" Margin="17,0" LastChildFill="True">
+   <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+    <Button Content="{Binding [Reset]}" Command="{Binding ResetCommand}" Margin="4,0"/>
+    <Button Content="{Binding [Stop]}" Command="{Binding StopCommand}" Margin="4,0"/>
+    <Button Content="{Binding [Calculate]}" Command="{Binding CalculateCommand}" Margin="4,0" ToolTip="Ctrl+Enter"/>
+    <Button x:Name="ApplyButton" Style="{StaticResource Primary}" Content="{Binding [Apply]}" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}" Margin="4,0"/>
+    <Button Content="{Binding [Close]}" Click="CloseWindow" Margin="4,0,0,0"/>
+   </StackPanel>
+   <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+    <CheckBox Content="{Binding [Original]}" IsChecked="{Binding ShowOriginal}" Margin="0,0,0,4"/>
+    <TextBlock x:Name="LiveStatus" Text="{Binding Status}" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"
+      AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="{Binding Status}" ToolTip="{Binding Status}"/>
+   </StackPanel>
+  </DockPanel>
+ </Grid>
+</Window>

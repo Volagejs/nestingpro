@@ -15,7 +15,7 @@
 | Smart Divide Physical Part Mode | 17–22, 46 | Tested | Bağımsız ayırıcı, özgün segmentler ve iç boşluklar. |
 | Smart Divide Character Preserve | 20–22, 46 | Tested | Geçici yerel kopyada karakter eşlemesi, Ö ve ÖA, manuel kontur ilişkileri. Karmaşık ve eşleşmeyen metinler elle ilişkilendirme gerektiriyor. |
 | Smart Divide Repair Broken Curves | 21–22, 46 | Tested | Adaylar, açık eşleştirme onayı, renk/katman uyarıları ve tek Undo. Grup sınırları korunuyor. |
-| Smart Divide Quick, Advanced ve Analyze Only | 21–22, 46 | Tested | Başlangıç komutları, görsel ön izleme için SVG, terminal onayı ve iptal. Etkileşimli WPF penceresi Aşama 11'de. |
+| Smart Divide Quick, Advanced ve Analyze Only | 21–22, 46 | Tested | SVG ve WPF vektör ön izlemesi, fiziksel/karakter/onarım ayarları, kontur ilişkileri, onay ve iptal. WPF örneği sınandı. |
 | CorelDRAW 2021 okuma prototipi | 6, 43, 48 | Tested | Gerçek CorelDRAW'da STA seçim, sayfa, dikdörtgen, elips, birleşik ve açık eğri, cm ve inch. Polygon Shape için yerel örnek testi bekliyor. |
 | CorelDRAW kaynak kimliği, stil, gruplar ve metin | 6, 43, 48 | Tested | Smart Divide için etkin belge denetimi, kaynak kontur karşılaştırma, doğal grup ve uygun sanatsal metin. Genel geometri bağdaştırıcısı ileriki aşamada. |
 | Smart Divide Undo ve rollback | 43, 46, 48 | Tested | Kontrollü ara hata, eski ön izlemenin reddi ve tek adımda geri alma. |
@@ -38,7 +38,8 @@
 | Fillet, Inverted Fillet ve Chamfer | 32, 47 | Tested | Teğet yuvarlatma, ters kavis, mesafeli ve açılı pah, seçili düğüm, izinli yarıçap azaltma. |
 | Kerf Compensation | 34, 47 | Tested | Lazer/CNC ölçüleri, iç/dış/merkez/otomatik telafi, dar delik/topoloji uyarıları ve takım süpürme zarfı. |
 | Start/End Node Extension | 33, 47 | Tested | Açık teğet, düz ve dairesel yollar. Nominal veya kerf takım merkezi bağlantısı, levha ve parça boşluğu doğrulaması. |
-| CAD Tools CorelDRAW yazma ve WPF | 28, 35, 47–48 | Planned | Belgeye uygulama, Leave Original, araç çubuğu ve kullanıcı ön izlemesi Aşama 10/11'de. |
+| CAD Tools CorelDRAW yazma ve WPF | 28, 35, 47–48 | Implemented | CAD araçları WPF vektör ön izlemesine bağlandı. Kaynak vektörler korunur. Pah yazma Aşama 10'da yerel CorelDRAW'da ve WPF örneği bu aşamada sınandı. |
 | Referans CAD Size parametresini kalibre etme | 27, 39 | Blocked | Ölçekli, öncesi ve sonrası CDR ya da SVG örneği gerekli. |
-| WPF, preset, canlı istatistikler, TR/EN | 9–10, 22, 35–39 | Planned | Arayüz, gerçek ayarlar ve ön izleme bekliyor. |
+| WPF, preset, canlı ön izleme, TR/EN | 9–10, 22, 35–39 | Tested | Çözümün beş aracı, vektör, cetvel, zoom/pan, JSON ve son ayarlar. Yerel WPF örnek testinde tema, dil, erişilebilir adlar ve DPI render doğrulandı. |
+| Manuel yerleşim WPF düzenleme ve stok istatistikleri | 13, 37 | Planned | Aşama 9 manuel geometri API'sinin etkileşimli bağlaması ve ayrıntılı malzeme istatistikleri entegrasyon sırasında. |
 | Benchmark ve dağıtım | 44, 49, 53–54 | Planned | Ölçüm, üretim kabulü ve installer bekliyor. |

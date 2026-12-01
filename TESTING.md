@@ -12,7 +12,7 @@
 ## Bağımsız xUnit testleri
 
 - Release build 0 hata, 0 uyarı. Paket kilitleriyle yerel geri yükleme başarılı.
-- 193 geçti, 0 başarısız, 0 atlandı. Geometri, CAD araçları, optimizasyon, fiziksel stok, Rectangle Nesting, Multiply ve manuel yerleşim doğrulandı.
+- 201 geçti, 0 başarısız, 0 atlandı. Geometri, CAD araçları, optimizasyon, fiziksel stok, yerleşim, WPF ön izleme koordinasyonu ve preset verileri doğrulandı.
 - Smart Divide testleri yedi konturlu ABO, dokuz konturlu 888, iç içe dört seviye, Even-Odd ve Non-Zero, açık konturlar, konkav oyuk, uzamsal indeks, Türkçe karakter ilişkileri, kırık eğri adayları ve 2.000 konturlu bölmeyi kapsıyor.
 - İlk çalıştırmada üç test koleksiyon kimliği karşılaştırması nedeniyle başarısız oldu. Kontrol, ayırıcının koruduğu özgün kontur örneklerinin kimliğine ve beklenen adede taşındı.
 
@@ -61,6 +61,16 @@ Fiziksel adet ve maksimum levha sınırının nedenleri ayrıştırıldı. Ön i
 Multiply testleri 2 × 3 düzende 1 mm yatay ve 2 mm dikey aralığı, 180° dönüşümlü düzeni, otomatik dönüşle dört kopyanın sığmasını, orijinal grup konturlarını, iki levhada sekiz kopyayı, güvenli aday tavanını ve kısmi onayı kapsar.
 
 Manuel testler çakışmayı, yetersiz açıklığı, izinsiz açıyı, eski taslağı, renk uyumsuzluğunu, hassas taşıma ve hizalamayı, Undo/Redo ve başka levhaya taşımayı kapsar. İki otomatik motorda da sabit parçaların rijit dönüşümleri korunur. Engelli levhanın stoğu tüketilmeden aynı türdeki bir sonraki fiziksel levha kullanılabilir. Manuel hareketten sonra artık stok geometrisi yeniden üretildi. Nesne yaklaşımı, açı ve renk grubu öncelikleri de doğrulandı.
+
+### Aşama 11 WPF ve preset testleri
+
+8 yeni xUnit senaryosu referans preset ölçülerini, TR/EN ondalık ayracını, kaydetmeyi, JSON içe/dışa aktarmayı, son pencere ve tema tercihlerini, eski hesabın iptalini, durdurmayı ve kısmi onayı sınar.
+
+WPF smoke testi gerçek motorla örnek yerleşim, Smart Divide, CAD ve Multiply çalıştırır. Örnek belgeye uygulama düğmesinin devre dışı olduğunu, Türkçe ve İngilizce erişilebilir adları, sayısal alan etiketini, UI Automation ön izleme öğesini, canlı durum bölgesini ve `Ctrl+Enter` bağlamasını doğrular. Açık ve koyu temada 96 ve 144 DPI görüntülerini işler. Yerel WPF testi pencere açmadan çalıştırıldı. Ekran okuyucuyla uçtan uca sesli gezinme, fiziksel monitörler arası DPI geçişi ve WPF üzerinden CorelDRAW belge uygulaması ayrıca kabul testi gerektirir.
+
+```powershell
+dotnet src/NestingPro.Desktop/bin/Release/net10.0-windows/NestingPro.Desktop.dll --smoke artifacts/wpf-smoke.txt
+```
 
 ## Gerçek CorelDRAW 2021 testi
 

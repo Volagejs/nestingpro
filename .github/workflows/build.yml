@@ -11,3 +11,13 @@ jobs:
       - run: dotnet restore NestingPro.sln --locked-mode
       - run: dotnet build NestingPro.sln --configuration Release --no-restore
       - run: dotnet test NestingPro.sln --configuration Release --no-build --no-restore
+      - name: WPF preview and accessibility smoke test
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          $test = Start-Process -FilePath (Get-Command dotnet).Source -ArgumentList 'src/NestingPro.Desktop/bin/Release/net10.0-windows/NestingPro.Desktop.dll','--smoke','artifacts/wpf-smoke.txt' -WindowStyle Hidden -Wait -PassThru
+          if ($test.ExitCode -ne 0) {
+            Get-Content artifacts/wpf-smoke.txt.error.txt -ErrorAction SilentlyContinue
+            exit $test.ExitCode
+          }
+          Get-Content artifacts/wpf-smoke.txt

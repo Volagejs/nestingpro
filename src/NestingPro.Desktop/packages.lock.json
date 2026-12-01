@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0-windows7.0": {
+      "Clipper2": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "2X23RZxJrjRjOSZc20aqXY9jpmHLekDRy4PIMfrsi2LPNzxFYlnuqzX/nLdk77fbURHUeX+gMhUn2a1z9/wMTQ=="
+      },
+      "nestingpro.core": {
+        "type": "Project"
+      },
+      "nestingpro.corelbridge": {
+        "type": "Project",
+        "dependencies": {
+          "NestingPro.Core": "[1.0.0, )",
+          "NestingPro.SmartDivide": "[1.0.0, )"
+        }
+      },
+      "nestingpro.geometry": {
+        "type": "Project",
+        "dependencies": {
+          "Clipper2": "[2.0.0, )",
+          "NestingPro.Core": "[1.0.0, )"
+        }
+      },
+      "nestingpro.presentation": {
+        "type": "Project",
+        "dependencies": {
+          "NestingPro.Geometry": "[1.0.0, )"
+        }
+      },
+      "nestingpro.smartdivide": {
+        "type": "Project",
+        "dependencies": {
+          "NestingPro.Geometry": "[1.0.0, )"
+        }
+      }
+    }
+  }
+}

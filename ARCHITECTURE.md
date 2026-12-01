@@ -14,7 +14,9 @@
 | Geometry.CornerDetection, Geometry.CornerRelief | Yerel teğetler, malzeme tarafı ve kapalı kontur köşe işlemleri | Geometry içinde ad alanları |
 | Geometry.Kerf, Geometry.NodeExtension | Takım yarıçapı telafisi, takım merkezi, açık giriş ve çıkış yolları | Geometry içinde ad alanları |
 | Engine, CadTools | Üretim iş akışı ve belge entegrasyonu | Core, Geometry, uygun araç modülleri |
-| Desktop, Presets, Installer, Benchmarks | WPF/MVVM, JSON, paketleme ve ölçüm | İlgili üst düzey modüller |
+| Presentation | Presetler, çalışma alanı tercihleri, ön izleme sözleşmeleri ve iptal | Core, Geometry |
+| Desktop | WPF/MVVM, vektör tuvali, erişilebilirlik ve belge oturumu | Presentation, CorelBridge |
+| Installer, Benchmarks | Paketleme ve ölçüm | İlgili üst düzey modüller |
 
 İlk beş çalışır bileşen derleme kapsamındadır. Yeni bileşenler işlevleri geldikçe solution'a eklenir.
 
@@ -82,6 +84,14 @@
 - Yerleşim sonucu onaydan sonra ayrı sayfalara, CAD vektörleri kaynak katmana yazılır. Aynı katmandaki grup bileşenleri yeniden gruplanır. CorelDRAW `CreateSubPath`, `AppendLineSegment`, `AppendCurveSegment2` ve `Layer.CreateCurve` ile gerçek eğrileri oluşturur. Yazılan vektörler CorelDRAW'un 0,0001 mm koordinat çözünürlüğüyle yeniden okunup kontrol edilir. Levha ve aralık denetimi yazılan koordinatlarla tekrar çalışır. [CorelDRAW 2021 Layer.CreateCurve](https://community.coreldraw.com/sdk/api/draw/23/m/layer.createcurve)
 - Belgede tek komut grubu kullanılır. Ara hata oluştuğunda grup kapatılır, bir Undo ile çıktı alınır ve kalan kaynaklar yeniden doğrulanır. Birim, orijin, referans noktası, seçim, sayfa ve geçici uygulama ayarları geri yüklenir.
 - CorelDRAW'un `GMSManager` ve VBA düzenleyicisi kaynak modülü gerçek bir GMS dosyasına yazar. Program kullanıcı çalışma alanı için CorelDRAW'un kendi komut özelleştirmesini kullanacak VBA komutlarını ve özgün ikonları sağlar. [CorelDRAW 2021 GMS kılavuzu](https://product.corel.com/help/CorelDRAW/540111147/CorelDRAW-en/CorelDRAW-Macros.html)
+
+## WPF çalışma alanı
+
+- `StudioViewModel` girdi alanlarını, presetleri ve komutları yönetir. `PreviewCoordinator` değişiklikleri 230 ms toplar, eski işi iptal eder ve kullanıcıya yalnız güncel sonucu yayınlar. Son doğrulanmış görünüm iptalde korunur. Açık yeniden hesaplama seçili optimizasyon bütçesini kullanır. Canlı çalışma tek yerleştirme geçişiyle başlar.
+- `StudioBackend` CorelDRAW oturumunu UI STA üzerinde yakalar. Arka plan hesaplama özgün konturların yönetilen kopyalarını kullanır. Belgeye uygulama yine STA üzerinde çalışır ve Aşama 10 kaynak kimliği denetiminden geçer.
+- WPF tuvali `StreamGeometry` ile çizgi ve kübik Bézier parçalarını, levha dış çizgisini ve dolgu kuralını çizer. Sayfalar ayrı gösterilir. Renk teması belge görünümünü etkilemez. Fare ve klavye zoom/pan ile nesne listesi seçimi eşlenir.
+- Arayüz TR/EN kaynakları, WPF odak işaretleri, UI Automation adları ve canlı durum bölgesi taşır. Yüksek kontrastta Windows sistem renkleri kullanılır. DPI manifesti PerMonitorV2 kullanır. [WPF UI Automation](https://learn.microsoft.com/en-us/dotnet/api/system.windows.automation.automationproperties?view=windowsdesktop-10.0)
+- Preset ve tercihler `%LOCALAPPDATA%/NestingPro` dizininde JSON olarak saklanır. İçe aktarma veri tiplerini ve ölçü aralıklarını denetler. Dışa aktarma mevcut dosyanın üzerine yazmaz. CAD varsayılan ölçüsü 2,750 mm ve ölçü türü seçimi açık bırakılır.
 
 ## Teknik kaynaklar
 

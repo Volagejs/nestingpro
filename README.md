@@ -14,6 +14,8 @@ CAD Tools geometri API'si `CornerDetector.Detect` ve `CornerRelief.Apply` ile ku
 
 `RectangleNesting.Place` orijinal parçaların sınır kutuları ile hızlı çoklu levha yerleşimini destekler. `MultiplyNesting.Preview` istenen veya sığabilen kopyaları, satır/sütun ve boşluk ayarlarıyla ön izler. `ManualNestingSession`, bir yerleşimi elle düzenlemek ve doğrulamak için kullanılır. Nesne bazında açı, yaklaşık geometri toleransı ve sabit engel seçimi `NestingObjectSettings` ile tanımlanır.
 
+WPF çalışma alanı, Nesting, Rectangle, Multiply, Smart Divide ve CAD Tools için canlı vektör ön izlemesi sunar. Windows'ta örnek çizimi açmak için `dotnet run --project src/NestingPro.Desktop -c Release` çalıştırın. [Masaüstü kullanım ve CorelDRAW bağlantısı](INSTALLATION.md)
+
 ## Derleme
 
 .NET 10 SDK ve ilk paket geri yüklemesi için NuGet erişimi gerekir. CorelDRAW yalnızca COM prototipi için gerekir.

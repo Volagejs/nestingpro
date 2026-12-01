@@ -102,6 +102,12 @@
           "NestingPro.Core": "[1.0.0, )"
         }
       },
+      "nestingpro.presentation": {
+        "type": "Project",
+        "dependencies": {
+          "NestingPro.Geometry": "[1.0.0, )"
+        }
+      },
       "nestingpro.smartdivide": {
         "type": "Project",
         "dependencies": {
