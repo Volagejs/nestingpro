@@ -168,3 +168,19 @@ Fiziksel araç çubuğu tıklaması, ikinci CorelDRAW oturumu ve uygulamanın t�
 dotnet run --project src/NestingPro.CorelBridge -c Release --no-build -- --acceptance-fixture artifacts/stage13-corel
 dotnet run --project src/NestingPro.CorelBridge -c Release --no-build -- --accept-gms integration/coreldraw/NestingProCommands.bas artifacts/stage13-corel/Stage13Acceptance.gms
 ```
+
+## Aşama 14 paket kabulü
+
+Kilitli geri yükleme, Release derlemesi ve 210 otomatik test geçti. Windows 11 x64 üzerinde kullanıcı bazlı MSI'nın Release uygulamasını, gömülü .NET Desktop çalışma zamanını, Başlat menüsü kısayolunu, preset ve örnekleri kurduğu doğrulandı. Kurulu WPF, kendi çalışma zamanıyla açıldı ve örnek preseti okudu. Kaldırma bütün kurulu dosyaları ve ürüne ait kayıtları temizledi. Kullanıcı preset dosyası korundu.
+
+Özel kurulum ve preset yolları belirtilerek 0.14.0 kuruldu. 0.14.1 test MSI'sına aynı yollar yeniden girilmeden yükseltildi. Kaldırma kayıtlı özel yolu kullandı. Windows Installer'ın uyumluluk sürüm bilgisini 6.3 döndürdüğü saptanınca Windows 10 ve sonrası için gerçek çekirdek sürümü kayıt defterinden algılandı.
+
+CorelDRAW 23.1.0.389, paketle kurulan yerel GMS'yi yükledi ve 20 komutu doğruladı. Yüklü VBA kaynağından türetilen geçici kabul makrosu seçim bağlamını ve MSI'nın kaydettiği köprü yolunu doğruladı. Kurulu WPF geçici CorelDRAW belgesine vektör yazdı ve tek Undo sonucu kaldırdı. Aynı isimde mevcut gerçek bir test makrosu varken kurulum reddedildi. Kaldırma paketin GMS dosyasını sildi ve diğer makroları korudu. Fiziksel araç çubuğu tıklaması ve ayrı Windows 10 ortamı açık kabul maddeleridir.
+
+```powershell
+dotnet run --project src/NestingPro.CorelBridge -c Release --no-build -- --build-gms integration/coreldraw/NestingProCommands.bas artifacts/gms-release/NestingProCorel2021.gms
+./integration/installer/Build-Installer.ps1 -CorelGms artifacts/gms-release/NestingProCorel2021.gms
+./integration/installer/Test-Installer.ps1 -Package artifacts/installer/NestingPro-0.14.0-win-x64.msi -RequireCorel
+```
+
+Windows CI, yerel CorelDRAW gerektirmeyen MSI'yı oluşturur, kurar, çalıştırır ve kaldırır. MSI ile SHA-256 dosyası çalışma çıktısı olarak saklanır. [GitHub Actions](https://github.com/Volagejs/nestingpro/actions)

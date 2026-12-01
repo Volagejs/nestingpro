@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140mm" height="90mm" viewBox="0 0 140 90">
+  <title>Irregular sample sheet with a hole and a separate Bézier cut part</title>
+  <path id="sheet" fill="#fff" stroke="#143c55" fill-rule="evenodd"
+        d="M 5 5 H 101 V 51 H 68 V 85 H 5 Z M 18 17 H 43 V 39 H 18 Z"/>
+  <path id="part" fill="#c6e9df" stroke="#176b5b" fill-rule="evenodd"
+        d="M 108 14 C 115 5 132 8 135 19 C 138 32 124 41 113 35 C 106 31 103 22 108 14 Z M 116 15 H 127 V 27 H 116 Z"/>
+</svg>

@@ -1,0 +1,13 @@
+{
+  "Name": "150x300 krom",
+  "Width": 1490,
+  "Height": 2990,
+  "UsePage": false,
+  "EdgePadding": 10,
+  "Gap": 2,
+  "AllowInside": true,
+  "Rotate": true,
+  "Search": "Time",
+  "Seconds": 15,
+  "Count": 1
+}

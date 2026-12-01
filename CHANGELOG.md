@@ -2,6 +2,10 @@
 
 ## Geliştirme sürümü
 
+- Kullanıcı bazlı Windows x64 MSI, çalışma zamanı ve DLL'leri, Başlat menüsü kısayollarını, kılavuzları, SVG örneğini ve preseti kuruyor.
+- Tam MSI, CorelDRAW 2021 ve x64 VBA bulunduğunda gerçek GMS'yi kullanıcı profiline kuruyor. Nesting, Multiply, Smart Divide ve CAD makroları kurulu WPF aracını seçili belge bağlamıyla açıyor.
+- Kurulum ve kaldırma testleri özel kurulum dizini, 0.14.0 → 0.14.1 yükseltmesi, preset koruması, aynı adlı yabancı makronun korunması ve gerçek CorelDRAW yazımını kapsıyor.
+
 - Aşama 13 benchmark çalıştırıcısı duvar saati, işlemci zamanı, toplam bellek tahsisi ve geometrik sonuçları raporluyor. Büyük veri ve eski ön izleme regresyonları CI kapsamına alındı.
 - Izgara hizalı vektörlerde kayan nokta yuvarlamasının tam aralıkları reddetmesine neden olan doğrulama hatası giderildi. True Shape aynı stok geometrisinde hesaplama önbelleğini ve dolu levhadaki eşdeğer aday sonuçlarını yeniden kullanıyor.
 - Yerel CorelDRAW kabulüne Türkçe ölçülerle ön izleme, Cancel ve Apply, dönme merkezi, kapatılmış kaynak ve gerçek VBA yürütmesi eklendi. Sanatsal metin analizinden sonra kaynak pencere yeniden etkinleştiriliyor.

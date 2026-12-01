@@ -33,7 +33,8 @@ internal static class CorelStudioFixture
                 Width = 100, Height = 75, EdgePadding = 3, PrepareCorners = true, CadMethod = CadMethod.Chamfer,
                 Size = 1, KerfWidthMm = 0.4, LeadOutMm = 1, Search = SearchMode.Off
             });
-            using var model = new StudioViewModel(new StudioBackend(StudioTool.TrueShape, null),
+            string context = new CorelWriteSession((object)app).Context;
+            using var model = new StudioViewModel(new StudioBackend(StudioTool.TrueShape, context),
                 new PresetStore(Path.Combine(Path.GetDirectoryName(output)!, "corel-smoke-presets")), settings, StudioTool.TrueShape);
             await model.Refresh(true);
             if (model.Frame is not { Placed: 1, Editing: CorelLayoutDraft editor } || !model.CanApply)

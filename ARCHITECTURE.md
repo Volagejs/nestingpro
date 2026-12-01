@@ -93,6 +93,14 @@
 - Arayüz TR/EN kaynakları, WPF odak işaretleri, UI Automation adları ve canlı durum bölgesi taşır. Yüksek kontrastta Windows sistem renkleri kullanılır. DPI manifesti PerMonitorV2 kullanır. [WPF UI Automation](https://learn.microsoft.com/en-us/dotnet/api/system.windows.automation.automationproperties?view=windowsdesktop-10.0)
 - Preset ve tercihler `%LOCALAPPDATA%/NestingPro` dizininde JSON olarak saklanır. İçe aktarma veri tiplerini ve ölçü aralıklarını denetler. Dışa aktarma mevcut dosyanın üzerine yazmaz. CAD varsayılan ölçüsü 2,750 mm ve ölçü türü seçimi açık bırakılır.
 
+## Windows x64 dağıtımı
+
+`integration/installer/Build-Installer.ps1`, win-x64 paket kilitlerini kullanarak masaüstünü ve CorelDRAW köprüsünü Release olarak yayımlar. Gerekli .NET Desktop çalışma zamanı, uygulama dosyaları, kılavuzlar, lisanslar, örnekler, VBA kaynağı ve ikonlar aynı MSI içindedir. WiX derleyicisinin sürümü `.config/dotnet-tools.json` dosyasında sabitlenmiştir.
+
+`NestingPro.wxs` geçerli Windows kullanıcısı için kurulum yapar. Windows sürümünü, CorelDRAW 2021 COM kaydını ve VBA çalışma zamanını arar. Bir GMS girdisi verilirse MSI, uygun kurulumda CorelDRAW'ın standart kullanıcı GMS klasörüne o dosyayı ekler. Paket, daha önce kendisine ait olmayan aynı adlı GMS'yi korur. VBA komutları kullanıcı kayıt defterindeki uygulama yolunu ve seçili CorelDRAW belge bağlamını kullanarak masaüstü aracını açar.
+
+Yükseltmeler aynı yükseltme kimliğini ve önceki kurulum yollarını kullanır. MSI, kurduğu dosyaları ve kayıtları takip eder. Preset dizinindeki kullanıcı dosyaları ayrı kalır. Dağıtım ve kabul testinin komutları [TESTING.md](TESTING.md) dosyasındadır.
+
 ## Teknik kaynaklar
 
 - Desteklenen hedef .NET 10 LTS ve Windows 11 x64. Windows 10 hedefi, Microsoft'un desteklediği Enterprise/LTSC sürümleriyle sınanacak. Geliştirme hostunda başlangıçta .NET 8.0.428 ve CorelDRAW 23.1.0.389 x64 vardı. [.NET yaşam döngüsü](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core) · [Windows sürümleri](https://learn.microsoft.com/en-us/dotnet/core/install/windows)

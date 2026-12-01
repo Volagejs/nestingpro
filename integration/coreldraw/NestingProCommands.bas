@@ -5,15 +5,15 @@ Private Const AppSettings As String = "NestingPro"
 Private Const BridgeSection As String = "CorelDRAW 2021"
 
 Public Sub TrueShapeNesting()
-    Launch "--write true --interactive"
+    Launch "--studio TrueShape", vbHide
 End Sub
 
 Public Sub RectangleNesting()
-    Launch "--write rectangle --interactive"
+    Launch "--studio Rectangle", vbHide
 End Sub
 
 Public Sub Multiply()
-    Launch "--write multiply --interactive"
+    Launch "--studio Multiply", vbHide
 End Sub
 
 Public Sub SmartDivide()
@@ -25,7 +25,7 @@ Public Sub QuickSmartDivide()
 End Sub
 
 Public Sub AdvancedSmartDivide()
-    Launch "--smart-divide --apply"
+    Launch "--studio SmartDivide", vbHide
 End Sub
 
 Public Sub AnalyzeSelection()
@@ -37,7 +37,7 @@ Public Sub RepairBrokenCurves()
 End Sub
 
 Public Sub CadTools()
-    Launch "--write cad --interactive"
+    Launch "--studio CadTools", vbHide
 End Sub
 
 Public Sub DogBoneInner()
@@ -83,7 +83,12 @@ End Sub
 Public Sub Settings()
     Dim current As String
     Dim candidate As String
-    current = GetSetting(AppSettings, BridgeSection, "Executable", "")
+    current = InstalledBridge()
+    If Len(current) > 0 Then
+        MsgBox "Windows Installer manages the CorelDRAW bridge:" & vbCrLf & current, vbInformation, AppSettings
+        Exit Sub
+    End If
+    current = BridgeExecutable()
     candidate = Trim$(InputBox("Full path to NestingPro.CorelBridge.exe", AppSettings, current))
     If Len(candidate) = 0 Then Exit Sub
     If Not BridgeExists(candidate) Then
@@ -101,7 +106,7 @@ Private Sub RunCad(ByVal operation As String)
     Launch "--write cad --interactive --operation " & operation
 End Sub
 
-Private Sub Launch(ByVal arguments As String)
+Private Sub Launch(ByVal arguments As String, Optional ByVal windowStyle As VbAppWinStyle = vbNormalFocus)
     On Error GoTo Failed
     If Application.VersionMajor <> 23 Or Application.Documents.Count = 0 Then
         MsgBox "Open a drawing in CorelDRAW 2021.", vbInformation, AppSettings
@@ -113,18 +118,39 @@ Private Sub Launch(ByVal arguments As String)
     End If
 
     Dim executable As String
-    executable = GetSetting(AppSettings, BridgeSection, "Executable", "")
+    executable = BridgeExecutable()
     If Not BridgeExists(executable) Then
         Settings
-        executable = GetSetting(AppSettings, BridgeSection, "Executable", "")
+        executable = BridgeExecutable()
         If Not BridgeExists(executable) Then Exit Sub
     End If
     Dim process As Double
-    process = Shell(Quote(executable) & " " & arguments & " --activate --context " & Quote(SelectionContext()), vbNormalFocus)
+    process = Shell(Quote(executable) & " " & arguments & " --activate --context " & Quote(SelectionContext()), windowStyle)
     Exit Sub
 Failed:
     MsgBox Err.Description, vbExclamation, AppSettings
 End Sub
+
+Private Function BridgeExecutable() As String
+    Dim candidate As String
+    candidate = InstalledBridge()
+    If Len(candidate) > 0 Then
+        BridgeExecutable = candidate
+        Exit Function
+    End If
+    candidate = GetSetting(AppSettings, BridgeSection, "Executable", "")
+    If BridgeExists(candidate) Then BridgeExecutable = candidate
+End Function
+
+Private Function InstalledBridge() As String
+    On Error GoTo MissingInstall
+    Dim registry As Object
+    Dim candidate As String
+    Set registry = CreateObject("WScript.Shell")
+    candidate = CStr(registry.RegRead("HKCU\Software\NestingPro\Installer\BridgePath"))
+    If BridgeExists(candidate) Then InstalledBridge = candidate
+MissingInstall:
+End Function
 
 Private Function SelectionContext() As String
     Dim doc As Document

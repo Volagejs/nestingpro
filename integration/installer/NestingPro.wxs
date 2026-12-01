@@ -1,0 +1,105 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Nesting Pro" Manufacturer="Nesting Pro" Version="$(var.Version)" Scope="perUser"
+           UpgradeCode="6E7ABCE5-9288-4CF4-96FC-CE6AA6348F27">
+    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of Nesting Pro is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Property Id="WINDOWSMAJOR">
+      <RegistrySearch Id="WindowsKernelMajor" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
+                      Name="CurrentMajorVersionNumber" Bitness="always64" Type="raw" />
+    </Property>
+    <Launch Condition='Installed OR (VersionNT64 AND (WINDOWSMAJOR = "#10" OR VersionNT64 &gt;= 1000))'
+            Message="Nesting Pro requires 64-bit Windows 10 or later." />
+    <Property Id="ARPINSTALLLOCATION" Secure="yes" />
+    <Property Id="INSTALLFOLDER" Secure="yes">
+      <RegistrySearch Id="PreviousInstallDirectory" Root="HKCU" Key="Software\NestingPro\Installer"
+                      Name="InstallDirectory" Type="raw" />
+    </Property>
+    <Property Id="DATAFOLDER" Secure="yes">
+      <RegistrySearch Id="PreviousPresetDirectory" Root="HKCU" Key="Software\NestingPro\Installer"
+                      Name="PresetDirectory" Type="raw" />
+    </Property>
+    <Property Id="INSTALLCOREL" Value="1" Secure="yes" />
+    <Property Id="CORELDRAW2021" Secure="yes">
+      <RegistrySearch Id="CorelDraw2021Clsid" Root="HKLM" Key="SOFTWARE\Classes\CorelDRAW.Application.23\CLSID"
+                      Bitness="always64" Type="raw" />
+    </Property>
+    <Property Id="VBAFOUND" Secure="yes">
+      <DirectorySearch Id="VbaFolder" Path="[CommonFiles64Folder]Microsoft Shared\VBA\VBA7.1" Depth="0">
+        <FileSearch Id="VbaRuntime" Name="VBE7.DLL" />
+      </DirectorySearch>
+    </Property>
+    <?if $(var.HasGms) = 1 ?>
+    <Property Id="FOREIGNGMS" Secure="yes">
+      <DirectorySearch Id="LocateUserMacro" Path="[AppDataFolder]Corel\CorelDRAW Graphics Suite 2021\Draw\GMS" Depth="0">
+        <FileSearch Id="ExistingMacro" Name="NestingProCorel2021.gms" />
+      </DirectorySearch>
+    </Property>
+    <Property Id="OWNEDGMS" Secure="yes">
+      <RegistrySearch Id="OurMacro" Root="HKCU" Key="Software\NestingPro\Installer" Name="CorelGmsPath" Type="raw" />
+    </Property>
+    <Launch Condition='Installed OR (WIX_UPGRADE_DETECTED AND OWNEDGMS) OR NOT (INSTALLCOREL = "1" AND CORELDRAW2021 AND VBAFOUND AND FOREIGNGMS)'
+            Message="A CorelDRAW macro named NestingProCorel2021.gms already exists. Keep that file and install with INSTALLCOREL=0, or move it before continuing." />
+    <?endif?>
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Nesting Pro" />
+      </Directory>
+      <Directory Id="DATAFOLDER" Name="NestingPro">
+        <Component Id="PresetDirectory" Guid="A1ADF724-8525-4141-9819-25A3A22BD8CF">
+          <CreateFolder />
+          <RegistryValue Root="HKCU" Key="Software\NestingPro\Installer" Name="PresetDirectory" Value="[DATAFOLDER]" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ProgramMenuProduct" Name="Nesting Pro">
+        <Component Id="Shortcuts" Guid="F4945049-75E1-421D-8202-F8084F2B74D8">
+          <Shortcut Id="StudioShortcut" Name="Nesting Pro" Target="[INSTALLFOLDER]NestingPro.Desktop.exe" WorkingDirectory="INSTALLFOLDER" />
+          <Shortcut Id="GuideShortcut" Name="Nesting Pro Kurulum" Target="[INSTALLFOLDER]docs\INSTALLATION.md" />
+          <RemoveFolder Id="RemoveNestingProMenu" On="uninstall" />
+          <RegistryValue Root="HKCU" Key="Software\NestingPro\Installer" Name="Shortcuts" Value="1" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <?if $(var.HasGms) = 1 ?>
+    <StandardDirectory Id="AppDataFolder">
+      <Directory Id="CorelParent" Name="Corel">
+        <Directory Id="CorelSuite" Name="CorelDRAW Graphics Suite 2021">
+          <Directory Id="CorelDrawProfile" Name="Draw">
+            <Directory Id="CorelGmsDirectory" Name="GMS">
+              <Component Id="CorelMacro" Guid="3E2157B9-FC5F-41F1-B300-5C9BEBEA0561"
+                         Condition='CORELDRAW2021 AND VBAFOUND AND INSTALLCOREL = "1"'>
+                <File Id="ProductionGms" Source="$(var.Gms)" Name="NestingProCorel2021.gms" />
+                <RemoveFolder Id="RemoveEmptyGmsDirectory" On="uninstall" />
+                <RegistryValue Root="HKCU" Key="Software\NestingPro\Installer" Name="CorelGmsPath" Value="[#ProductionGms]" KeyPath="yes" />
+              </Component>
+            </Directory>
+          </Directory>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <?endif?>
+
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="InstallerRegistration" Guid="38AF4E3A-0623-4C99-BCEF-A46542351DBD">
+        <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\NestingPro\Installer" Name="BridgePath" Value="[INSTALLFOLDER]NestingPro.CorelBridge.exe" KeyPath="yes" />
+        <RegistryValue Root="HKCU" Key="Software\NestingPro\Installer" Name="InstallDirectory" Value="[INSTALLFOLDER]" />
+        <RegistryValue Root="HKCU" Key="Software\NestingPro\Installer" Name="Version" Value="$(var.Version)" />
+      </Component>
+    </DirectoryRef>
+
+    <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" Sequence="execute" />
+    <Feature Id="Desktop" Title="Nesting Pro">
+      <ComponentGroupRef Id="Payload" />
+      <ComponentRef Id="InstallerRegistration" />
+      <ComponentRef Id="PresetDirectory" />
+      <ComponentRef Id="Shortcuts" />
+      <?if $(var.HasGms) = 1 ?>
+      <ComponentRef Id="CorelMacro" />
+      <?endif?>
+    </Feature>
+  </Package>
+</Wix>

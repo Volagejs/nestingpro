@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Microsoft.Win32;
 using NestingPro.Core;
 using NestingPro.CorelBridge;
 using NestingPro.Presentation;
@@ -34,8 +35,10 @@ public partial class App : Application
                 return;
             }
 
-            var store = new PresetStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "NestingPro"));
+            string defaultPresets = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NestingPro");
+            string presetDirectory = Registry.GetValue(@"HKEY_CURRENT_USER\Software\NestingPro\Installer", "PresetDirectory", null)
+                is string installed && Path.IsPathFullyQualified(installed) ? installed : defaultPresets;
+            var store = new PresetStore(presetDirectory);
             WorkspaceSettings preferences;
             try { preferences = store.LoadSettings(); }
             catch (Exception error) when (error is IOException or ArgumentException or UnauthorizedAccessException or System.Text.Json.JsonException)
@@ -71,6 +74,9 @@ public partial class App : Application
         string path = Path.GetFullPath(output);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var store = new PresetStore(Path.Combine(Path.GetDirectoryName(path)!, "smoke-presets"));
+        string packagedPreset = Path.Combine(AppContext.BaseDirectory, "docs", "samples", "150x300-krom.json");
+        if (File.Exists(packagedPreset) && store.Import(packagedPreset) != StudioPreset.Default)
+            throw new InvalidOperationException("The shipped sample preset did not match the reference settings.");
         var preferences = new WorkspaceSettings(StudioLanguage.Turkish, StudioTheme.Dark);
         using var model = new StudioViewModel(new StudioBackend(), store, preferences, StudioTool.TrueShape);
         var window = new StudioWindow(model, preferences, null);

@@ -8,6 +8,7 @@ artifacts/
 .dotnet-releases.json
 .packages/
 .tools/
+.wix/
 *.user
 *.cdr
 *.CDR

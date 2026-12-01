@@ -13,10 +13,13 @@ internal static class Program
         bool writeFixture = args is ["--write-fixture"];
         bool acceptance = args is ["--acceptance-fixture", _];
         bool macroFixture = args is ["--build-gms" or "--accept-gms", _, _];
+        bool integration = args is ["--integration-probe"] or ["--verify-installed-gms", _];
+        bool studio = args.Length > 0 && args[0] == "--studio";
         bool smartDivide = args.Length > 0 && args[0] == "--smart-divide";
         bool activate = args is ["--probe", "--activate"];
         bool write = args.Length > 0 && args[0] == "--write";
-        if (!fixture && !smartFixture && !writeFixture && !acceptance && !macroFixture && !smartDivide && !write && !activate && args is not ["--probe"])
+        if (!fixture && !smartFixture && !writeFixture && !acceptance && !macroFixture && !integration &&
+            !studio && !smartDivide && !write && !activate && args is not ["--probe"])
         {
             Console.WriteLine("NestingPro.CorelBridge --probe [--activate] | --fixture | --smart-fixture");
             Console.WriteLine("NestingPro.CorelBridge --smart-divide [--activate] [--quick | --apply] [--svg new-file.svg]");
@@ -25,11 +28,25 @@ internal static class Program
             Console.WriteLine("NestingPro.CorelBridge --build-gms module.bas output.gms");
             Console.WriteLine("NestingPro.CorelBridge --accept-gms module.bas fixture-output.gms");
             Console.WriteLine("NestingPro.CorelBridge --acceptance-fixture output-directory");
+            Console.WriteLine("NestingPro.CorelBridge --integration-probe | --verify-installed-gms file.gms");
             return 2;
         }
 
         try
         {
+            if (studio)
+            {
+                StudioLaunch.Run(args);
+                return 0;
+            }
+            if (integration)
+            {
+                if (args is ["--verify-installed-gms", var file])
+                    MacroProjectFixture.VerifyInstalled(file);
+                else
+                    MacroProjectFixture.ProbeIntegration();
+                return 0;
+            }
             if (smartDivide)
                 return SmartDivideCommand.Run(args[1..]);
             if (write)

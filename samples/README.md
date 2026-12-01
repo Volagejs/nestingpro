@@ -1,11 +1,6 @@
 # Örnek çizimler
 
-Bu klasör, kullanıcı tarafından sağlanacak CDR ve SVG örnekleri için ayrılmıştır. Başlangıç paketinde gerçek çizim örneği yoktur.
+- [150x300 krom](150x300-krom.json) masaüstü uygulamasında **İçe aktar** ile kullanılabilen 1490 × 2990 mm presettir.
+- [Delikli levha](holed-sheet.svg) düzensiz bir levha ve ayrı bir kübik Bézier parçadan oluşur. SVG'nin sayfası 140 × 90 mm'dir. CorelDRAW'a aktardıktan sonra levhayı seçip nesne kimliğini konteyner olarak işaretleyin.
 
-Özellikle şunları eklemek yararlı olacaktır:
-
-- Birleşik harflerden oluşan Smart Divide öncesi ve sonrası örnekler.
-- Nesting öncesi parçalar ve düzensiz artık levha örnekleri.
-- Dog-bone / Extend Nodes uygulanmamış ve uygulanmış aynı geometrinin CDR veya SVG örnekleri.
-
-CAD Tools örneklerinde Size değerini, ölçü birimini ve Extend Nodes durumunu not et.
+Örnekler için kullanılan vektörler kaynak depoda düzenlenebilir SVG olarak saklanır.

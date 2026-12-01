@@ -2,6 +2,45 @@ namespace NestingPro.CorelBridge;
 
 internal static class MacroProjectFixture
 {
+    public static void ProbeIntegration()
+    {
+        dynamic app = CorelDraw2021.Connect(allowActivation: true);
+        if ((int)app.VersionMajor != 23 || app.VBE is null || app.GMSManager is null)
+            throw new InvalidOperationException("CorelDRAW 2021 and its VBA component are required.");
+        Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new
+        {
+            Version = (string)app.Version, UserGmsPath = (string)app.GMSManager.UserGMSPath
+        }));
+    }
+
+    public static void VerifyInstalled(string file)
+    {
+        string path = Path.GetFullPath(file);
+        if (!File.Exists(path))
+            throw new FileNotFoundException("The installed GMS file was not found.", path);
+        dynamic app = CorelDraw2021.Connect(allowActivation: true);
+        dynamic projects = app.GMSManager.Projects;
+        for (int index = 1; index <= (int)projects.Count; index++)
+        {
+            dynamic present = projects[index];
+            if (string.Equals((string)present.FullFileName, path, StringComparison.OrdinalIgnoreCase))
+            {
+                CheckCommands(present, "NestingProCommands");
+                Console.WriteLine("CorelDRAW verified the 20 commands in the loaded installed GMS.");
+                return;
+            }
+        }
+        dynamic project = projects.Load(path, false, false);
+        if (project is null)
+            throw new InvalidOperationException("CorelDRAW did not load the installed GMS.");
+        try
+        {
+            CheckCommands(project, "NestingProCommands");
+            Console.WriteLine("CorelDRAW loaded and verified the 20 installed GMS commands.");
+        }
+        finally { project.Unload(); }
+    }
+
     public static void Run(string module, string output, bool verifyExecution = false)
     {
         string path = Path.GetFullPath(output);
@@ -39,6 +78,7 @@ internal static class MacroProjectFixture
                         Open "{proof}" For Output As #handle
                         Print #handle, BridgeVersion()
                         Print #handle, SelectionContext()
+                        Print #handle, BridgeExecutable()
                         Close #handle
                     End Sub
                     """);
@@ -86,9 +126,13 @@ internal static class MacroProjectFixture
             string expected = new CorelWriteSession(application).Context;
             doc.Dirty = false;
             ((dynamic)probe).Run();
-            if (!File.Exists(proof) || !File.ReadAllLines(proof).SequenceEqual(["NestingPro/10", expected]) ||
+            string[] values = File.Exists(proof) ? File.ReadAllLines(proof) : [];
+            if (values is not ["NestingPro/10", var context, var bridge] || context != expected ||
                 (bool)doc.Dirty || (int)doc.ActiveLayer.Shapes.Count != 1)
                 throw new InvalidOperationException("VBA did not return the same selected document identity as the managed bridge.");
+            if (Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\NestingPro\Installer", "BridgePath", null)
+                is string installed && !string.Equals(installed, bridge, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("VBA did not resolve the bridge registered by Windows Installer.");
             Console.WriteLine("CorelDRAW ran the reloaded GMS acceptance macro and matched the native selection context.");
         }
         finally
